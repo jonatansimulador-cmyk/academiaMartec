@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ranking - Martec</title>
+  <script src="calidad.core.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap');
+    
+    * {
+      box-sizing: border-box;
+    }
+
+    :root { 
+      --primary: #3b82f6;
+      --primary-grad: linear-gradient(135deg, #06b6d4 0%, #3b82f6 55%, #6366f1 100%);
+      --accent-grad: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+      --text-main: #0f172a; 
+      --text-light: #64748b; 
+      --border-color: #e2e8f0; 
+      --shadow-relief: 0 12px 30px -8px rgba(59, 130, 246, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 1);
+      --radius-md: 12px; 
+      --radius-lg: 20px; 
+    }
+    
+    body, html { 
+      margin: 0; 
+      padding: 0; 
+      width: 100%;
+      height: 100%; 
+      font-family: 'Outfit', sans-serif; 
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(circle at 18% 10%, rgba(6, 182, 212, 0.09) 0%, transparent 38%),
+        radial-gradient(circle at 92% 88%, rgba(99, 102, 241, 0.11) 0%, transparent 40%);
+      color: var(--text-main); 
+      display: flex; 
+      overflow: hidden; 
+    }
+    
+    .sidebar { 
+      width: 265px; 
+      flex-shrink: 0;
+      background: #ffffff; 
+      color: var(--text-main); 
+      display: flex; 
+      flex-direction: column; 
+      border-right: 1px solid #e2e8f0;
+      box-shadow: 6px 0 30px rgba(37, 99, 235, 0.07);
+      z-index: 10; 
+    }
+    
+    .sidebar-brand { 
+      padding: 24px; 
+      display: flex; 
+      align-items: center; 
+      gap: 12px; 
+      border-bottom: 1px solid #f1f5f9; 
+    }
+    
+    .brand-text h2 { 
+      margin: 0; 
+      font-size: 26px; 
+      font-weight: 900; 
+      letter-spacing: -0.8px;
+      color: #000000;
+      line-height: 1.05;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: #06b6d4;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+    }
+    
+    .menu { 
+      list-style: none; 
+      padding: 18px 14px; 
+      margin: 0; 
+      flex: 1; 
+    }
+    
+    .menu li { 
+      padding: 13px 16px; 
+      margin-bottom: 8px; 
+      cursor: pointer; 
+      border-radius: 14px; 
+      color: #475569; 
+      font-weight: 600; 
+      font-size: 14px; 
+      transition: all 0.25s ease; 
+    }
+    
+    .menu li:hover { 
+      background-color: #f0f9ff; 
+      color: #2563eb;
+      transform: translateX(4px);
+    }
+
+    .menu li.active {
+      background: var(--primary-grad);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 10px 20px -6px rgba(59, 130, 246, 0.55), inset 0 1px 2px rgba(255,255,255,0.35);
+    }
+    
+    .menu-logout { 
+      margin-top: auto; 
+      color: #e11d48 !important; 
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .menu-logout:hover {
+      background-color: #fff1f2 !important;
+      color: #be123c !important;
+    }
+    
+    .main-wrapper { 
+      flex: 1; 
+      min-width: 0;
+      width: 100%;
+      display: flex; 
+      flex-direction: column; 
+      overflow: hidden; 
+      background: transparent; 
+    }
+    
+    .topbar { 
+      height: 74px; 
+      width: 100%;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0; 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      padding: 0 32px; 
+    }
+    
+    .topbar-title { 
+      font-size: 20px; 
+      font-weight: 800; 
+      color: #0f172a; 
+    }
+    
+    .topbar-user {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      background: #ffffff;
+      padding: 6px 8px 6px 16px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      background: var(--primary-grad);
+      border-radius: 50%;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 800;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);
+    }
+
+    .main-content { 
+      flex: 1; 
+      width: 100%;
+      padding: 28px 32px; 
+      overflow-y: auto; 
+      display: flex; 
+      flex-direction: column; 
+    }
+    
+    #vista-dashboard {
+      width: 100%;
+    }
+
+    .dashboard-grid { 
+      width: 100%;
+      display: grid; 
+      grid-template-columns: repeat(2, 1fr); 
+      gap: 22px; 
+      margin-bottom: 22px;
+    }
+    
+    .dash-card { 
+      width: 100%;
+      background: #ffffff; 
+      border: 1px solid #e2e8f0; 
+      border-radius: var(--radius-lg); 
+      padding: 24px;
+      box-shadow: var(--shadow-relief);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dash-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--primary-grad);
+    }
+    
+    .dash-value { 
+      font-size: 36px; 
+      font-weight: 900; 
+      background: var(--primary-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 10px 0 0 0; 
+    }
+    
+    .table-container { 
+      width: 100%;
+      background-color: #ffffff; 
+      border-radius: var(--radius-lg); 
+      border: 1px solid #e2e8f0; 
+      padding: 24px; 
+      box-shadow: var(--shadow-relief);
+      display: none; 
+      flex-direction: column;
+      overflow-x: auto;
+    }
+
+    .filter-input {
+      padding: 9px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 13px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      outline: none;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .filter-input:focus {
+      background: #ffffff;
+      border-color: #3b82f6;
+    }
+    
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      text-align: left; 
+      margin-top: 15px; 
+    }
+    
+    th { 
+      background-color: #f8fafc; 
+      color: #64748b; 
+      padding: 14px 18px; 
+      font-size: 11px; 
+      text-transform: uppercase; 
+      font-weight: 800; 
+      letter-spacing: 0.8px;
+      border-bottom: 2px solid #e2e8f0; 
+      white-space: nowrap;
+    }
+    
+    td { 
+      padding: 14px 16px; 
+      font-size: 13px; 
+      font-weight: 600; 
+      border-bottom: 1px solid #f1f5f9; 
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    /* MATRIZ DE ASISTENCIA MENSUAL */
+    .asis-matrix-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      margin-top: 16px;
+    }
+
+    .asis-matrix {
+      margin-top: 0;
+      border-collapse: collapse;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .asis-matrix th, .asis-matrix td {
+      padding: 10px 8px;
+      text-align: center;
+      border-right: 1px solid #f1f5f9;
+    }
+
+    .asis-matrix th.col-sticky,
+    .asis-matrix td.col-sticky {
+      position: sticky;
+      left: 0;
+      background: #ffffff;
+      z-index: 2;
+      text-align: left;
+      padding: 10px 14px;
+      min-width: 230px;
+      border-right: 2px solid #e2e8f0;
+    }
+
+    .asis-matrix th.col-sticky {
+      background: #f8fafc;
+      z-index: 3;
+    }
+
+    .asis-select {
+      width: 68px;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      text-align: center;
+      cursor: pointer;
+      outline: none;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .asis-select:disabled {
+      opacity: 0.85;
+      cursor: not-allowed;
+    }
+
+    .asis-A { background: #dcfce7 !important; color: #15803d !important; border-color: #86efac !important; }
+    .asis-T { background: #fef9c3 !important; color: #854d0e !important; border-color: #fde047 !important; }
+    .asis-F { background: #ffe4e6 !important; color: #be123c !important; border-color: #fda4af !important; }
+    .asis-Justificado { background: #e0f2fe !important; color: #0369a1 !important; border-color: #7dd3fc !important; }
+
+    .motivo-tag {
+      display: block;
+      font-size: 10px;
+      color: #0369a1;
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin: 3px auto 0;
+      cursor: help;
+    }
+    
+    .badge-activo { 
+      padding: 5px 12px; 
+      border-radius: 999px; 
+      font-size: 11px; 
+      font-weight: 800; 
+      background: #dcfce7; 
+      color: #15803d; 
+      text-transform: uppercase;
+    }
+
+    .badge-falta {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #ffe4e6;
+      color: #be123c;
+      text-transform: uppercase;
+    }
+    
+    .btn-action { 
+      padding: 9px 16px; 
+      font-size: 12px; 
+      border-radius: 10px; 
+      border: none; 
+      font-weight: 700; 
+      font-family: 'Outfit', sans-serif;
+      cursor: pointer; 
+      background: var(--primary-grad); 
+      color: #ffffff;
+      box-shadow: 0 6px 14px -4px rgba(59, 130, 246, 0.45);
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-action:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-excel {
+      background: var(--accent-grad);
+      box-shadow: 0 6px 14px -4px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-dark {
+      background: linear-gradient(135deg, #334155, #0f172a);
+      box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.35);
+    }
+    
+    .modal-overlay { 
+      position: fixed; 
+      top: 0; 
+      left: 0; 
+      width: 100%; 
+      height: 100%; 
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(6px);
+      display: none; 
+      justify-content: center; 
+      align-items: center; 
+      z-index: 1000; 
+    }
+    
+    .modal-box { 
+      width: 90%; 
+      max-width: 820px; 
+      height: 85vh;
+      background: #ffffff; 
+      border-radius: 24px; 
+      display: flex; 
+      flex-direction: column; 
+      overflow: hidden; 
+      box-shadow: 0 25px 60px rgba(15, 23, 42, 0.3);
+      border: 1px solid #e2e8f0;
+    }
+
+    .modal-box.compact {
+      max-width: 540px;
+      height: auto;
+      max-height: 90vh;
+    }
+
+    .modal-box.dark-mode { 
+      background: #0f172a; 
+      max-width: 1100px; 
+      border: 1px solid rgba(255,255,255,0.12); 
+    }
+    
+    .modal-header { 
+      padding: 18px 24px; 
+      background: var(--primary-grad); 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+    }
+    
+    .modal-title { 
+      margin: 0; 
+      color: #ffffff; 
+      font-size: 15px; 
+      font-weight: 800; 
+      text-transform: uppercase; 
+    }
+    
+    .modal-content-area { 
+      flex: 1; 
+      overflow-y: auto; 
+      padding: 22px; 
+      background: #f8fafc;
+      height: 100%;
+    }
+
+    .modal-box.dark-mode .modal-content-area { 
+      padding: 0; 
+      background: #000000; 
+      overflow: hidden; 
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      background: #ffffff;
+      outline: none;
+    }
+    
+    .eval-row { 
+      background: #ffffff; 
+      border: 1px solid #e2e8f0; 
+      border-radius: 14px; 
+      padding: 16px; 
+      margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    
+    .correct { 
+      background: #dcfce7; 
+      color: #15803d; 
+      padding: 5px 10px; 
+      border-radius: 8px; 
+      font-size: 12px;
+      font-weight: 700;
+    }
+    
+    .incorrect { 
+      background: #ffe4e6; 
+      color: #be123c; 
+      padding: 5px 10px; 
+      border-radius: 8px; 
+      font-size: 12px;
+      font-weight: 700;
+    }
+    
+    .feedback-box { 
+      background: #ffffff; 
+      padding: 20px 24px; 
+      border-top: 2px solid #e0f2fe; 
+      display: flex; 
+      flex-direction: column; 
+      gap: 10px; 
+    }
+    
+    .feedback-box textarea { 
+      width: 100%; 
+      padding: 12px; 
+      border: 1.5px solid #e2e8f0; 
+      border-radius: 12px; 
+      resize: none; 
+      font-family: 'Outfit', sans-serif; 
+      outline: none; 
+      box-sizing: border-box;
+      background: #f8fafc;
+    }
+
+    .feedback-box textarea:focus {
+      background: #ffffff;
+      border-color: #3b82f6;
+    }
+
+    /* MATERIALES TARJETAS FUTURISTAS BLANCAS CON RELIEVE */
+    .materiales-grid { 
+      width: 100%;
+      display: none; 
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
+      gap: 26px; 
+      padding-bottom: 40px; 
+    }
+    
+    .card { 
+      background: #ffffff; 
+      border-radius: 22px; 
+      border: 1px solid #e2e8f0; 
+      box-shadow: var(--shadow-relief); 
+      overflow: hidden; 
+      display: flex; 
+      flex-direction: column; 
+      transition: all 0.3s ease; 
+    }
+    
+    .card:hover { 
+      transform: translateY(-8px); 
+      border-color: #3b82f6; 
+      box-shadow: 0 22px 40px -10px rgba(59, 130, 246, 0.25); 
+    }
+    
+    .card-preview { 
+      height: 165px; 
+      background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%); 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      position: relative; 
+      overflow: hidden; 
+    }
+    
+    .tech-pattern { 
+      position: absolute; 
+      top: 0; left: 0; right: 0; bottom: 0; 
+      background-image: linear-gradient(rgba(59, 130, 246, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.12) 1px, transparent 1px); 
+      background-size: 20px 20px; 
+      z-index: 1; 
+    }
+    
+    .preview-icon { 
+      width: 62px; 
+      height: 62px; 
+      fill: #2563eb; 
+      z-index: 4; 
+      filter: drop-shadow(0 8px 16px rgba(59, 130, 246, 0.35)); 
+    }
+    
+    .card-preview img { 
+      width: 100%; 
+      height: 100%; 
+      object-fit: cover; 
+      z-index: 3; 
+    }
+    
+    .play-icon { 
+      position: absolute; 
+      width: 56px; 
+      height: 56px; 
+      background: var(--primary-grad); 
+      border-radius: 50%; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      color: #ffffff; 
+      font-size: 20px; 
+      padding-left: 4px; 
+      z-index: 5;
+      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.55);
+    }
+    
+    .card-body { 
+      padding: 20px 22px; 
+      flex: 1; 
+      display: flex; 
+      flex-direction: column; 
+      background: #ffffff; 
+    }
+    
+    .card-title { 
+      margin: 0 0 8px 0; 
+      font-size: 16px; 
+      font-weight: 800; 
+      color: #0f172a; 
+      text-transform: uppercase; 
+    }
+    
+    .card-desc { 
+      margin: 0; 
+      font-size: 13px; 
+      color: #64748b; 
+      display: -webkit-box; 
+      -webkit-line-clamp: 3; 
+      -webkit-box-orient: vertical; 
+      overflow: hidden; 
+    }
+    
+    .card-footer { 
+      padding: 0 22px 22px; 
+      background: #ffffff; 
+    }
+    
+    .btn-ver { 
+      width: 100%; 
+      padding: 12px; 
+      border: none; 
+      border-radius: 12px; 
+      background: var(--primary-grad); 
+      color: #ffffff; 
+      font-weight: 800; 
+      font-family: 'Outfit', sans-serif;
+      letter-spacing: 0.6px;
+      cursor: pointer; 
+      box-shadow: 0 8px 18px -5px rgba(59, 130, 246, 0.45);
+      transition: 0.25s; 
+    }
+    
+    .btn-ver:hover { 
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -5px rgba(99, 102, 241, 0.6); 
+    }
+    
+    .watermark {
+      position: fixed; 
+      bottom: 10px; 
+      right: 16px; 
+      font-size: 11px; 
+      color: #94a3b8; 
+      font-weight: 700; 
+      z-index: 9999; 
+      letter-spacing: 0.6px; 
+      text-transform: uppercase;
+    }
+    .form-group textarea { width:100%; padding:10px 14px; border:1.5px solid #e2e8f0; border-radius:12px; font-family:'Outfit',sans-serif; font-weight:600; background:#fff; outline:none; resize:vertical; }
+    .sup-head { display:flex; justify-content:space-between; align-items:center; margin:22px 0 4px; padding:10px 14px; background:#eff6ff; border-radius:12px; font-weight:800; color:#1e3a8a; }
+    .crit-row { display:grid; grid-template-columns:1fr 110px; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #f1f5f9; font-weight:600; font-size:14px; }
+    .crit-row input { text-align:center; }
+    .file-box { border:2px dashed #93c5fd; border-radius:14px; padding:14px; background:#f8fbff; }
+    .file-item { display:flex; align-items:center; gap:10px; padding:6px 0; font-size:13px; font-weight:600; }
+    .file-item img { width:46px; height:46px; object-fit:cover; border-radius:8px; }
+    .file-item button { margin-left:auto; border:none; background:#ffe4e6; color:#be123c; border-radius:8px; cursor:pointer; font-weight:800; padding:4px 9px; }
+    .badge-medio { padding:5px 12px; border-radius:999px; font-size:11px; font-weight:800; background:#fef3c7; color:#b45309; }
+    .img-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+    .img-grid img { width:100%; height:130px; object-fit:cover; border-radius:10px; border:1px solid #e2e8f0; }
+    .warn { background:#fff7ed; border:1px solid #fdba74; color:#9a3412; padding:12px 16px; border-radius:12px; font-weight:600; font-size:13px; margin-bottom:14px; }
+    .item-row { display:grid; grid-template-columns:44px 1fr 64px 215px; gap:10px; align-items:center; padding:9px 4px; border-bottom:1px solid #f1f5f9; font-size:14px; font-weight:600; }
+    .item-row .code { font-weight:900; color:#2563eb; }
+    .item-row .peso { font-size:12px; color:#64748b; text-align:right; }
+    .opts { display:flex; gap:8px; justify-content:flex-end; }
+    .opt { cursor:pointer; padding:6px 16px; border-radius:999px; border:1.5px solid #e2e8f0; font-weight:800; font-size:12px; background:#fff; color:#64748b; user-select:none; }
+    .opt input { display:none; }
+    .opt.si.on { background:#dcfce7; border-color:#22c55e; color:#15803d; }
+    .opt.na.on { background:#dbeafe; border-color:#3b82f6; color:#1d4ed8; }
+    .opt.no.on { background:#ffe4e6; border-color:#f43f5e; color:#be123c; }
+    .bloque { margin:18px 0 2px; padding:8px 14px; background:#eff6ff; border-radius:10px; font-weight:800; color:#1e3a8a; display:flex; justify-content:space-between; }
+    .resultado { display:flex; gap:26px; flex-wrap:wrap; align-items:center; justify-content:flex-end; margin-top:16px; padding:16px 20px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; }
+    .resultado .big { font-size:28px; font-weight:900; color:#2563eb; }
+    .resultado small { display:block; color:#64748b; font-weight:700; font-size:11px; letter-spacing:.5px; }
+    #vista-evaluar { padding-bottom: 120px; }
+    #flotante { position:fixed; right:26px; bottom:22px; z-index:900; display:none; align-items:center; gap:18px; background:#0f172a; color:#fff; padding:8px 18px; border-radius:16px; opacity:.97; box-shadow:0 12px 30px rgba(15,23,42,.35); font-weight:700; }
+    #flotante small { display:block; font-size:10px; letter-spacing:.6px; color:#94a3b8; font-weight:700; }
+    #flotante .v { font-size:20px; font-weight:900; line-height:1.1; }
+    .badge-gris { padding:5px 12px; border-radius:999px; font-size:11px; font-weight:800; background:#e2e8f0; color:#475569; }
+    .bloque .sc { font-weight:900; color:#2563eb; }
+    #loader { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; z-index:3000; color:#fff; font-weight:800; font-size:16px; }
+    #toast { position:fixed; bottom:24px; right:24px; background:#0f172a; color:#fff; padding:12px 20px; border-radius:12px; font-weight:700; display:none; z-index:3100; }
+
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:14px; margin-bottom:6px; }
+    .kpi { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:16px 18px; box-shadow:var(--shadow-relief); }
+    .kpi small { display:block; font-size:11px; font-weight:800; color:#64748b; letter-spacing:.5px; text-transform:uppercase; }
+    .kpi b { display:block; font-size:30px; font-weight:900; color:#2563eb; margin-top:4px; }
+    .kpi span { font-size:12px; color:#64748b; font-weight:600; }
+    .alert-card { border:1px solid #fecdd3; background:#fff1f2; border-radius:14px; padding:14px 16px; margin-bottom:10px; }
+    .alert-card .fb { margin-top:8px; padding:10px 12px; background:#fff; border-radius:10px; font-size:13px; font-weight:500; white-space:pre-wrap; color:#334155; }
+    .filtros { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+    .filtros label { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#475569; }
+    .cfg-bloque { border:1.5px solid #dbeafe; border-radius:14px; padding:14px; margin-bottom:14px; background:#fafcff; }
+    .cfg-row { display:grid; grid-template-columns:50px 1fr 120px 40px; gap:10px; align-items:center; margin:6px 0; }
+    .cfg-row input { width:100%; padding:8px 10px; border:1.5px solid #e2e8f0; border-radius:10px; font-family:'Outfit',sans-serif; font-weight:600; }
+    .bars { display:flex; align-items:flex-end; gap:10px; height:170px; padding-top:10px; }
+    .bars .col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; font-size:11px; font-weight:800; color:#475569; }
+    .bars .b { width:100%; max-width:48px; border-radius:8px 8px 0 0; margin:3px 0; }
+    .vista { gap:14px; }
+  </style>
+</head>
+<body>
+<div class="watermark">Desarrollado por Jonatan Santiago Guerrero</div>
+
+  <div class="sidebar">
+    <div class="sidebar-brand">
+      <svg width="42" height="34" viewBox="0 0 120 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+        <path d="M40 16L14 48L40 80" stroke="#38D394" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M80 16L106 48L80 80" stroke="#38D394" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="60" y="29" width="27" height="27" transform="rotate(45 60 29)" fill="#000000"/>
+      </svg>
+      <div class="brand-text"><h2>martec</h2><span>Ranking de Recaudación</span></div>
+    </div>
+    <ul class="menu">
+      <li id="tab-ranking" class="active" onclick="tab('ranking')">🏆 Ranking</li>
+      <li class="menu-logout" onclick="localStorage.removeItem('martec_user'); window.location.href='index.html'">🚪 Cerrar Sesión</li>
+    </ul>
+  </div>
+
+  <div class="main-wrapper">
+    <div class="topbar"><div class="topbar-title" id="titulo-seccion"></div><div class="topbar-user"><span id="nombre-usuario">Cargando...</span><div class="avatar">C</div></div></div>
+    <div class="main-content">
+      <div id="aviso" class="warn" style="display:none;">⚠️ Aún no hay evaluaciones de Calidad registradas (o falta la hoja <b>Calidad</b> en el Excel de Google).</div>
+      <div class="table-container vista" id="v-ranking" style="display:flex;">
+        <div class="filtros">
+          <label>📅 Periodo <select id="periodo" class="filter-input" onchange="renderRanking()"></select></label>
+          <select id="rk-vista" class="filter-input" onchange="renderRanking()"><option value="general">🏆 Ranking general</option><option value="equipo">👥 Ranking por equipo</option></select>
+          <label><input type="checkbox" id="rk-cero" onchange="renderRanking()"> Mostrar asesores sin pagos</label>
+          <button class="btn-action btn-dark" style="padding:8px 14px; font-size:12px;" onclick="cargar()">🔄 Actualizar</button>
+          <span id="actualizado" style="font-size:12px; color:#64748b; font-weight:700;"></span>
+        </div>
+        <div class="kpis" id="kpis-rank"></div>
+        <div id="ranking"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-lista"><div class="modal-box"><div class="modal-header"><h3 class="modal-title" id="lis-titulo"></h3><button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrar('modal-lista')">✕</button></div><div class="modal-content-area" id="lis-contenido"></div></div></div>
+  <div class="modal-overlay" id="modal-detalle"><div class="modal-box"><div class="modal-header"><h3 class="modal-title" id="det-titulo"></h3><button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrar('modal-detalle')">✕</button></div><div class="modal-content-area" id="det-contenido"></div></div></div>
+
+  <script>
+    const $ = id => document.getElementById(id), E = QC.esc, norm = QC.norm, kDni = QC.kDni;
+    let EVALS = [];
+    const kpi = (t, v, s = '') => `<div class="kpi"><small>${t}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</div>`;
+    const fmt = n => n == null ? '—' : (Math.round(n * 10) / 10);
+    const corto = (t, n = 200) => t.length > n ? t.slice(0, n) + '…' : t;
+    const lastObs = evs => (evs[0] && (evs[0].Observaciones || '').trim()) || '';
+    const COLOR = { 'Excelente': '#22c55e', 'Cumple': '#f59e0b', 'Refuerzo inmediato': '#f43f5e' };
+    const barra = (lbl, val, tot, color) => `<div style="display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13px; font-weight:700;"><span style="width:150px;">${lbl}</span><div style="flex:1; background:#eef2f7; border-radius:8px; height:16px; overflow:hidden;"><div style="width:${tot ? val / tot * 100 : 0}%; height:100%; background:${color};"></div></div><span style="width:80px; text-align:right;">${val}${tot ? ' (' + Math.round(val / tot * 100) + '%)' : ''}</span></div>`;
+    const distCalif = evs => Object.keys(COLOR).map(c => barra(c, evs.filter(e => e.Calificacion === c).length, evs.length, COLOR[c])).join('');
+    const vacio = (n, t = 'Sin datos.') => `<tr><td colspan="${n}" style="text-align:center; color:#64748b; font-weight:600; padding:24px;">${t}</td></tr>`;
+    const cerrar = id => $(id).style.display = 'none';
+    const verEval = id => { const e = EVALS.find(x => x.ID === id); if (e) QC.abrirDetalle(e); };
+    function tab(n) {
+      document.querySelectorAll('.menu li[id^=tab-]').forEach(l => l.classList.toggle('active', l.id === 'tab-' + n));
+      document.querySelectorAll('.vista').forEach(v => v.style.display = v.id === 'v-' + n ? 'flex' : 'none');
+      $('titulo-seccion').innerText = TITULOS[n];
+    }
+
+    const TITULOS = { ranking: '🏆 Ranking de Recaudación' };
+    const SES = QC.sesion(['asesor', 'supervisor', 'lider', 'admin']);
+    const ROL = SES ? norm(SES.rol).replace('líder', 'lider').replace('administrador', 'admin') : '';
+    const PANEL = { asesor: 'asesor.html', supervisor: 'supervisor.html', lider: 'lider.html', admin: 'admin.html' };
+    let ASES = [], PAGOS = [], YO = null, MI = '', pagina = null;
+    const TC_DEFECTO = 3.463, REF_MAYOR = 110000, REF_MEDIO = 70000;
+    const nz = s => (s || '').toString().replace(/\s+/g, ' ').trim().toUpperCase();
+    const trunc4 = x => Math.floor(x * 10000 + 1e-9) / 10000;
+    const fm = n => (Math.round((n || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pad = n => String(n).padStart(2, '0');
+    const perSel = () => $('periodo').value || '';
+    const perDeISO = iso => iso ? iso.slice(0, 4) + iso.slice(5, 7) : '';
+    const aFechaDMY = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
+    const nombrePer = p => { const m = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC']; return p ? `${m[parseInt(p.slice(4)) - 1]} ${p.slice(0, 4)}` : ''; };
+
+    // ---------- reglas de cálculo (las mismas fórmulas del Excel) ----------
+    function tipoPago(f) { return !(f > 0) ? '' : (f < 3000 ? 'Monto menor' : (f <= 12000 ? 'Monto medio' : 'Monto mayor')); }
+    function calcular(f, seg, meta) {
+      const tp = tipoPago(f); let c = f, regla = '';
+      if (seg === 'MEDIO' && tp === 'Monto mayor') { c = meta * trunc4(f / REF_MAYOR); regla = `Asesor MEDIO con Monto mayor: ${fm(meta)} × (${fm(f)} ÷ ${fm(REF_MAYOR)})`; }
+      else if (seg === 'BAJO' && tp === 'Monto medio') { c = meta * trunc4(f / REF_MEDIO); regla = `Asesor BAJO con Monto medio: ${fm(meta)} × (${fm(f)} ÷ ${fm(REF_MEDIO)})`; }
+      else if (seg === 'BAJO' && tp === 'Monto mayor') { c = meta * trunc4(f / REF_MAYOR); regla = `Asesor BAJO con Monto mayor: ${fm(meta)} × (${fm(f)} ÷ ${fm(REF_MAYOR)})`; }
+      return { tp, c: Math.round(c * 1000) / 1000, regla };
+    }
+    const infoAsesor = (nombre, per) => { const a = buscarAsesor(nombre, per); return a && a.definido ? a : null; }; // solo asesores con tipo y meta
+    const dolaresASoles = (usd, tc) => Math.round(usd * tc * 1000) / 1000;
+
+    // el cálculo de cada pago se recalcula con la lista de asesores vigente (así un cambio de meta o segmento se refleja siempre)
+    function pagoVivo(p) {
+      const imp = QC.num(p['Importe S/']), a = infoAsesor(p.Asesor, p.Periodo);
+      return a ? Object.assign({ a, imp }, calcular(imp, nz(a.Segmento), QC.num(a.Meta))) : { a: null, imp, tp: tipoPago(imp), c: imp };
+    }
+
+    const asesoresPer = per => ASES.filter(a => a.Periodo === per).map(a => Object.assign({}, a, { Segmento: nz(a.Segmento), Meta: QC.num(a.Meta), alias: [], definido: !!(nz(a.Segmento) && QC.num(a.Meta) > 0) }));
+    const buscarAsesor = (texto, per) => asesoresPer(per).find(x => nz(x.Asesor) === nz(texto)) || null;
+    const tokens = s => nz(s).split(' ').filter(Boolean).sort().join(' ');
+    const esMio = x => ROL === 'asesor' && MI && tokens(x.asesor) === MI;
+    const esMiEquipo = k => ROL === 'supervisor' && YO && (' ' + nz(YO.Nombres) + ' ').includes(' ' + nz(k) + ' ');
+    // ---------- RANKING ----------
+    function agregar() {
+      const per = perSel(), m = {};
+      asesoresPer(per).filter(a => a.definido && nz(a.Segmento) !== 'RETIRADO').forEach(a => { m[nz(a.Asesor)] = { asesor: a.Asesor, coord: nz(a.Coordinador) || '(SIN EQUIPO)', seg: nz(a.Segmento), meta: QC.num(a.Meta), calc: 0, imp: 0, n: 0 }; });
+      PAGOS.filter(p => p.Periodo === per).forEach(p => { const k = nz(p.Asesor), v = pagoVivo(p);
+        if (!m[k]) m[k] = { asesor: p.Asesor, coord: '(SIN ASIGNAR)', seg: 'SIN META', meta: 0, calc: 0, imp: 0, n: 0 };
+        m[k].calc += v.c; m[k].imp += v.imp; m[k].n++; });
+      return Object.values(m);
+    }
+    const GRUPOS = [['SEGMENTO ALTO PYME', ['ALTO PYME']], ['SEGMENTO ALTO', ['ALTO']], ['INBOUND', ['INBOUND']], ['SEGMENTO MEDIO - BAJO', ['MEDIO', 'BAJO']], ['SIN META ASIGNADA', ['SIN META']]];
+    const medalla = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
+    function tablaRank(titulo, lista, conEquipo) {
+      lista = lista.slice().sort((a, b) => b.calc - a.calc);
+      const tc = lista.reduce((s, x) => s + x.calc, 0), tm = lista.reduce((s, x) => s + x.meta, 0);
+      const av = (c, m) => m > 0 ? c / m : null, pct = a => a == null ? '—' : (Math.round(a * 1000) / 10) + '%';
+      const bar = a => a == null ? '' : `<div style="background:#eef2f7; border-radius:6px; height:8px; width:90px; display:inline-block; vertical-align:middle; margin-right:6px; overflow:hidden;"><div style="width:${Math.min(100, a * 100)}%; height:100%; background:${a >= 1 ? '#22c55e' : (a >= 0.5 ? '#f59e0b' : '#f43f5e')};"></div></div>`;
+      return `<div class="sup-head"><span>${titulo}</span><span>${lista.length} asesor(es) · Avance ${pct(av(tc, tm))}</span></div>
+        <table><thead><tr><th style="width:44px;">#</th><th>ASESOR</th>${conEquipo ? '<th>EQUIPO</th>' : ''}<th style="text-align:right;">CÁLCULO</th><th style="text-align:right;">META</th><th>AVANCE</th><th style="text-align:right;">DIFERENCIA</th><th style="text-align:center;">PAGOS</th></tr></thead><tbody>` +
+        lista.map((x, i) => { const a = av(x.calc, x.meta), d = x.meta - x.calc; return `<tr${esMio(x) ? ' style="background:#eff6ff; outline:2px solid #3b82f6;"' : ''}><td style="font-weight:800;">${medalla(i)}</td><td>${E(x.asesor)}${esMio(x) ? ' <span class="badge-activo">← tú</span>' : ''}</td>${conEquipo ? `<td style="font-size:12px;">${E(x.coord)}</td>` : ''}<td style="text-align:right; font-weight:800;">${fm(x.calc)}</td><td style="text-align:right;">${fm(x.meta)}</td><td>${bar(a)}<b>${pct(a)}</b></td><td style="text-align:right; color:${d <= 0 ? '#15803d' : '#475569'}; font-weight:700;">${fm(d)}</td><td style="text-align:center;">${x.n}</td></tr>`; }).join('') +
+        `<tr style="background:#f1f5f9; font-weight:900;"><td></td><td>TOTAL</td>${conEquipo ? '<td></td>' : ''}<td style="text-align:right;">${fm(tc)}</td><td style="text-align:right;">${fm(tm)}</td><td>${pct(av(tc, tm))}</td><td style="text-align:right;">${fm(tm - tc)}</td><td style="text-align:center;">${lista.reduce((s, x) => s + x.n, 0)}</td></tr></tbody></table>`;
+    }
+    function renderRankingBase() {
+      const mostrarCero = $('rk-cero').checked; let ag = agregar(); const todos = ag;
+      if (!mostrarCero) ag = ag.filter(x => x.n > 0);
+      const conPagos = todos.filter(x => x.n > 0);
+      $('kpis-rank').innerHTML = kpi('Asesores con pagos', conPagos.length, `de ${todos.length} en la lista`) + kpi('Cálculo total S/', fm(todos.reduce((s, x) => s + x.calc, 0))) + kpi('Meta total S/', fm(todos.reduce((s, x) => s + x.meta, 0))) +
+        kpi('Avance general', (todos.reduce((s, x) => s + x.meta, 0) > 0 ? Math.round(todos.reduce((s, x) => s + x.calc, 0) / todos.reduce((s, x) => s + x.meta, 0) * 1000) / 10 : 0) + '%');
+      if (!ag.length) { $('ranking').innerHTML = '<div style="color:#64748b; font-weight:600; padding:20px;">No hay pagos registrados en este periodo.</div>'; return; }
+      let html = '';
+      if ($('rk-vista').value === 'general') {
+        GRUPOS.forEach(([t, segs]) => { const l = ag.filter(x => segs.includes(x.seg)); if (!l.length) return;
+          if (segs.includes('MEDIO')) { // MEDIO-BAJO: se muestra también el subtotal por equipo, como en la hoja RS
+            html += tablaRank('ASESORES ' + t, l, true);
+            const eq = {}; l.forEach(x => { (eq[x.coord] = eq[x.coord] || []).push(x); });
+            html += '<div style="margin:8px 0; font-weight:800; color:#1e3a8a;">Resumen por equipo</div><table><thead><tr><th>EQUIPO</th><th style="text-align:right;">CÁLCULO</th><th style="text-align:right;">META</th><th>AVANCE</th></tr></thead><tbody>' +
+              Object.keys(eq).map(k => ({ k, c: eq[k].reduce((s, x) => s + x.calc, 0), m: eq[k].reduce((s, x) => s + x.meta, 0) })).sort((a, b) => b.c - a.c).map(e => `<tr><td><b>${E(e.k)}</b></td><td style="text-align:right;">${fm(e.c)}</td><td style="text-align:right;">${fm(e.m)}</td><td><b>${e.m ? Math.round(e.c / e.m * 1000) / 10 : 0}%</b></td></tr>`).join('') + '</tbody></table>';
+          } else html += tablaRank('ASESORES ' + t, l, true); });
+      } else {
+        const eq = {}; ag.forEach(x => { (eq[x.coord] = eq[x.coord] || []).push(x); });
+        Object.keys(eq).sort((a, b) => eq[b].reduce((s, x) => s + x.calc, 0) - eq[a].reduce((s, x) => s + x.calc, 0)).forEach(k => {
+          html += `<h3 style="margin:22px 0 0; font-weight:900; color:#0f172a;">EQUIPO ${E(k)}${esMiEquipo(k) ? ' <span class="badge-activo">⭐ tu equipo</span>' : ''}</h3>`;
+          GRUPOS.forEach(([t, segs]) => { const l = eq[k].filter(x => segs.includes(x.seg)); if (l.length) html += tablaRank('ASESORES ' + t, l, false); }); });
+      }
+      $('ranking').innerHTML = html;
+    }
+
+    function renderRanking() { renderRankingBase(); personalizar(); }
+    function personalizar() {
+      let p = '';
+      const ag = agregar().filter(x => x.seg !== 'RETIRADO');
+      if (ROL === 'asesor') {
+        const yo = ag.find(esMio), grupo = yo ? GRUPOS.find(([t, s]) => s.includes(yo.seg)) : null;
+        if (!yo) p = kpi('Mi posición', '—', 'no apareces en la lista de asesores de este periodo');
+        else {
+          const lista = grupo ? ag.filter(x => grupo[1].includes(x.seg) && x.n > 0).sort((a, b) => b.calc - a.calc) : [], pos = lista.findIndex(esMio) + 1;
+          p = kpi('Mi posición', pos ? `#${pos}` : '—', pos ? `de ${lista.length} en ${grupo[0].toLowerCase()}` : 'aún sin pagos este periodo') + kpi('Mi cálculo S/', fm(yo.calc), 'cuenta para el ranking') + kpi('Mi meta S/', fm(yo.meta)) +
+            kpi('Mi avance', (yo.meta > 0 ? Math.round(yo.calc / yo.meta * 1000) / 10 : 0) + '%', yo.calc >= yo.meta ? '🎉 ¡meta cumplida!' : 'te faltan S/ ' + fm(yo.meta - yo.calc));
+        }
+      } else if (ROL === 'supervisor') {
+        const eq = {}; ag.forEach(x => { (eq[x.coord] = eq[x.coord] || []).push(x); });
+        const tot = Object.keys(eq).map(k => ({ k, c: eq[k].reduce((s, x) => s + x.calc, 0), m: eq[k].reduce((s, x) => s + x.meta, 0), con: eq[k].filter(x => x.n > 0).length, n: eq[k].length })).sort((a, b) => b.c - a.c);
+        const mi = tot.find(t => esMiEquipo(t.k)), pos = mi ? tot.filter(t => t.c > 0).findIndex(t => t.k === mi.k) + 1 : 0;
+        p = mi ? kpi('Mi equipo', E(mi.k), pos ? `#${pos} de ${tot.filter(t => t.c > 0).length} equipos` : 'sin pagos aún') + kpi('Cálculo del equipo S/', fm(mi.c)) + kpi('Avance del equipo', (mi.m > 0 ? Math.round(mi.c / mi.m * 1000) / 10 : 0) + '%', 'meta S/ ' + fm(mi.m)) + kpi('Asesores con pagos', `${mi.con}/${mi.n}`)
+          : kpi('Mi equipo', '—', 'no se encontró tu equipo en el ranking de este periodo');
+      }
+      $('kpis-rank').innerHTML = p + $('kpis-rank').innerHTML;
+    }
+    async function cargar() {
+      QC.loader('Cargando ranking...');
+      let R; try { R = await QC.leerVarios(['Usuarios', 'RankingAsesores', 'RankingPagos']); } finally { QC.loader(null); }
+      const us = (R.Usuarios.success && R.Usuarios.data) || [];
+      YO = us.find(x => kDni(x.DNI) === kDni(SES.usuario)); MI = YO ? tokens(YO.Nombres) : '';
+      $('nombre-usuario').innerText = YO ? YO.Nombres : '';
+      ASES = (R.RankingAsesores.data || []).filter(a => a.ID); PAGOS = (R.RankingPagos.data || []).filter(p => p.ID);
+      const actual = $('periodo').value, hoy = new Date(), hoyP = `${hoy.getFullYear()}${pad(hoy.getMonth() + 1)}`;
+      const pers = [...new Set(PAGOS.map(p => p.Periodo).concat(ASES.map(a => a.Periodo)))].filter(Boolean).sort().reverse();
+      $('periodo').innerHTML = (pers.length ? pers : [hoyP]).map(p => `<option value="${p}">${nombrePer(p)}</option>`).join('');
+      $('periodo').value = pers.includes(actual) ? actual : (pers.includes(hoyP) ? hoyP : (pers[0] || hoyP));
+      $('actualizado').innerText = 'Actualizado ' + pad(hoy.getHours()) + ':' + pad(hoy.getMinutes());
+      renderRanking();
+      if (!R.RankingPagos.success) $('ranking').innerHTML = '<div style="color:#64748b; font-weight:600; padding:20px;">El ranking aún no está disponible. El área de BackOffice debe registrar los pagos del periodo.</div>';
+    }
+    window.onload = () => {
+      if (!SES) return;
+      const li = document.createElement('li'); li.textContent = '↩ Volver a mi panel'; li.onclick = () => window.location.href = PANEL[ROL] || 'index.html';
+      const menu = document.querySelector('.menu'); menu.insertBefore(li, menu.querySelector('.menu-logout'));
+      cargar();
+    };
+
+    tab(Object.keys(TITULOS)[0]);
+  </script>
+</body>
+</html>
