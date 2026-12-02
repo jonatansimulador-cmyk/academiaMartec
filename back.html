@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BackOffice - Martec</title>
   <script src="calidad.core.js"></script>
+  <script src="ranking.vista.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap');
     
@@ -939,124 +940,48 @@
       <div class="brand-text"><h2>martec</h2><span>Portal BackOffice</span></div>
     </div>
     <ul class="menu">
-      <li id="tab-pagos" class="active" onclick="tab('pagos')">💰 Pagos</li><li id="tab-asesores" class="" onclick="tab('asesores')">👥 Asesores y Metas</li><li id="tab-ranking" class="" onclick="tab('ranking')">🏆 Ranking</li><li id="tab-reglas" class="" onclick="tab('reglas')">📐 Reglas de Cálculo</li>
+      <li id="tab-cargar" class="active" onclick="tab('cargar')">📤 Cargar ranking</li><li id="tab-ranking" class="" onclick="tab('ranking')">🏆 Ranking vigente</li>
       <li class="menu-logout" onclick="localStorage.removeItem('martec_user'); window.location.href='index.html'">🚪 Cerrar Sesión</li>
     </ul>
   </div>
 
   <div class="main-wrapper">
     <div class="topbar"><div class="topbar-title" id="titulo-seccion"></div><div style="display:flex; align-items:center; gap:14px;"><button type="button" class="asis-chip" id="asis-chip" onclick="abrirAvisoAsistencia()"></button><div class="topbar-user"><span id="nombre-usuario">Cargando...</span><div class="avatar">B</div></div></div></div>
-    <div class="main-content">
-      <div id="aviso" class="warn" style="display:none;">⚠️ Aún no hay evaluaciones de Calidad registradas (o falta la hoja <b>Calidad</b> en el Excel de Google).</div>
-
+<div class="main-content">
       <div id="aviso-hojas" class="warn" style="display:none;"></div>
       <div class="filtros" style="margin-bottom:0;">
         <label style="font-size:13px;">📅 Periodo (mes del ranking) <input type="month" id="periodo" class="filter-input" onchange="cambiarPeriodo()"></label>
-        <select id="f-cartera" class="filter-input" onchange="cambiarPeriodo()"><option value="">📂 Todas mis carteras</option></select>
         <span id="info-periodo" style="font-size:12px; color:#64748b; font-weight:700;"></span>
       </div>
 
-      <!-- ===== PAGOS ===== -->
-      <div class="table-container vista" id="v-pagos" style="display:flex;">
-        <div class="kpis" id="kpis-pagos"></div>
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <h3 style="margin:0; font-weight:800;" id="form-titulo">Registrar pago</h3>
-          <button class="btn-action btn-dark" style="padding:8px 14px; font-size:12px;" onclick="abrirImportPagos()">📋 Pegar pagos desde Excel</button>
+      <!-- ===== CARGAR RANKING ===== -->
+      <div class="table-container vista" id="v-cargar" style="display:flex;">
+        <h3 style="margin:0; font-weight:800;">Subir el ranking de un supervisor</h3>
+        <div style="font-size:12px; color:#64748b; font-weight:600; max-width:720px;">Elige el supervisor, pega (Ctrl+V) o adjunta la imagen de su ranking. La plataforma lee la imagen y guarda las tablas tal como aparecen. Si ya había un ranking de ese supervisor en el periodo, se reemplaza y todos ven el nuevo.</div>
+        <div class="form-grid"><div class="form-group"><label>Supervisor</label><select id="sel-sup" onchange="estadoSup()"></select></div></div>
+        <div id="sup-estado" style="font-size:12px; font-weight:700; color:#b45309;"></div>
+        <div class="file-box" id="drop" tabindex="0" style="text-align:center; cursor:pointer; padding:26px;">
+          <div style="font-weight:800;">📋 Pega aquí con Ctrl+V, arrastra la imagen o haz clic para adjuntarla</div>
+          <input type="file" id="file-img" accept="image/*" style="display:none">
+          <div id="prev-box" style="margin-top:12px;"></div>
         </div>
-        <div class="form-grid">
-          <div class="form-group"><label>IDC</label><input type="text" id="p-idc" inputmode="numeric"></div>
-          <div class="form-group"><label>Nombre del cliente</label><input type="text" id="p-cliente"></div>
-          <div class="form-group"><label>Número de cuenta</label><input type="text" id="p-cuenta" inputmode="numeric"></div>
-          <div class="form-group"><label>Tipo de cancelación</label><select id="p-tipo"><option>EXCEPCION</option><option>CAMPAÑA</option></select></div>
-          <div class="form-group"><label>Moneda</label><select id="p-moneda" onchange="previsualizar()"><option value="SOL">Soles (S/)</option><option value="USD">Dólares ($)</option></select></div>
-          <div class="form-group"><label id="lbl-monto">Importe S/</label><input type="number" id="p-monto" step="0.01" min="0" oninput="previsualizar()"></div>
-          <div class="form-group" id="g-tc" style="display:none;"><label>Tipo de cambio</label><input type="number" id="p-tc" step="0.001" oninput="previsualizar()"></div>
-          <div class="form-group"><label>Fecha de pago</label><input type="date" id="p-fecha" onchange="poblarSupervisores(); previsualizar()"></div>
-          <div class="form-group"><label>Supervisor (filtro)</label><select id="p-sup" onchange="poblarAsesores(); previsualizar()"></select></div>
-          <div class="form-group"><label>Asesor</label><select id="p-asesor" onchange="previsualizar()"></select></div>
-        </div>
-        <div class="resultado" id="preview" style="justify-content:flex-start; margin-top:0;">
-          <div><small>EQUIPO</small><span id="pv-equipo" style="font-weight:800;">—</span></div>
-          <div><small>TIPO ASESOR</small><span id="pv-seg" style="font-weight:800;">—</span></div>
-          <div><small>META</small><span id="pv-meta" style="font-weight:800;">—</span></div>
-          <div><small>IMPORTE S/</small><span id="pv-imp" style="font-weight:800;">—</span></div>
-          <div><small>TIPO DE PAGO</small><span id="pv-tp" style="font-weight:800;">—</span></div>
-          <div><small>CÁLCULO</small><span class="big" id="pv-calc">—</span></div>
-        </div>
-        <div id="pv-nota" style="font-size:12px; font-weight:700; color:#475569;"></div>
-        <div style="display:flex; justify-content:flex-end; gap:10px;">
-          <button class="btn-action btn-dark" onclick="limpiarForm()">Limpiar</button>
-          <button class="btn-action" id="btn-guardar-pago" onclick="guardarPago()">💾 Guardar pago</button>
-        </div>
-        <h3 style="margin:10px 0 0; font-weight:800;">Pagos del periodo</h3>
-        <div class="filtros"><input type="text" id="busq-pago" class="filter-input" placeholder="🔍 Buscar asesor, cliente o IDC..." onkeyup="renderPagos()"></div>
-        <table><thead><tr><th>Fecha</th><th>IDC</th><th>Cliente</th><th>Asesor</th><th>Equipo</th><th>Tipo asesor</th><th>Cancelación</th><th style="text-align:right;">Importe S/</th><th>Tipo de pago</th><th style="text-align:right;">Cálculo</th><th style="text-align:right;">Acciones</th></tr></thead><tbody id="body-pagos"></tbody></table>
-      </div>
-
-      <!-- ===== ASESORES (del sistema) ===== -->
-      <div class="table-container vista" id="v-asesores">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div><h3 style="margin:0; font-weight:800;">Asesores del periodo</h3>
-            <div style="font-size:12px; color:#64748b; font-weight:600; max-width:640px;">Los asesores y su supervisor vienen del sistema. El <b>tipo</b> y la <b>meta</b> los define cada supervisor en "Metas y Perfiles"; aquí solo puedes completar excepciones.</div></div>
-          <button class="btn-action btn-dark" style="padding:8px 14px; font-size:12px;" onclick="abrirEspecial()">➕ Caso especial (no está en el sistema)</button>
-        </div>
-        <div class="kpis" id="kpis-as"></div>
-        <div class="filtros"><input type="text" id="busq-as" class="filter-input" placeholder="🔍 Buscar por nombre, DNI o supervisor..." onkeyup="renderAsesores()">
-          <label><input type="checkbox" id="as-solo-pend" onchange="renderAsesores()"> Solo pendientes</label></div>
-        <table><thead><tr><th>DNI</th><th>Asesor</th><th>Supervisor / Equipo</th><th>Tipo de asesor</th><th style="text-align:right;">Meta</th><th>Estado</th><th style="text-align:right;">Acciones</th></tr></thead><tbody id="body-asesores"></tbody></table>
-      </div>
-
-      <!-- ===== RANKING ===== -->
-      <div class="table-container vista" id="v-ranking">
-        <div class="filtros">
-          <select id="rk-vista" class="filter-input" onchange="renderRanking()"><option value="general">🏆 Ranking general</option><option value="equipo">👥 Ranking por equipo</option></select>
-          <label><input type="checkbox" id="rk-cero" onchange="renderRanking()"> Mostrar asesores sin pagos</label>
-        </div>
-        <div class="kpis" id="kpis-rank"></div>
-        <div id="ranking"></div>
-      </div>
-
-      <!-- ===== REGLAS ===== -->
-      <div class="table-container vista" id="v-reglas">
-        <h3 style="margin:0; font-weight:800;">Cómo se calcula cada pago</h3>
-        <div style="font-size:14px; font-weight:600; line-height:1.7; color:#334155;">
-          <p><b>1. Importe en soles.</b> Si el pago es en dólares: Importe S/ = Importe $ × tipo de cambio (por defecto <span id="rg-tc"></span>).</p>
-          <p><b>2. Tipo de pago</b> según el importe en soles: menor a 3,000 → <b>Monto menor</b> · de 3,000 a 12,000 → <b>Monto medio</b> · más de 12,000 → <b>Monto mayor</b>.</p>
-          <p><b>3. Tipo de asesor y meta:</b> los define el supervisor de cada asesor ("Metas y Perfiles"). El asesor se identifica por nombre o DNI.</p>
-          <p><b>4. Cálculo</b> (lo que cuenta para el ranking):</p>
-          <ul style="margin:0 0 0 20px;">
-            <li>Asesor <b>MEDIO</b> con <b>Monto mayor</b> → Meta del asesor × (Importe ÷ 110,000), truncado a 4 decimales.</li>
-            <li>Asesor <b>BAJO</b> con <b>Monto medio</b> → Meta del asesor × (Importe ÷ 70,000), truncado a 4 decimales.</li>
-            <li>Asesor <b>BAJO</b> con <b>Monto mayor</b> → Meta del asesor × (Importe ÷ 110,000), truncado a 4 decimales.</li>
-            <li>Cualquier otro caso → el Cálculo es igual al Importe en soles.</li>
-          </ul>
-          <p><b>5. Ranking:</b> Cálculo total por asesor · Avance = Cálculo ÷ Meta · Diferencia = Meta − Cálculo (negativa si superó la meta).</p>
+        <div style="display:flex; justify-content:flex-end; gap:10px;"><button class="btn-action btn-dark" onclick="limpiar()">Limpiar</button><button class="btn-action" id="btn-leer" onclick="leerImagen()" disabled>🔍 Leer imagen</button></div>
+        <div id="ocr-estado" style="font-size:13px; font-weight:700; color:#475569;"></div>
+        <div id="revision" style="display:none; flex-direction:column; gap:12px;">
+          <h3 style="margin:0; font-weight:800;">Revisa lo leído</h3>
+          <div style="font-size:12px; color:#64748b; font-weight:600;">Corrige cualquier número o nombre mal leído antes de guardar. Abajo ves cómo quedará el ranking.</div>
+          <div id="rev-tabla" style="overflow-x:auto;"></div>
+          <div><button class="btn-action btn-dark" style="padding:6px 12px; font-size:12px;" onclick="agregarFila()">➕ Agregar fila</button></div>
+          <div id="rev-prev"></div>
+          <div style="display:flex; justify-content:flex-end;"><button class="btn-action" onclick="guardar()">💾 Guardar ranking</button></div>
         </div>
       </div>
 
-      <!-- MODAL pegar pagos -->
-      <div class="modal-overlay" id="modal-imp-pagos"><div class="modal-box"><div class="modal-header"><h3 class="modal-title">Pegar pagos desde Excel</h3>
-        <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrar('modal-imp-pagos')">✕</button></div>
-        <div class="modal-content-area">
-          <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:8px;">Copia las filas de tu hoja PAGOS (columnas A a J: IDC, NOMBRE, NUMERO DE CUENTA, MONEDA S/, MONEDA $, IMPORTE S/, IMPORTE $, TIPO DE CANCELACION, FECHA DE PAGO, ASESOR) y pégalas aquí. Puedes incluir la fila de títulos.</div>
-          <div class="form-group"><textarea id="imp-pagos-txt" rows="7" placeholder="Pega aquí..."></textarea></div>
-          <div style="display:flex; justify-content:flex-end; gap:10px; margin:10px 0;"><button class="btn-action btn-dark" onclick="procesarImportPagos()">🔍 Revisar</button>
-            <button class="btn-action" id="btn-imp-pagos" onclick="guardarImportPagos()" disabled>💾 Guardar válidos</button></div>
-          <div id="imp-pagos-prev"></div></div></div></div>
-
-      <!-- MODAL asesor (excepciones) -->
-      <div class="modal-overlay" id="modal-asesor"><div class="modal-box compact"><div class="modal-header"><h3 class="modal-title" id="as-titulo">Asesor</h3>
-        <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrar('modal-asesor')">✕</button></div>
-        <div class="modal-content-area"><div class="form-grid">
-          <div class="form-group"><label>DNI</label><input type="text" id="as-dni"></div>
-          <div class="form-group"><label>Coordinador / equipo</label><input type="text" id="as-coord" list="dl-coord"><datalist id="dl-coord"></datalist></div>
-          <div class="form-group full-width"><label>Nombre del asesor</label><input type="text" id="as-nombre"></div>
-          <div class="form-group"><label>Tipo de asesor</label><select id="as-seg" onchange="onSegModal()"><option value="">— Elegir —</option><option>ALTO PYME</option><option>ALTO</option><option>MEDIO</option><option>BAJO</option><option>INBOUND</option><option>RETIRADO</option></select></div>
-          <div class="form-group"><label>Meta del periodo (S/)</label><input type="number" id="as-meta" min="0" step="1"></div></div>
-          <div style="display:flex; justify-content:flex-end; margin-top:16px;"><button class="btn-action" onclick="guardarAsesor()">💾 Guardar</button></div></div></div></div>
-
+      <!-- ===== RANKING VIGENTE ===== -->
+      <div class="table-container vista" id="v-ranking"><div id="ranking"></div></div>
     </div>
   </div>
+
 
   <!-- AVISO FUTURISTA: MARCAR ASISTENCIA -->
   <div class="fx-overlay" id="fx-asistencia">
@@ -1079,30 +1004,23 @@
 
   <script>
     const $ = id => document.getElementById(id), E = QC.esc, norm = QC.norm, kDni = QC.kDni;
-    let EVALS = [];
-    const kpi = (t, v, s = '') => `<div class="kpi"><small>${t}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</div>`;
-    const fmt = n => n == null ? '—' : (Math.round(n * 10) / 10);
-    const corto = (t, n = 200) => t.length > n ? t.slice(0, n) + '…' : t;
-    const lastObs = evs => (evs[0] && (evs[0].Observaciones || '').trim()) || '';
-    const COLOR = { 'Excelente': '#22c55e', 'Cumple': '#f59e0b', 'Refuerzo inmediato': '#f43f5e' };
-    const barra = (lbl, val, tot, color) => `<div style="display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13px; font-weight:700;"><span style="width:150px;">${lbl}</span><div style="flex:1; background:#eef2f7; border-radius:8px; height:16px; overflow:hidden;"><div style="width:${tot ? val / tot * 100 : 0}%; height:100%; background:${color};"></div></div><span style="width:80px; text-align:right;">${val}${tot ? ' (' + Math.round(val / tot * 100) + '%)' : ''}</span></div>`;
-    const distCalif = evs => Object.keys(COLOR).map(c => barra(c, evs.filter(e => e.Calificacion === c).length, evs.length, COLOR[c])).join('');
-    const vacio = (n, t = 'Sin datos.') => `<tr><td colspan="${n}" style="text-align:center; color:#64748b; font-weight:600; padding:24px;">${t}</td></tr>`;
     const cerrar = id => $(id).style.display = 'none';
-    const verEval = id => { const e = EVALS.find(x => x.ID === id); if (e) QC.abrirDetalle(e); };
+    const TITULOS = { cargar: '📤 Cargar ranking', ranking: '🏆 Ranking vigente' };
+    const SES = QC.sesion(['backoffice']);
     function tab(n) {
       document.querySelectorAll('.menu li[id^=tab-]').forEach(l => l.classList.toggle('active', l.id === 'tab-' + n));
       document.querySelectorAll('.vista').forEach(v => v.style.display = v.id === 'v-' + n ? 'flex' : 'none');
       $('titulo-seccion').innerText = TITULOS[n];
     }
+    const H_RANK = ['ID', 'Periodo', 'Supervisor', 'Datos', 'Subido por', 'Fecha'];
+    let miDNI = '', miNombreCompleto = '', relojAsisInterval = null, YO = null, SUPS = [], RANKS = [], hojaOk = true, imgBlob = null, filas = [];
+    const nz = s => (s || '').toString().replace(/\s+/g, ' ').trim().toUpperCase();
+    const pad = n => String(n).padStart(2, '0');
+    const perSel = () => ($('periodo').value || '').replace('-', '');
+    const nombrePer = p => { const m = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC']; return p ? `${m[parseInt(p.slice(4)) - 1]} ${p.slice(0, 4)}` : ''; };
+    const SEGS_GRP = /^(ALTO PYME|ALTO|MEDIO|BAJO|INBOUND)$/;
 
-    const TITULOS = { pagos: '💰 Registro de Pagos', asesores: 'Asesores y Metas', ranking: 'Ranking de Recaudación', reglas: 'Reglas de Cálculo' };
-    const SES = QC.sesion(['backoffice']);
-    const TC_DEFECTO = 3.463, REF_MAYOR = 110000, REF_MEDIO = 70000;
-    const H_ASES = ['ID', 'Periodo', 'Coordinador', 'Asesor', 'Grupo', 'Segmento', 'Meta', 'DNI'];
-    const H_PAGOS = ['ID', 'Periodo', 'IDC', 'Cliente', 'Cuenta', 'Moneda', 'Importe S/', 'Importe USD', 'Tipo cambio', 'Tipo cancelacion', 'Fecha pago', 'Asesor', 'Coordinador', 'Segmento', 'Meta', 'Tipo pago', 'Calculo', 'Registrado por', 'Fecha registro'];
-    let miDNI = '', miNombreCompleto = '', relojAsisInterval = null;
-    const HORA_LIMITE_MIN = 8 * 60 + 5; // 08:05 -> hasta 08:05:59 es puntual
+        const HORA_LIMITE_MIN = 8 * 60 + 5; // 08:05 -> hasta 08:05:59 es puntual
     const FERIADOS_FIJOS_PE = [
       '01-01', '05-01', '06-07', '06-29', '07-23', '07-28', '07-29',
       '08-06', '08-30', '10-08', '11-01', '12-08', '12-09', '12-25'
@@ -1112,27 +1030,6 @@
       '2026-04-02', '2026-04-03',
       '2027-03-25', '2027-03-26'
     ];
-    let YO = null, ASES = [], PAGOS = [], USUARIOS = [], _cacheAs = {}, hojas = { asesores: true, pagos: true }, editId = null, asEditId = null, impPagos = [], impAs = [];
-    const nz = s => (s || '').toString().replace(/\s+/g, ' ').trim().toUpperCase();
-    const trunc4 = x => Math.floor(x * 10000 + 1e-9) / 10000;
-    const fm = n => (Math.round((n || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const pad = n => String(n).padStart(2, '0');
-    const perSel = () => ($('periodo').value || '').replace('-', '');
-    const perDeISO = iso => iso ? iso.slice(0, 4) + iso.slice(5, 7) : '';
-    const aFechaDMY = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
-    const nombrePer = p => { const m = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC']; return p ? `${m[parseInt(p.slice(4)) - 1]} ${p.slice(0, 4)}` : ''; };
-
-    // ---------- reglas de cálculo (las mismas fórmulas del Excel) ----------
-    function tipoPago(f) { return !(f > 0) ? '' : (f < 3000 ? 'Monto menor' : (f <= 12000 ? 'Monto medio' : 'Monto mayor')); }
-    function calcular(f, seg, meta) {
-      const tp = tipoPago(f); let c = f, regla = '';
-      if (seg === 'MEDIO' && tp === 'Monto mayor') { c = meta * trunc4(f / REF_MAYOR); regla = `Asesor MEDIO con Monto mayor: ${fm(meta)} × (${fm(f)} ÷ ${fm(REF_MAYOR)})`; }
-      else if (seg === 'BAJO' && tp === 'Monto medio') { c = meta * trunc4(f / REF_MEDIO); regla = `Asesor BAJO con Monto medio: ${fm(meta)} × (${fm(f)} ÷ ${fm(REF_MEDIO)})`; }
-      else if (seg === 'BAJO' && tp === 'Monto mayor') { c = meta * trunc4(f / REF_MAYOR); regla = `Asesor BAJO con Monto mayor: ${fm(meta)} × (${fm(f)} ÷ ${fm(REF_MAYOR)})`; }
-      return { tp, c: Math.round(c * 1000) / 1000, regla };
-    }
-    const infoAsesor = (nombre, per) => { const a = buscarAsesor(nombre, per); return a && a.definido ? a : null; }; // solo asesores con tipo y meta
-    const dolaresASoles = (usd, tc) => Math.round(usd * tc * 1000) / 1000;
 
     function normalizarEstadoAsis(val) {
         if (!val) return '';
@@ -1305,294 +1202,122 @@
       if (!SES) return;
       const hoy = new Date(); $('periodo').value = `${hoy.getFullYear()}-${pad(hoy.getMonth() + 1)}`;
       QC.loader('Cargando datos...');
-      let R; try { R = await QC.leerVarios(['Usuarios', 'RankingAsesores', 'RankingPagos']); } finally { QC.loader(null); }
+      let R; try { R = await QC.leerVarios(['Usuarios', 'RankingImagen']); } finally { QC.loader(null); }
       const us = (R.Usuarios.success && R.Usuarios.data) || [];
       YO = us.find(x => kDni(x.DNI) === kDni(SES.usuario));
       $('nombre-usuario').innerText = YO ? YO.Nombres : 'BackOffice';
-      miDNI = SES.usuario.toString();
-      miNombreCompleto = (YO && YO.Nombres) || '';
+      miDNI = SES.usuario.toString(); miNombreCompleto = (YO && YO.Nombres) || '';
       verificarAsistenciaPropia();
-      hojas.asesores = !!R.RankingAsesores.success; hojas.pagos = !!R.RankingPagos.success;
-      ASES = (R.RankingAsesores.data || []).filter(a => a.ID); PAGOS = (R.RankingPagos.data || []).filter(p => p.ID);
-      USUARIOS = us.filter(u => norm(u.Rol) === 'asesor' && norm(u.Estado) !== 'cesado'); _cacheAs = {};
-      const permit = QC.carteraTokens(YO && YO.Cartera);
-      $('f-cartera').innerHTML = '<option value="">📂 ' + (permit.length ? 'Todas mis carteras' : 'Todas las carteras') + '</option>' + [...new Set(USUARIOS.flatMap(u => QC.carteraTokens(u.Cartera)))].filter(c => !permit.length || permit.includes(c)).sort().map(c => `<option value="${E(c)}">${E(c)}</option>`).join('');
-      $('rg-tc').innerText = TC_DEFECTO; $('p-tc').value = TC_DEFECTO; $('p-fecha').value = hoy.toISOString().slice(0, 10);
-      avisoHojas(); cambiarPeriodo();
+      hojaOk = !!R.RankingImagen.success; RANKS = (R.RankingImagen.data || []).filter(r => r.ID);
+      SUPS = us.filter(u => norm(u.Rol) === 'supervisor' && norm(u.Estado) !== 'cesado' && QC.carteraVisible(u.Cartera, YO && YO.Cartera)).map(u => u.Nombres).sort((a, b) => a.localeCompare(b));
+      $('sel-sup').innerHTML = '<option value="">— Elegir supervisor —</option>' + SUPS.map(s => `<option>${E(s)}</option>`).join('');
+      $('aviso-hojas').style.display = hojaOk ? 'none' : 'block';
+      $('aviso-hojas').innerHTML = `<b>⚠️ Falta la hoja RankingImagen</b> en el Excel de Google. Crea una pestaña con ese nombre exacto, pega los encabezados en la celda <b>A1</b> y recarga.<br><button class="btn-action" style="margin-top:6px; padding:6px 12px; font-size:12px;" onclick="copiarEnc()">📋 Copiar encabezados</button>`;
+      cambiarPeriodo();
     };
-    function avisoHojas() {
-      const f = []; if (!hojas.asesores) f.push(['RankingAsesores', H_ASES]); if (!hojas.pagos) f.push(['RankingPagos', H_PAGOS]);
-      $('aviso-hojas').style.display = f.length ? 'block' : 'none';
-      $('aviso-hojas').innerHTML = f.map(([n, h]) => `<div style="margin-bottom:10px;"><b>⚠️ Falta la hoja ${n}</b> en el Excel de Google. Crea una pestaña con ese nombre exacto, pega los encabezados en la celda <b>A1</b> y recarga.${n === 'RankingPagos' ? ' <i>Tip: formatea la columna E (Cuenta) como "Texto sin formato".</i>' : ''}
-        <br><button class="btn-action" style="margin-top:6px; padding:6px 12px; font-size:12px;" onclick="copiarEnc('${n}')">📋 Copiar encabezados de ${n}</button></div>`).join('');
-    }
-    async function copiarEnc(n) {
-      const t = (n === 'RankingAsesores' ? H_ASES : H_PAGOS).join('\t');
-      try { await navigator.clipboard.writeText(t); QC.toast('✅ Encabezados copiados. Pégalos en A1 de la hoja ' + n); } catch (_) { prompt('Copia y pega en A1:', t); }
-    }
+    async function copiarEnc() { const t = H_RANK.join('\t'); try { await navigator.clipboard.writeText(t); QC.toast('✅ Encabezados copiados. Pégalos en A1'); } catch (_) { prompt('Copia y pega en A1:', t); } }
     function cambiarPeriodo() {
-      const per = perSel(), L = lista(per), n = L.filter(a => a.definido).length;
-      $('info-periodo').innerText = per ? `${nombrePer(per)} · ${n} de ${L.length} asesores con tipo y meta definidos` : '';
-      poblarSupervisores();
-      $('dl-coord').innerHTML = [...new Set(L.map(a => a.Coordinador))].filter(Boolean).map(c => `<option value="${E(c)}">`).join('');
-      renderPagos(); renderAsesores(); renderRanking(); previsualizar();
+      const per = perSel(); $('info-periodo').innerText = per ? `${nombrePer(per)} · ${RANKS.filter(r => r.Periodo === per).length} de ${SUPS.length} supervisores con ranking` : '';
+      estadoSup(); renderRanking();
+    }
+    function estadoSup() {
+      const s = $('sel-sup').value, r = RANKS.find(x => x.Periodo === perSel() && nz(x.Supervisor) === nz(s));
+      $('sup-estado').innerText = !s ? '' : (r ? '⚠️ Ya tiene ranking en este periodo; al guardar se reemplaza.' : 'Aún sin ranking en este periodo.');
+      $('btn-leer').disabled = !(s && imgBlob);
+    }
+    function renderRanking() { RK.pintar('ranking', RANKS.filter(r => r.Periodo === perSel()), { borrar: true }); }
+    async function borrarRanking(id) {
+      const r = RANKS.find(x => x.ID === id); if (!r || !confirm(`¿Quitar el ranking de ${r.Supervisor}?`)) return;
+      QC.loader('Eliminando...');
+      try { const x = await QC.post({ action: 'eliminar', tabla: 'RankingImagen', id }); if (!x.success) throw new Error(x.message); RANKS = RANKS.filter(a => a.ID !== id); cambiarPeriodo(); }
+      catch (e) { alert('❌ ' + e.message); } finally { QC.loader(null); }
     }
 
-    // ---------- PAGOS: formulario ----------
-    // ---------- asesor del pago: filtro por supervisor + lista de asesores (todo viene del sistema) ----------
-    const perForm = () => perDeISO($('p-fecha').value) || perSel();
-    function poblarSupervisores() {
-      const per = perForm(), L = lista(per), sel = $('p-sup'), actual = sel.value;
-      const sups = [...new Set(L.map(a => (a.Supervisor || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-      sel.innerHTML = '<option value="">📁 Todos los supervisores</option>' + sups.map(x => `<option value="${E(x)}">${E(x)}</option>`).join('') + (L.some(a => !(a.Supervisor || '').trim()) ? '<option value="__sin">Sin supervisor (casos especiales)</option>' : '');
-      sel.value = [...sel.options].some(o => o.value === actual) ? actual : '';
-      poblarAsesores();
+    // ---------- imagen: pegar / arrastrar / adjuntar ----------
+    function ponerImagen(f) {
+      if (!f || !f.type.startsWith('image/')) return QC.toast('Eso no es una imagen.');
+      imgBlob = f; $('prev-box').innerHTML = `<img src="${URL.createObjectURL(f)}" style="max-width:100%; max-height:260px; border-radius:10px; border:1px solid #e2e8f0;">`;
+      $('revision').style.display = 'none'; $('ocr-estado').innerText = ''; estadoSup();
     }
-    function poblarAsesores() {
-      const per = perForm(), L = lista(per), sup = $('p-sup').value, sel = $('p-asesor'), actual = sel.value;
-      const l = L.filter(a => !sup || (sup === '__sin' ? !(a.Supervisor || '').trim() : norm(a.Supervisor) === norm(sup))).sort((a, b) => nz(a.Asesor).localeCompare(nz(b.Asesor)));
-      sel.innerHTML = `<option value="">— Selecciona un asesor (${l.length}) —</option>` + l.map(a => `<option value="${E(a.Asesor)}">${E(a.Asesor)} · ${E(a.DNI || 's/DNI')}${a.definido ? '' : ' · ⚠️ sin meta'}</option>`).join('');
-      sel.value = [...sel.options].some(o => o.value === actual) ? actual : '';
+    $('drop').onclick = () => $('file-img').click();
+    $('file-img').onchange = e => ponerImagen(e.target.files[0]);
+    $('drop').ondragover = e => e.preventDefault();
+    $('drop').ondrop = e => { e.preventDefault(); ponerImagen(e.dataTransfer.files[0]); };
+    document.addEventListener('paste', e => {
+      if ($('v-cargar').style.display === 'none') return;
+      const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/')); if (it) ponerImagen(it.getAsFile());
+    });
+    function limpiar() { imgBlob = null; filas = []; $('prev-box').innerHTML = ''; $('revision').style.display = 'none'; $('ocr-estado').innerText = ''; $('file-img').value = ''; estadoSup(); }
+
+    // ---------- lectura de la imagen (OCR en el navegador) ----------
+    const cargarOCR = () => window.Tesseract ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('No se pudo cargar el lector de imágenes (revisa tu conexión).')); document.head.appendChild(s); });
+    async function preparar(blob) {
+      const bm = await createImageBitmap(blob), k = Math.min(3, Math.max(1, 2200 / bm.width)), cv = document.createElement('canvas');
+      cv.width = bm.width * k; cv.height = bm.height * k; const c = cv.getContext('2d'); c.filter = 'grayscale(1) contrast(1.3)'; c.drawImage(bm, 0, 0, cv.width, cv.height); return cv;
     }
-    function seleccionarAsesor(nombre, per) {
-      const a = buscarAsesor(nombre, per || perForm()); $('p-sup').value = ''; poblarSupervisores();
-      if (a && (a.Supervisor || '').trim() && [...$('p-sup').options].some(o => o.value === a.Supervisor.trim())) { $('p-sup').value = a.Supervisor.trim(); poblarAsesores(); }
-      $('p-asesor').value = a ? a.Asesor : ''; previsualizar();
+    function parsear(texto) {
+      const out = [];
+      texto.split('\n').forEach(raw => {
+        const l = raw.replace(/[|_¦\[\]{}⊟⊞□■©®]/g, ' ').replace(/-\s+(?=\d)/g, '-').replace(/\s+/g, ' ').trim(); if (!l) return;
+        const U = l.toUpperCase();
+        if (/^ASESORES?\s+SEGMENTO/.test(U)) { out.push({ t: 'sec', n: U }); return; }
+        if (/SUMA DE|^EQUIPO|META\s+AVANCE|AVANCE\s+DIFER/.test(U)) return;
+        const pm = l.match(/(\d{1,3}(?:[.,]\d+)?)\s*%/);
+        const rest = l.replace(/(\d+(?:[.,]\d+)?)\s*%/, ' ').replace(/(^|\s)[S5$]\s*\/\.?/g, ' ');
+        const nums = (rest.match(/-?\d[\d,]*\.?\d*/g) || []).map(s => parseFloat(s.replace(/,/g, ''))).filter(x => !isNaN(x));
+        const name = rest.replace(/-?\d[\d,]*\.?\d*/g, ' ').replace(/[^A-ZÁÉÍÓÚÑ ]/gi, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+        if (!name || nums.length < 2) return;
+        const c = nums[0], m = nums[1]; let d = nums.length > 2 ? nums[nums.length - 1] : m - c;
+        if (c > m && d > 0) d = -d;
+        if (pm) out.push({ t: 'ase', n: name, c, m, a: parseFloat(pm[1].replace(',', '.')) / 100, d });
+        else if (SEGS_GRP.test(name)) out.push({ t: 'grp', n: name, c, m, a: m > 0 ? c / m : null, d: m - c });
+      });
+      return out;
     }
-    function leerForm() {
-      const usd = $('p-moneda').value === 'USD', monto = parseFloat($('p-monto').value) || 0, tc = parseFloat($('p-tc').value) || 0;
-      const imp = usd ? dolaresASoles(monto, tc) : monto, iso = $('p-fecha').value, per = perDeISO(iso) || perSel();
-      const f = buscarAsesor($('p-asesor').value, per), a = f && f.definido ? f : null, meta = a ? QC.num(a.Meta) : 0, seg = a ? nz(a.Segmento) : '';
-      return { usd, monto, tc, imp, iso, per, a, f, meta, seg, r: a && imp > 0 ? calcular(imp, seg, meta) : null };
-    }
-    function previsualizar() {
-      const usd = $('p-moneda').value === 'USD'; $('g-tc').style.display = usd ? '' : 'none'; $('lbl-monto').innerText = usd ? 'Importe $ (dólares)' : 'Importe S/';
-      const x = leerForm();
-      $('pv-equipo').innerText = x.a ? (x.a.Coordinador || '—') : '—'; $('pv-seg').innerText = x.a ? x.seg : '—'; $('pv-meta').innerText = x.a ? fm(x.meta) : '—';
-      $('pv-imp').innerText = x.imp > 0 ? fm(x.imp) : '—'; $('pv-tp').innerText = x.r ? x.r.tp : '—'; $('pv-calc').innerText = x.r ? fm(x.r.c) : '—';
-      const nom = $('p-asesor').value.trim();
-      $('pv-nota').innerHTML = !nom ? '' : (!x.f ? `<span style="color:#be123c;">⚠️ No se encontró a "${E(nom)}" entre los asesores del sistema. Revisa el nombre o escribe su DNI.</span>`
-        : (!x.a ? `<span style="color:#b45309;">⚠️ ${E(x.f.Asesor)} está en el sistema, pero su supervisor aún no definió su tipo y meta de ${nombrePer(x.per)}. <a href="#" onclick="abrirAsesor('${E(x.f.ID)}'); return false;" style="color:#2563eb; font-weight:800;">Definir ahora</a></span>` : (x.r && x.r.regla ? '🔁 ' + E(x.r.regla) : '')));
-    }
-    function limpiarForm() {
-      editId = null; $('form-titulo').innerText = 'Registrar pago';
-      ['p-idc', 'p-cliente', 'p-cuenta', 'p-monto', 'p-asesor'].forEach(i => $(i).value = ''); $('p-moneda').value = 'SOL'; $('p-tipo').selectedIndex = 0; $('p-tc').value = TC_DEFECTO; previsualizar();
-    }
-    async function guardarPago() {
-      const x = leerForm();
-      if (!hojas.pagos) return alert('Falta la hoja RankingPagos en el Excel de Google (mira el aviso naranja de arriba).');
-      if (!$('p-idc').value.trim() || !$('p-cliente').value.trim()) return QC.toast('Completa IDC y nombre del cliente.');
-      if (!(x.monto > 0)) return QC.toast('Ingresa un importe mayor a 0.'); if (x.usd && !(x.tc > 0)) return QC.toast('Ingresa el tipo de cambio.');
-      if (!x.iso) return QC.toast('Selecciona la fecha de pago.');
-      if (!$('p-asesor').value) return QC.toast('Selecciona el asesor.');
-      if (!x.f) return alert(`No se encontró a "${$('p-asesor').value}" entre los asesores del sistema. Elígelo de la lista o escribe su DNI.`);
-      if (!x.a) { if (confirm(`${x.f.Asesor} aún no tiene tipo y meta definidos para ${nombrePer(x.per)} (los define su supervisor).\n\n¿Quieres definirlos ahora?`)) abrirAsesor(x.f.ID); return; }
-      const dup = PAGOS.find(p => p.ID !== editId && p.IDC === $('p-idc').value.trim() && QC.fechaISO(p['Fecha pago']) === x.iso && Math.abs(QC.num(p['Importe S/']) - x.imp) < 0.01);
-      if (dup && !confirm('Ya existe un pago con el mismo IDC, fecha e importe. ¿Registrarlo de todas formas?')) return;
-      const ahora = new Date();
-      const d = { ID: editId || 'PG-' + Date.now(), Periodo: x.per, IDC: $('p-idc').value.trim(), Cliente: $('p-cliente').value.trim().toUpperCase(), Cuenta: $('p-cuenta').value.trim(), Moneda: x.usd ? 'USD' : 'SOL',
-        'Importe S/': x.imp, 'Importe USD': x.usd ? x.monto : '', 'Tipo cambio': x.usd ? x.tc : '', 'Tipo cancelacion': $('p-tipo').value, 'Fecha pago': aFechaDMY(x.iso),
-        Asesor: x.a.Asesor, Coordinador: x.a.Coordinador, Segmento: x.seg, Meta: x.meta, 'Tipo pago': x.r.tp, Calculo: x.r.c,
-        'Registrado por': YO ? YO.Nombres : '', 'Fecha registro': `${pad(ahora.getDate())}/${pad(ahora.getMonth() + 1)}/${ahora.getFullYear()} ${pad(ahora.getHours())}:${pad(ahora.getMinutes())}` };
-      const btn = $('btn-guardar-pago'); btn.disabled = true;
+    async function leerImagen() {
+      if (!imgBlob || !$('sel-sup').value) return;
+      $('btn-leer').disabled = true; $('ocr-estado').innerText = 'Cargando lector de imágenes…';
       try {
-        const r = await QC.post({ action: 'guardar', tabla: 'RankingPagos', datos: d }); if (!r.success) throw new Error(r.message);
-        PAGOS = PAGOS.filter(p => p.ID !== d.ID); PAGOS.push(d); QC.toast('✅ Pago guardado'); limpiarForm(); renderPagos(); renderRanking();
-      } catch (e) { alert('❌ ' + (e.message || 'No se pudo guardar')); } finally { btn.disabled = false; }
-    }
-    function editarPago(id) {
-      const p = PAGOS.find(x => x.ID === id); if (!p) return; editId = id; $('form-titulo').innerText = 'Editando pago · ' + p.IDC;
-      const usd = p.Moneda === 'USD'; $('p-idc').value = p.IDC; $('p-cliente').value = p.Cliente; $('p-cuenta').value = p.Cuenta; $('p-tipo').value = p['Tipo cancelacion'] || 'EXCEPCION';
-      $('p-moneda').value = usd ? 'USD' : 'SOL'; $('p-monto').value = usd ? QC.num(p['Importe USD']) : QC.num(p['Importe S/']); $('p-tc').value = usd ? QC.num(p['Tipo cambio']) : TC_DEFECTO;
-      $('p-fecha').value = QC.fechaISO(p['Fecha pago']); seleccionarAsesor(p.Asesor, p.Periodo); window.scrollTo(0, 0); document.querySelector('.main-content').scrollTop = 0;
-    }
-    async function eliminarPago(id) {
-      const p = PAGOS.find(x => x.ID === id); if (!p || !confirm(`¿Eliminar el pago ${p.IDC} de ${p.Asesor} por S/ ${fm(QC.num(p['Importe S/']))}?`)) return;
-      QC.loader('Eliminando...'); try { const r = await QC.post({ action: 'eliminar', tabla: 'RankingPagos', id }); if (!r.success) throw new Error(r.message); PAGOS = PAGOS.filter(x => x.ID !== id); renderPagos(); renderRanking(); QC.toast('✅ Pago eliminado'); }
-      catch (e) { alert('❌ ' + e.message); } finally { QC.loader(null); }
-    }
-    // el cálculo de cada pago se recalcula con la lista de asesores vigente (así un cambio de meta o segmento se refleja siempre)
-    function pagoVivo(p) {
-      const imp = QC.num(p['Importe S/']), a = infoAsesor(p.Asesor, p.Periodo);
-      return a ? Object.assign({ a, imp }, calcular(imp, nz(a.Segmento), QC.num(a.Meta))) : { a: null, imp, tp: tipoPago(imp), c: imp };
-    }
-    function renderPagos() {
-      const per = perSel(), q = nz($('busq-pago').value);
-      const lst = PAGOS.filter(p => p.Periodo === per && pagoEnCartera(p) && (!q || nz(p.Asesor).includes(q) || nz(p.Cliente).includes(q) || p.IDC.includes($('busq-pago').value.trim())))
-        .sort((a, b) => (QC.fechaISO(b['Fecha pago']) + b.ID).localeCompare(QC.fechaISO(a['Fecha pago']) + a.ID));
-      const todos = PAGOS.filter(p => p.Periodo === per && pagoEnCartera(p)).map(pagoVivo);
-      $('kpis-pagos').innerHTML = kpi('Pagos del periodo', todos.length) + kpi('Importe total S/', fm(todos.reduce((s, x) => s + x.imp, 0))) + kpi('Cálculo total S/', fm(todos.reduce((s, x) => s + x.c, 0)), 'cuenta para el ranking') + kpi('Asesores con pagos', new Set(PAGOS.filter(p => p.Periodo === per && pagoEnCartera(p)).map(p => nz(p.Asesor))).size);
-      $('body-pagos').innerHTML = lst.length ? lst.map(p => { const v = pagoVivo(p);
-        return `<tr><td>${E(p['Fecha pago'])}</td><td style="font-family:monospace;">${E(p.IDC)}</td><td style="font-size:12px;">${E(p.Cliente)}</td><td>${E(p.Asesor)}${v.a ? '' : ' <span class="badge-falta">sin meta</span>'}</td><td>${E(v.a ? v.a.Coordinador : p.Coordinador)}</td><td>${E(v.a ? v.a.Segmento : p.Segmento)}</td><td style="font-size:12px;">${E(p['Tipo cancelacion'])}</td>
-        <td style="text-align:right;">${fm(v.imp)}${p.Moneda === 'USD' ? ' <small>($' + fm(QC.num(p['Importe USD'])) + ')</small>' : ''}</td><td>${v.tp}</td><td style="text-align:right; font-weight:800;">${fm(v.c)}</td>
-        <td style="text-align:right; white-space:nowrap;"><button class="btn-action btn-dark" style="padding:5px 10px; font-size:11px;" onclick="editarPago('${E(p.ID)}')">✏️</button> <button class="btn-action btn-dark" style="padding:5px 10px; font-size:11px;" onclick="eliminarPago('${E(p.ID)}')">🗑</button></td></tr>`; }).join('') : vacio(11, 'No hay pagos en este periodo.');
+        await cargarOCR();
+        const cv = await preparar(imgBlob);
+        const w = await Tesseract.createWorker('spa', 1, { logger: m => { if (m.status) $('ocr-estado').innerText = 'Leyendo imagen… ' + (m.status === 'recognizing text' ? Math.round(m.progress * 100) + '%' : ''); } });
+        await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+        const { data } = await w.recognize(cv); await w.terminate();
+        filas = parsear(data.text);
+        if (!filas.length) { $('ocr-estado').innerText = '⚠️ No pude leer filas en esa imagen. Prueba con una captura más grande y nítida.'; return; }
+        $('ocr-estado').innerText = `✅ Se leyeron ${filas.filter(f => f.t === 'ase').length} asesores. Revisa antes de guardar.`;
+        $('revision').style.display = 'flex'; renderRevision();
+      } catch (e) { $('ocr-estado').innerText = '❌ ' + e.message; }
+      finally { estadoSup(); }
     }
 
-    // ---------- importar pagos pegando desde Excel ----------
-    const parseNum = s => { s = (s || '').toString().replace(/\s/g, ''); if (!s) return 0; if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, ''); else if (/,\d{1,3}$/.test(s)) s = s.replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isNaN(n) ? 0 : n; };
-    function parseFecha(s) {
-      s = (s || '').toString().trim(); if (!s) return '';
-      if (/^\d{5}$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + parseInt(s) * 86400000).toISOString().slice(0, 10);
-      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-      const m = s.split(/[\/\-\.]/); if (m.length !== 3) return '';
-      const y = m[2].length === 2 ? '20' + m[2] : m[2]; const iso = `${y}-${m[1].padStart(2, '0')}-${m[0].padStart(2, '0')}`; return isNaN(new Date(iso)) ? '' : iso;
+    // ---------- revisión editable ----------
+    function renderRevision() {
+      const inp = (i, k, v, w, num) => `<input value="${E(v == null ? '' : v)}" ${num ? 'type="number" step="any"' : ''} style="width:${w}px; padding:5px 7px; border:1.5px solid #e2e8f0; border-radius:8px; font-family:inherit; font-weight:600;" onchange="ed(${i},'${k}',this.value)">`;
+      $('rev-tabla').innerHTML = `<table><thead><tr><th>Tipo</th><th>Nombre / título</th><th>Cálculo</th><th>Meta</th><th>Avance %</th><th>Diferencia</th><th></th></tr></thead><tbody>` +
+        filas.map((f, i) => `<tr><td><select onchange="ed(${i},'t',this.value)">${[['sec', 'Título'], ['grp', 'Subtotal'], ['ase', 'Asesor']].map(([v, t]) => `<option value="${v}" ${f.t === v ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+          <td>${inp(i, 'n', f.n, 280)}</td>${f.t === 'sec' ? '<td colspan="4"></td>' : `<td>${inp(i, 'c', f.c, 110, 1)}</td><td>${inp(i, 'm', f.m, 110, 1)}</td><td>${inp(i, 'a', f.a == null ? '' : Math.round(f.a * 1000) / 10, 70, 1)}</td><td>${inp(i, 'd', f.d, 100, 1)}</td>`}
+          <td><button class="btn-action btn-dark" style="padding:3px 9px; font-size:11px;" onclick="quitarFila(${i})">✕</button></td></tr>`).join('') + '</tbody></table>';
+      vistaPrevia();
     }
-    function abrirImportPagos() { $('imp-pagos-txt').value = ''; $('imp-pagos-prev').innerHTML = ''; $('btn-imp-pagos').disabled = true; $('modal-imp-pagos').style.display = 'flex'; }
-    function procesarImportPagos() {
-      const filas = $('imp-pagos-txt').value.split(/\r?\n/).map(l => l.split('\t')).filter(c => c.some(x => x.trim()));
-      if (filas.length && /idc/i.test(filas[0][0])) filas.shift();
-      const ahora = new Date(); impPagos = [];
-      filas.forEach((c, i) => {
-        const g = k => (c[k] || '').trim(), err = [];
-        const usdAmt = parseNum(g(6)), esUsd = /usd|\$/i.test(g(4)) || (usdAmt > 0 && !parseNum(g(5)));
-        const imp = parseNum(g(5)) || (esUsd ? dolaresASoles(usdAmt, TC_DEFECTO) : 0), iso = parseFecha(g(8)), per = perDeISO(iso);
-        const f = buscarAsesor(g(9), per), a = f && f.definido ? f : null;
-        if (!g(0)) err.push('sin IDC'); if (!(imp > 0)) err.push('importe inválido'); if (!iso) err.push('fecha inválida'); if (!f) err.push('asesor no encontrado en el sistema'); else if (!a) err.push('su supervisor aún no definió tipo y meta de ' + nombrePer(per));
-        const r = a && imp > 0 ? calcular(imp, nz(a.Segmento), QC.num(a.Meta)) : null;
-        impPagos.push({ err, fila: i + 1, d: err.length ? null : { ID: 'PG-' + Date.now() + '-' + i, Periodo: per, IDC: g(0), Cliente: g(1).toUpperCase(), Cuenta: g(2), Moneda: esUsd ? 'USD' : 'SOL', 'Importe S/': imp, 'Importe USD': esUsd ? usdAmt : '', 'Tipo cambio': esUsd ? TC_DEFECTO : '',
-          'Tipo cancelacion': g(7).toUpperCase(), 'Fecha pago': aFechaDMY(iso), Asesor: a.Asesor, Coordinador: a.Coordinador, Segmento: nz(a.Segmento), Meta: QC.num(a.Meta), 'Tipo pago': r.tp, Calculo: r.c, 'Registrado por': YO ? YO.Nombres : '',
-          'Fecha registro': `${pad(ahora.getDate())}/${pad(ahora.getMonth() + 1)}/${ahora.getFullYear()} ${pad(ahora.getHours())}:${pad(ahora.getMinutes())}` }, vista: [g(0), g(1), g(9), fm(imp), r ? r.tp : '', r ? fm(r.c) : ''] });
-      });
-      const ok = impPagos.filter(x => x.d).length;
-      $('imp-pagos-prev').innerHTML = `<div style="font-weight:800; margin-bottom:6px;">${ok} válidos · ${impPagos.length - ok} con error</div><table><thead><tr><th>#</th><th>IDC</th><th>Cliente</th><th>Asesor</th><th>Importe S/</th><th>Tipo</th><th>Cálculo</th><th>Estado</th></tr></thead><tbody>` +
-        impPagos.map(x => { const v = x.vista || [x.fila, '', '', '', '', '']; return x.d ? `<tr><td>${x.fila}</td><td>${E(v[0])}</td><td style="font-size:11px;">${E(v[1])}</td><td style="font-size:12px;">${E(v[2])}</td><td>${v[3]}</td><td>${v[4]}</td><td>${v[5]}</td><td><span class="badge-activo">OK</span></td></tr>` : `<tr><td>${x.fila}</td><td colspan="6" style="color:#be123c; font-weight:700;">${E(x.err.join(', '))}</td><td><span class="badge-falta">Error</span></td></tr>`; }).join('') + '</tbody></table>';
-      $('btn-imp-pagos').disabled = !ok;
-    }
-    async function guardarImportPagos() {
-      if (!hojas.pagos) return alert('Falta la hoja RankingPagos en el Excel de Google.');
-      const ds = impPagos.filter(x => x.d).map(x => x.d); if (!ds.length) return;
-      QC.loader('Guardando pagos...');
-      try { for (let i = 0; i < ds.length; i += 20) { QC.loader(`Guardando pagos ${Math.min(i + 20, ds.length)}/${ds.length}...`); const r = await QC.post({ action: 'guardar_lote', tabla: 'RankingPagos', datos: ds.slice(i, i + 20) }); if (!r.success) throw new Error(r.message); PAGOS.push(...ds.slice(i, i + 20)); }
-        cerrar('modal-imp-pagos'); QC.toast(`✅ ${ds.length} pagos guardados`); renderPagos(); renderRanking(); }
-      catch (e) { alert('❌ ' + (e.message || 'Error al guardar') + '\nRevisa la lista: algunos pagos pueden haberse guardado.'); } finally { QC.loader(null); }
-    }
+    const vistaPrevia = () => $('rev-prev').innerHTML = RK.tabla($('sel-sup').value, filas);
+    function ed(i, k, v) { const f = filas[i]; f[k] = k === 'n' ? nz(v) : k === 't' ? v : (v === '' ? null : parseFloat(v) / (k === 'a' ? 100 : 1)); if (k === 't') renderRevision(); else vistaPrevia(); }
+    function quitarFila(i) { filas.splice(i, 1); renderRevision(); }
+    function agregarFila() { filas.push({ t: 'ase', n: '', c: 0, m: 0, a: 0, d: 0 }); renderRevision(); }
 
-    // ---------- ASESORES: vienen del sistema (Usuarios) + lo que define el supervisor (RankingAsesores) ----------
-    const SEGS = ['ALTO PYME', 'ALTO', 'INBOUND', 'MEDIO', 'BAJO', 'RETIRADO'];
-    const META_DEF = { 'ALTO PYME': 150000, 'ALTO': 110000, 'MEDIO': 70000, 'BAJO': 40000 };
-    const grupoDe = seg => ({ 'ALTO PYME': 'ALTO', 'ALTO': 'ALTO', 'MEDIO': 'MEDIO', 'BAJO': 'BAJO' })[seg] || seg;
-    const primerNombre = s => nz(s).split(' ')[0];
-    const idAsesor = (per, nombre) => per + '_' + nz(nombre);
-    const invalidar = () => { _cacheAs = {}; };
-    const coincide = (r, u) => (r.DNI && kDni(r.DNI) === kDni(u.DNI)) || QC.tokens(r.Asesor) === QC.tokens(u.Nombres);
-    function asesoresPer(per) {
-      if (_cacheAs[per]) return _cacheAs[per];
-      const filas = ASES.filter(a => a.Periodo === per), usados = new Set(), out = [];
-      USUARIOS.forEach(u => {
-        const ex = filas.find(r => coincide(r, u)); if (ex) usados.add(ex.ID);
-        const seg = ex ? nz(ex.Segmento) : '', meta = ex ? QC.num(ex.Meta) : 0;
-        out.push({ ID: ex ? ex.ID : idAsesor(per, u.Nombres), Periodo: per, Asesor: ex ? ex.Asesor : nz(u.Nombres), Coordinador: (ex && ex.Coordinador) || primerNombre(u.Supervisor), Grupo: ex ? ex.Grupo : '',
-          Segmento: seg, Meta: meta, DNI: u.DNI, Supervisor: u.Supervisor || '', alias: [nz(u.Nombres)], definido: !!(seg && meta > 0), fuente: 'sistema', Cartera: u.Cartera || '', permitido: QC.carteraVisible(u.Cartera, YO && YO.Cartera) });
-      });
-      filas.filter(r => !usados.has(r.ID)).forEach(r => out.push({ ID: r.ID, Periodo: per, Asesor: r.Asesor, Coordinador: r.Coordinador, Grupo: r.Grupo, Segmento: nz(r.Segmento), Meta: QC.num(r.Meta), DNI: r.DNI || '', Supervisor: '', alias: [],
-        definido: !!(nz(r.Segmento) && QC.num(r.Meta) > 0), fuente: 'ranking', Cartera: '', permitido: true }));
-      return (_cacheAs[per] = out);
-    }
-    // busca por DNI, por nombre exacto, por las mismas palabras en otro orden o por coincidencia flexible (si es única)
-    function buscarEn(L, texto) {
-      const t = nz(texto); if (!t) return null; const nombres = a => [a.Asesor].concat(a.alias || []);
-      if (/^\d{6,}$/.test(t)) return L.find(a => kDni(a.DNI) === kDni(t)) || null;
-      let r = L.find(a => nombres(a).some(n => nz(n) === t)); if (r) return r;
-      const tk = QC.tokens(t); r = L.find(a => nombres(a).some(n => QC.tokens(n) === tk)); if (r) return r;
-      const ws = tk.split(' '); if (ws.length < 2) return null;
-      const c = L.filter(a => nombres(a).some(n => { const nw = QC.tokens(n).split(' '), [corto, largo] = nw.length <= ws.length ? [nw, ws] : [ws, nw]; return corto.length >= 2 && corto.every(w => largo.includes(w)); }));
-      return c.length === 1 ? c[0] : null;
-    }
-    const buscarAsesor = (texto, per) => per ? buscarEn(asesoresPer(per).filter(a => a.permitido), texto) : null;
-    // cartera elegida arriba (vacío = todas las que puede ver este usuario)
-    const enCartera = a => { const sel = $('f-cartera').value; return a.permitido && (!sel || QC.carteraTokens(a.Cartera).includes(sel)); };
-    const lista = per => per ? asesoresPer(per).filter(enCartera) : [];
-    function pagoEnCartera(p) { const a = buscarEn(asesoresPer(p.Periodo), p.Asesor); return a ? enCartera(a) : !$('f-cartera').value; }
-    function renderAsesores() {
-      const per = perSel(), raw = $('busq-as').value.trim(), q = nz(raw), soloPend = $('as-solo-pend').checked, L = lista(per);
-      $('kpis-as').innerHTML = kpi('Asesores', L.length) + kpi('Con tipo y meta', L.filter(a => a.definido).length) + kpi('Pendientes del supervisor', L.filter(a => !a.definido && a.fuente === 'sistema').length, 'aún sin definir') + kpi('Solo en ranking', L.filter(a => a.fuente === 'ranking').length, 'no están en el sistema');
-      const l = L.filter(a => (!q || nz(a.Asesor).includes(q) || (raw && a.DNI.toString().includes(raw)) || nz(a.Supervisor).includes(q) || nz(a.Coordinador).includes(q)) && (!soloPend || !a.definido))
-        .sort((a, b) => nz(a.Coordinador).localeCompare(nz(b.Coordinador)) || (a.definido - b.definido) || nz(a.Asesor).localeCompare(nz(b.Asesor)));
-      $('body-asesores').innerHTML = l.length ? l.map(a => `<tr><td style="font-family:monospace;">${E(a.DNI)}</td><td><b>${E(a.Asesor)}</b></td><td style="font-size:12px;">${E(a.Supervisor || '—')}<div style="color:#64748b;">Equipo ${E(a.Coordinador || '—')}</div></td>
-        <td>${a.Segmento ? `<b>${E(a.Segmento)}</b>` : '<span style="color:#94a3b8;">—</span>'}</td><td style="text-align:right;">${a.Meta > 0 ? fm(a.Meta) : '—'}</td>
-        <td>${a.definido ? '<span class="badge-activo">Definido</span>' : (a.fuente === 'ranking' ? '<span class="badge-falta">Incompleto</span>' : '<span class="badge-medio">Pendiente del supervisor</span>')}${a.fuente === 'ranking' ? ' <span class="badge-gris">solo ranking</span>' : ''}</td>
-        <td style="text-align:right; white-space:nowrap;"><button class="btn-action btn-dark" style="padding:5px 10px; font-size:11px;" onclick="abrirAsesor('${E(a.ID)}')">✏️ ${a.definido ? 'Ajustar' : 'Definir'}</button>${a.fuente === 'ranking' ? ` <button class="btn-action btn-dark" style="padding:5px 10px; font-size:11px;" onclick="eliminarAsesor('${E(a.ID)}')">🗑</button>` : ''}</td></tr>`).join('')
-        : vacio(7, 'No hay asesores para mostrar.');
-    }
-    let asModo = 'sistema';
-    function abrirAsesor(id) {
-      const a = asesoresPer(perSel()).find(x => x.ID === id); if (!a) return; asModo = a.fuente;
-      $('as-titulo').innerText = (a.definido ? 'Ajustar' : 'Definir') + ' · ' + a.Asesor + ' (' + nombrePer(perSel()) + ')';
-      $('as-dni').value = a.DNI || ''; $('as-nombre').value = a.Asesor; $('as-coord').value = a.Coordinador || ''; $('as-seg').value = a.Segmento || ''; $('as-meta').value = a.Meta || '';
-      const fijo = a.fuente === 'sistema'; ['as-dni', 'as-nombre'].forEach(i => { $(i).readOnly = fijo; $(i).style.background = fijo ? '#e2e8f0' : '#fff'; }); $('as-coord').readOnly = false; $('as-coord').style.background = '#fff';
-      $('modal-asesor').style.display = 'flex';
-    }
-    function abrirEspecial() {
-      asModo = 'nuevo'; $('as-titulo').innerText = 'Caso especial · ' + nombrePer(perSel());
-      ['as-dni', 'as-nombre', 'as-coord', 'as-meta'].forEach(i => { $(i).value = ''; $(i).readOnly = false; $(i).style.background = '#fff'; }); $('as-seg').value = '';
-      $('modal-asesor').style.display = 'flex';
-    }
-    function onSegModal() { const m = $('as-meta'); if (META_DEF[$('as-seg').value] && !(parseFloat(m.value) > 0)) m.value = META_DEF[$('as-seg').value]; }
-    async function guardarAsesor() {
-      const per = perSel(), nombre = $('as-nombre').value.trim(), seg = $('as-seg').value, meta = parseFloat($('as-meta').value);
-      if (!per || !nombre || !seg || !(meta > 0)) return QC.toast('Completa nombre, tipo de asesor y meta.');
-      if (!hojas.asesores) return alert('Falta la hoja RankingAsesores en el Excel de Google.');
-      const d = { ID: idAsesor(per, nombre), Periodo: per, Coordinador: nz($('as-coord').value) || '(SIN EQUIPO)', Asesor: nz(nombre), Grupo: grupoDe(seg), Segmento: seg, Meta: meta, DNI: $('as-dni').value.trim() };
-      if (asModo !== 'nuevo') { const a = asesoresPer(per).find(x => nz(x.Asesor) === nz(nombre)); if (a) d.ID = a.ID; }
-      else if (asesoresPer(per).some(x => x.ID === d.ID) && !confirm('Ya existe un asesor con ese nombre en el periodo. ¿Actualizarlo?')) return;
-      QC.loader('Guardando...');
-      try { const r = await QC.post({ action: 'guardar', tabla: 'RankingAsesores', datos: d }); if (!r.success) throw new Error(r.message);
-        ASES = ASES.filter(a => a.ID !== d.ID); ASES.push(d); invalidar(); cerrar('modal-asesor'); cambiarPeriodo(); QC.toast('✅ Guardado'); }
-      catch (e) { alert('❌ ' + e.message); } finally { QC.loader(null); }
-    }
-    async function eliminarAsesor(id) {
-      const a = ASES.find(x => x.ID === id); if (!a || !confirm(`¿Quitar a ${a.Asesor} del periodo ${nombrePer(a.Periodo)}? Sus pagos ya registrados quedarán sin meta.`)) return;
-      QC.loader('Eliminando...'); try { const r = await QC.post({ action: 'eliminar', tabla: 'RankingAsesores', id }); if (!r.success) throw new Error(r.message); ASES = ASES.filter(x => x.ID !== id); invalidar(); cambiarPeriodo(); }
+    async function guardar() {
+      const per = perSel(), sup = $('sel-sup').value, limpio = filas.filter(f => f.n && f.n.toString().trim());
+      if (!per || !sup || !limpio.length) return QC.toast('Elige periodo, supervisor y lee la imagen.');
+      if (!hojaOk) return alert('Falta la hoja RankingImagen en el Excel de Google.');
+      const d = { ID: per + '_' + nz(sup), Periodo: per, Supervisor: sup, Datos: JSON.stringify(limpio), 'Subido por': miNombreCompleto, Fecha: new Date().toISOString() };
+      QC.loader('Guardando ranking...');
+      try { const r = await QC.post({ action: 'guardar', tabla: 'RankingImagen', datos: d }); if (!r.success) throw new Error(r.message);
+        RANKS = RANKS.filter(x => x.ID !== d.ID); RANKS.push(d); limpiar(); $('sel-sup').value = ''; cambiarPeriodo(); tab('ranking'); QC.toast('✅ Ranking actualizado para todos'); }
       catch (e) { alert('❌ ' + e.message); } finally { QC.loader(null); }
     }
 
-    // ---------- RANKING ----------
-    function agregar() {
-      const per = perSel(), m = {};
-      lista(per).filter(a => a.definido && nz(a.Segmento) !== 'RETIRADO').forEach(a => { m[nz(a.Asesor)] = { asesor: a.Asesor, coord: nz(a.Coordinador) || '(SIN EQUIPO)', seg: nz(a.Segmento), meta: QC.num(a.Meta), calc: 0, imp: 0, n: 0 }; });
-      PAGOS.filter(p => p.Periodo === per && pagoEnCartera(p)).forEach(p => { const k = nz(p.Asesor), v = pagoVivo(p);
-        if (!m[k]) m[k] = { asesor: p.Asesor, coord: '(SIN ASIGNAR)', seg: 'SIN META', meta: 0, calc: 0, imp: 0, n: 0 };
-        m[k].calc += v.c; m[k].imp += v.imp; m[k].n++; });
-      return Object.values(m);
-    }
-    const GRUPOS = [['SEGMENTO ALTO PYME', ['ALTO PYME']], ['SEGMENTO ALTO', ['ALTO']], ['INBOUND', ['INBOUND']], ['SEGMENTO MEDIO - BAJO', ['MEDIO', 'BAJO']], ['SIN META ASIGNADA', ['SIN META']]];
-    const medalla = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
-    function tablaRank(titulo, lista, conEquipo) {
-      lista = lista.slice().sort((a, b) => b.calc - a.calc);
-      const tc = lista.reduce((s, x) => s + x.calc, 0), tm = lista.reduce((s, x) => s + x.meta, 0);
-      const av = (c, m) => m > 0 ? c / m : null, pct = a => a == null ? '—' : (Math.round(a * 1000) / 10) + '%';
-      const bar = a => a == null ? '' : `<div style="background:#eef2f7; border-radius:6px; height:8px; width:90px; display:inline-block; vertical-align:middle; margin-right:6px; overflow:hidden;"><div style="width:${Math.min(100, a * 100)}%; height:100%; background:${a >= 1 ? '#22c55e' : (a >= 0.5 ? '#f59e0b' : '#f43f5e')};"></div></div>`;
-      return `<div class="sup-head"><span>${titulo}</span><span>${lista.length} asesor(es) · Avance ${pct(av(tc, tm))}</span></div>
-        <table><thead><tr><th style="width:44px;">#</th><th>ASESOR</th>${conEquipo ? '<th>EQUIPO</th>' : ''}<th style="text-align:right;">CÁLCULO</th><th style="text-align:right;">META</th><th>AVANCE</th><th style="text-align:right;">DIFERENCIA</th><th style="text-align:center;">PAGOS</th></tr></thead><tbody>` +
-        lista.map((x, i) => { const a = av(x.calc, x.meta), d = x.meta - x.calc; return `<tr><td style="font-weight:800;">${medalla(i)}</td><td>${E(x.asesor)}</td>${conEquipo ? `<td style="font-size:12px;">${E(x.coord)}</td>` : ''}<td style="text-align:right; font-weight:800;">${fm(x.calc)}</td><td style="text-align:right;">${fm(x.meta)}</td><td>${bar(a)}<b>${pct(a)}</b></td><td style="text-align:right; color:${d <= 0 ? '#15803d' : '#475569'}; font-weight:700;">${fm(d)}</td><td style="text-align:center;">${x.n}</td></tr>`; }).join('') +
-        `<tr style="background:#f1f5f9; font-weight:900;"><td></td><td>TOTAL</td>${conEquipo ? '<td></td>' : ''}<td style="text-align:right;">${fm(tc)}</td><td style="text-align:right;">${fm(tm)}</td><td>${pct(av(tc, tm))}</td><td style="text-align:right;">${fm(tm - tc)}</td><td style="text-align:center;">${lista.reduce((s, x) => s + x.n, 0)}</td></tr></tbody></table>`;
-    }
-    function renderRanking() {
-      const mostrarCero = $('rk-cero').checked; let ag = agregar(); const todos = ag;
-      if (!mostrarCero) ag = ag.filter(x => x.n > 0);
-      const conPagos = todos.filter(x => x.n > 0);
-      $('kpis-rank').innerHTML = kpi('Asesores con pagos', conPagos.length, `de ${todos.length} en la lista`) + kpi('Cálculo total S/', fm(todos.reduce((s, x) => s + x.calc, 0))) + kpi('Meta total S/', fm(todos.reduce((s, x) => s + x.meta, 0))) +
-        kpi('Avance general', (todos.reduce((s, x) => s + x.meta, 0) > 0 ? Math.round(todos.reduce((s, x) => s + x.calc, 0) / todos.reduce((s, x) => s + x.meta, 0) * 1000) / 10 : 0) + '%');
-      if (!ag.length) { $('ranking').innerHTML = '<div style="color:#64748b; font-weight:600; padding:20px;">No hay pagos registrados en este periodo.</div>'; return; }
-      let html = '';
-      if ($('rk-vista').value === 'general') {
-        GRUPOS.forEach(([t, segs]) => { const l = ag.filter(x => segs.includes(x.seg)); if (!l.length) return;
-          if (segs.includes('MEDIO')) { // MEDIO-BAJO: se muestra también el subtotal por equipo, como en la hoja RS
-            html += tablaRank('ASESORES ' + t, l, true);
-            const eq = {}; l.forEach(x => { (eq[x.coord] = eq[x.coord] || []).push(x); });
-            html += '<div style="margin:8px 0; font-weight:800; color:#1e3a8a;">Resumen por equipo</div><table><thead><tr><th>EQUIPO</th><th style="text-align:right;">CÁLCULO</th><th style="text-align:right;">META</th><th>AVANCE</th></tr></thead><tbody>' +
-              Object.keys(eq).map(k => ({ k, c: eq[k].reduce((s, x) => s + x.calc, 0), m: eq[k].reduce((s, x) => s + x.meta, 0) })).sort((a, b) => b.c - a.c).map(e => `<tr><td><b>${E(e.k)}</b></td><td style="text-align:right;">${fm(e.c)}</td><td style="text-align:right;">${fm(e.m)}</td><td><b>${e.m ? Math.round(e.c / e.m * 1000) / 10 : 0}%</b></td></tr>`).join('') + '</tbody></table>';
-          } else html += tablaRank('ASESORES ' + t, l, true); });
-      } else {
-        const eq = {}; ag.forEach(x => { (eq[x.coord] = eq[x.coord] || []).push(x); });
-        Object.keys(eq).sort((a, b) => eq[b].reduce((s, x) => s + x.calc, 0) - eq[a].reduce((s, x) => s + x.calc, 0)).forEach(k => {
-          html += `<h3 style="margin:22px 0 0; font-weight:900; color:#0f172a;">EQUIPO ${E(k)}</h3>`;
-          GRUPOS.forEach(([t, segs]) => { const l = eq[k].filter(x => segs.includes(x.seg)); if (l.length) html += tablaRank('ASESORES ' + t, l, false); }); });
-      }
-      $('ranking').innerHTML = html;
-    }
+    tab('cargar');
 
-    tab(Object.keys(TITULOS)[0]);
   </script>
 </body>
 </html>
