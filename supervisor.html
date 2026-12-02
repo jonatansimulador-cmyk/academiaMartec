@@ -312,8 +312,41 @@
       text-align: left;
       padding: 10px 14px;
       min-width: 230px;
+      width: 230px;
       border-right: 2px solid #e2e8f0;
     }
+
+    .asis-matrix th.col-sticky2,
+    .asis-matrix td.col-sticky2 {
+      position: sticky;
+      left: 230px;
+      background: #ffffff;
+      z-index: 2;
+      min-width: 110px;
+      width: 110px;
+      border-right: 2px solid #e2e8f0;
+    }
+
+    .asis-matrix th.col-sticky2 {
+      background: #f8fafc;
+      z-index: 3;
+    }
+
+    .hora-ingreso {
+      width: 92px;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      text-align: center;
+      background: #f8fafc;
+      color: #0f172a;
+      outline: none;
+    }
+    .hora-ingreso:focus { border-color: #3b82f6; }
+    .hora-ingreso:disabled { opacity: 0.85; cursor: not-allowed; }
 
     .asis-matrix th.col-sticky {
       background: #f8fafc;
@@ -969,7 +1002,7 @@
          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:1px solid #f1f5f9; padding-bottom:16px;">
            <div>
              <h3 style="margin:0; font-weight:800;">Control de Asistencia Mensual</h3>
-             <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">A: Asistió • T: Tardanza • F: Falta • Justificado (con motivo). Las asistencias guardadas no pueden modificarse.</div>
+             <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">A: Asistió • T: Tardanza • F: Falta • Justificado (con motivo). "Hora ingreso" es la hora a la que debe llegar el asesor (referencia). Las asistencias guardadas no pueden modificarse.</div>
            </div>
            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
              <input type="month" id="asis-mes" class="filter-input" onchange="renderizarMatrizAsistencia()">
@@ -1102,6 +1135,7 @@
     let examenesList = []; 
     let resultadosGlobal = []; 
     let asistenciaEquipo = [];
+    let cambiosPendientesHoraIngreso = {};
     let cambiosPendientesAsis = {};
     let chartInstance = null;
     let miDNI = '';
@@ -1565,6 +1599,16 @@
         return v;
     }
 
+    function normalizarHoraIngreso(val) {
+        if (!val) return '';
+        const m = val.toString().trim().match(/^(\d{1,2}):(\d{2})/);
+        return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+    }
+
+    function onCambioHoraIngreso(dni, inputEl) {
+        cambiosPendientesHoraIngreso[dni.toString()] = inputEl.value || '';
+    }
+
     function obtenerDiasLaborablesMes(ymStr, fechaFiltro) {
         const diasSemana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
         const dias = [];
@@ -1612,7 +1656,7 @@
             return;
         }
 
-        let html = `<table class="asis-matrix"><thead><tr><th class="col-sticky">Asesor / DNI</th>`;
+        let html = `<table class="asis-matrix"><thead><tr><th class="col-sticky">Asesor / DNI</th><th class="col-sticky2">Hora ingreso</th>`;
         dias.forEach(dia => {
             html += `<th>${dia.label}</th>`;
         });
@@ -1620,6 +1664,11 @@
 
         asesoresFiltrados.forEach(a => {
             html += `<tr><td class="col-sticky"><div style="font-weight:800; color:#0f172a;">${a.Nombres}</div><div style="font-size:11px; color:#64748b; font-family:monospace;">${a.DNI}</div></td>`;
+
+            const dniKey = a.DNI.toString();
+            const horaIng = dniKey in cambiosPendientesHoraIngreso ? cambiosPendientesHoraIngreso[dniKey] : normalizarHoraIngreso(a.HoraIngreso);
+            const horaDis = asisSubTab === 'inactivos' ? 'disabled' : '';
+            html += `<td class="col-sticky2"><input type="time" class="hora-ingreso" value="${horaIng}" ${horaDis} title="Hora a la que debe ingresar este asesor (referencia)" onchange="onCambioHoraIngreso('${a.DNI}', this)"></td>`;
 
             dias.forEach(dia => {
                 const key = `${a.DNI}|${dia.ddmmyyyy}`;
@@ -1687,8 +1736,12 @@
 
     async function guardarCambiosAsistencia() {
         const registros = Object.values(cambiosPendientesAsis);
-        if (registros.length === 0) {
-            return alert('No hay asistencias nuevas por guardar.');
+        const dnisHora = Object.keys(cambiosPendientesHoraIngreso).filter(dni => {
+            const a = equipoCompleto.find(x => x.DNI.toString() === dni);
+            return a && normalizarHoraIngreso(a.HoraIngreso) !== cambiosPendientesHoraIngreso[dni];
+        });
+        if (registros.length === 0 && dnisHora.length === 0) {
+            return alert('No hay cambios nuevos por guardar.');
         }
 
         const btn = document.getElementById('btn-guardar-asis-sup');
@@ -1696,15 +1749,32 @@
         btn.innerText = 'Guardando...';
 
         try {
-            const res = await fetch(API_URL, {
-                method: 'POST',
-                body: JSON.stringify({ action: 'guardar_asistencia', datos: registros })
-            });
-            const data = await res.json();
-            if (!data.success) throw new Error(data.message);
+            if (registros.length > 0) {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'guardar_asistencia', datos: registros })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message);
+            }
+
+            for (const dni of dnisHora) {
+                const asesor = equipoCompleto.find(x => x.DNI.toString() === dni);
+                const copia = Object.assign({}, asesor, { HoraIngreso: cambiosPendientesHoraIngreso[dni] });
+                const resH = await fetch(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'guardar', tabla: 'Usuarios', datos: copia })
+                });
+                const dataH = await resH.json();
+                if (!dataH.success) throw new Error(dataH.message);
+            }
 
             cambiosPendientesAsis = {};
-            alert(`✅ Se guardaron ${registros.length} registros de asistencia.`);
+            cambiosPendientesHoraIngreso = {};
+            const partes = [];
+            if (registros.length) partes.push(`${registros.length} registros de asistencia`);
+            if (dnisHora.length) partes.push(`${dnisHora.length} hora(s) de ingreso`);
+            alert(`✅ Se guardaron ${partes.join(' y ')}.`);
             await cargarDatos();
             renderizarMatrizAsistencia();
         } catch (e) {
@@ -1772,7 +1842,7 @@
         }
       };
 
-      const headers = ['N°', 'DNI', 'ASESOR', 'SUPERVISOR', ...dias.map(d => d.label.toUpperCase())];
+      const headers = ['N°', 'DNI', 'ASESOR', 'SUPERVISOR', 'HORA INGRESO', ...dias.map(d => d.label.toUpperCase())];
       const totalCols = headers.length;
 
       // Fila 0: Título principal
@@ -1817,8 +1887,10 @@
         ws[XLSX.utils.encode_cell({ r: rIdx, c: 2 })] = { v: String(a.Nombres || ''), t: 's', s: styleBaseLeft };
         ws[XLSX.utils.encode_cell({ r: rIdx, c: 3 })] = { v: String(a.Supervisor || 'En capacitación'), t: 's', s: styleBaseLeft };
 
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 4 })] = { v: normalizarHoraIngreso(a.HoraIngreso), t: 's', s: styleBaseCenter };
+
         dias.forEach((dia, dIdx) => {
-          const cIdx = 4 + dIdx;
+          const cIdx = 5 + dIdx;
           const reg = registrosAsis.find(r => r.DNI == a.DNI && (r.Fecha === dia.ddmmyyyy || r.Fecha === dia.iso));
           const est = reg ? normalizarEstadoAsis(reg.Estado) : '';
           const valCelda = (est === 'Justificado' && reg && reg.Motivo) ? `Justif. (${reg.Motivo})` : est;
@@ -1850,6 +1922,7 @@
         { wch: 13 },
         { wch: 36 },
         { wch: 24 },
+        { wch: 14 },
         ...dias.map(() => ({ wch: 13 }))
       ];
 
