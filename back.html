@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BackOffice - Martec</title>
+  <script src="calidad.core.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap');
+    
+    * {
+      box-sizing: border-box;
+    }
+
+    :root { 
+      --primary: #3b82f6;
+      --primary-grad: linear-gradient(135deg, #06b6d4 0%, #3b82f6 55%, #6366f1 100%);
+      --accent-grad: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+      --text-main: #0f172a; 
+      --text-light: #64748b; 
+      --border-color: #e2e8f0; 
+      --shadow-relief: 0 12px 30px -8px rgba(59, 130, 246, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 1);
+      --radius-md: 12px; 
+      --radius-lg: 20px; 
+    }
+    
+    body, html { 
+      margin: 0; 
+      padding: 0; 
+      width: 100%;
+      height: 100%; 
+      font-family: 'Outfit', sans-serif; 
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(circle at 18% 10%, rgba(6, 182, 212, 0.09) 0%, transparent 38%),
+        radial-gradient(circle at 92% 88%, rgba(99, 102, 241, 0.11) 0%, transparent 40%);
+      color: var(--text-main); 
+      display: flex; 
+      overflow: hidden; 
+    }
+    
+    .sidebar { 
+      width: 265px; 
+      flex-shrink: 0;
+      background: #ffffff; 
+      color: var(--text-main); 
+      display: flex; 
+      flex-direction: column; 
+      border-right: 1px solid #e2e8f0;
+      box-shadow: 6px 0 30px rgba(37, 99, 235, 0.07);
+      z-index: 10; 
+    }
+    
+    .sidebar-brand { 
+      padding: 24px; 
+      display: flex; 
+      align-items: center; 
+      gap: 12px; 
+      border-bottom: 1px solid #f1f5f9; 
+    }
+    
+    .brand-text h2 { 
+      margin: 0; 
+      font-size: 26px; 
+      font-weight: 900; 
+      letter-spacing: -0.8px;
+      color: #000000;
+      line-height: 1.05;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: #06b6d4;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+    }
+    
+    .menu { 
+      list-style: none; 
+      padding: 18px 14px; 
+      margin: 0; 
+      flex: 1; 
+    }
+    
+    .menu li { 
+      padding: 13px 16px; 
+      margin-bottom: 8px; 
+      cursor: pointer; 
+      border-radius: 14px; 
+      color: #475569; 
+      font-weight: 600; 
+      font-size: 14px; 
+      transition: all 0.25s ease; 
+    }
+    
+    .menu li:hover { 
+      background-color: #f0f9ff; 
+      color: #2563eb;
+      transform: translateX(4px);
+    }
+
+    .menu li.active {
+      background: var(--primary-grad);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 10px 20px -6px rgba(59, 130, 246, 0.55), inset 0 1px 2px rgba(255,255,255,0.35);
+    }
+    
+    .menu-logout { 
+      margin-top: auto; 
+      color: #e11d48 !important; 
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .menu-logout:hover {
+      background-color: #fff1f2 !important;
+      color: #be123c !important;
+    }
+    
+    .main-wrapper { 
+      flex: 1; 
+      min-width: 0;
+      width: 100%;
+      display: flex; 
+      flex-direction: column; 
+      overflow: hidden; 
+      background: transparent; 
+    }
+    
+    .topbar { 
+      height: 74px; 
+      width: 100%;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0; 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      padding: 0 32px; 
+    }
+    
+    .topbar-title { 
+      font-size: 20px; 
+      font-weight: 800; 
+      color: #0f172a; 
+    }
+    
+    .topbar-user {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      background: #ffffff;
+      padding: 6px 8px 6px 16px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      background: var(--primary-grad);
+      border-radius: 50%;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 800;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);
+    }
+
+    .main-content { 
+      flex: 1; 
+      width: 100%;
+      padding: 28px 32px; 
+      overflow-y: auto; 
+      display: flex; 
+      flex-direction: column; 
+    }
+    
+    #vista-dashboard {
+      width: 100%;
+    }
+
+    .dashboard-grid { 
+      width: 100%;
+      display: grid; 
+      grid-template-columns: repeat(2, 1fr); 
+      gap: 22px; 
+      margin-bottom: 22px;
+    }
+    
+    .dash-card { 
+      width: 100%;
+      background: #ffffff; 
+      border: 1px solid #e2e8f0; 
+      border-radius: var(--radius-lg); 
+      padding: 24px;
+      box-shadow: var(--shadow-relief);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dash-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--primary-grad);
+    }
+    
+    .dash-value { 
+      font-size: 36px; 
+      font-weight: 900; 
+      background: var(--primary-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 10px 0 0 0; 
+    }
+    
+    .table-container { 
+      width: 100%;
+      background-color: #ffffff; 
+      border-radius: var(--radius-lg); 
+      border: 1px solid #e2e8f0; 
+      padding: 24px; 
+      box-shadow: var(--shadow-relief);
+      display: none; 
+      flex-direction: column;
+      overflow-x: auto;
+    }
+
+    .filter-input {
+      padding: 9px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 13px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      outline: none;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .filter-input:focus {
+      background: #ffffff;
+      border-color: #3b82f6;
+    }
+    
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      text-align: left; 
+      margin-top: 15px; 
+    }
+    
+    th { 
+      background-color: #f8fafc; 
+      color: #64748b; 
+      padding: 14px 18px; 
+      font-size: 11px; 
+      text-transform: uppercase; 
+      font-weight: 800; 
+      letter-spacing: 0.8px;
+      border-bottom: 2px solid #e2e8f0; 
+      white-space: nowrap;
+    }
+    
+    td { 
+      padding: 14px 16px; 
+      font-size: 13px; 
+      font-weight: 600; 
+      border-bottom: 1px solid #f1f5f9; 
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    /* MATRIZ DE ASISTENCIA MENSUAL */
+    .asis-matrix-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      margin-top: 16px;
+    }
+
+    .asis-matrix {
+      margin-top: 0;
+      border-collapse: collapse;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .asis-matrix th, .asis-matrix td {
+      padding: 10px 8px;
+      text-align: center;
+      border-right: 1px solid #f1f5f9;
+    }
+
+    .asis-matrix th.col-sticky,
+    .asis-matrix td.col-sticky {
+      position: sticky;
+      left: 0;
+      background: #ffffff;
+      z-index: 2;
+      text-align: left;
+      padding: 10px 14px;
+      min-width: 230px;
+      border-right: 2px solid #e2e8f0;
+    }
+
+    .asis-matrix th.col-sticky {
+      background: #f8fafc;
+      z-index: 3;
+    }
+
+    .asis-select {
+      width: 68px;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      text-align: center;
+      cursor: pointer;
+      outline: none;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .asis-select:disabled {
+      opacity: 0.85;
+      cursor: not-allowed;
+    }
+
+    .asis-A { background: #dcfce7 !important; color: #15803d !important; border-color: #86efac !important; }
+    .asis-T { background: #fef9c3 !important; color: #854d0e !important; border-color: #fde047 !important; }
+    .asis-F { background: #ffe4e6 !important; color: #be123c !important; border-color: #fda4af !important; }
+    .asis-Justificado { background: #e0f2fe !important; color: #0369a1 !important; border-color: #7dd3fc !important; }
+
+    .motivo-tag {
+      display: block;
+      font-size: 10px;
+      color: #0369a1;
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin: 3px auto 0;
+      cursor: help;
+    }
+    
+    .badge-activo { 
+      padding: 5px 12px; 
+      border-radius: 999px; 
+      font-size: 11px; 
+      font-weight: 800; 
+      background: #dcfce7; 
+      color: #15803d; 
+      text-transform: uppercase;
+    }
+
+    .badge-falta {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #ffe4e6;
+      color: #be123c;
+      text-transform: uppercase;
+    }
+    
+    .btn-action { 
+      padding: 9px 16px; 
+      font-size: 12px; 
+      border-radius: 10px; 
+      border: none; 
+      font-weight: 700; 
+      font-family: 'Outfit', sans-serif;
+      cursor: pointer; 
+      background: var(--primary-grad); 
+      color: #ffffff;
+      box-shadow: 0 6px 14px -4px rgba(59, 130, 246, 0.45);
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-action:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-excel {
+      background: var(--accent-grad);
+      box-shadow: 0 6px 14px -4px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-dark {
+      background: linear-gradient(135deg, #334155, #0f172a);
+      box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.35);
+    }
+    
+    .modal-overlay { 
+      position: fixed; 
+      top: 0; 
+      left: 0; 
+      width: 100%; 
+      height: 100%; 
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(6px);
+      display: none; 
+      justify-content: center; 
+      align-items: center; 
+      z-index: 1000; 
+    }
+    
+    .modal-box { 
+      width: 90%; 
+      max-width: 820px; 
+      height: 85vh;
+      background: #ffffff; 
+      border-radius: 24px; 
+      display: flex; 
+      flex-direction: column; 
+      overflow: hidden; 
+      box-shadow: 0 25px 60px rgba(15, 23, 42, 0.3);
+      border: 1px solid #e2e8f0;
+    }
+
+    .modal-box.compact {
+      max-width: 540px;
+      height: auto;
+      max-height: 90vh;
+    }
+
+    .modal-box.dark-mode { 
+      background: #0f172a; 
+      max-width: 1100px; 
+      border: 1px solid rgba(255,255,255,0.12); 
+    }
+    
+    .modal-header { 
+      padding: 18px 24px; 
+      background: var(--primary-grad); 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+    }
+    
+    .modal-title { 
+      margin: 0; 
+      color: #ffffff; 
+      font-size: 15px; 
+      font-weight: 800; 
+      text-transform: uppercase; 
+    }
+    
+    .modal-content-area { 
+      flex: 1; 
+      overflow-y: auto; 
+      padding: 22px; 
+      background: #f8fafc;
+      height: 100%;
+    }
+
+    .modal-box.dark-mode .modal-content-area { 
+      padding: 0; 
+      background: #000000; 
+      overflow: hidden; 
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      background: #ffffff;
+      outline: none;
+    }
+    
+    .eval-row { 
+      background: #ffffff; 
+      border: 1px solid #e2e8f0; 
+      border-radius: 14px; 
+      padding: 16px; 
+      margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    
+    .correct { 
+      background: #dcfce7; 
+      color: #15803d; 
+      padding: 5px 10px; 
+      border-radius: 8px; 
+      font-size: 12px;
+      font-weight: 700;
+    }
+    
+    .incorrect { 
+      background: #ffe4e6; 
+      color: #be123c; 
+      padding: 5px 10px; 
+      border-radius: 8px; 
+      font-size: 12px;
+      font-weight: 700;
+    }
+    
+    .feedback-box { 
+      background: #ffffff; 
+      padding: 20px 24px; 
+      border-top: 2px solid #e0f2fe; 
+      display: flex; 
+      flex-direction: column; 
+      gap: 10px; 
+    }
+    
+    .feedback-box textarea { 
+      width: 100%; 
+      padding: 12px; 
+      border: 1.5px solid #e2e8f0; 
+      border-radius: 12px; 
+      resize: none; 
+      font-family: 'Outfit', sans-serif; 
+      outline: none; 
+      box-sizing: border-box;
+      background: #f8fafc;
+    }
+
+    .feedback-box textarea:focus {
+      background: #ffffff;
+      border-color: #3b82f6;
+    }
+
+    /* MATERIALES TARJETAS FUTURISTAS BLANCAS CON RELIEVE */
+    .materiales-grid { 
+      width: 100%;
+      display: none; 
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
+      gap: 26px; 
+      padding-bottom: 40px; 
+    }
+    
+    .card { 
+      background: #ffffff; 
+      border-radius: 22px; 
+      border: 1px solid #e2e8f0; 
+      box-shadow: var(--shadow-relief); 
+      overflow: hidden; 
+      display: flex; 
+      flex-direction: column; 
+      transition: all 0.3s ease; 
+    }
+    
+    .card:hover { 
+      transform: translateY(-8px); 
+      border-color: #3b82f6; 
+      box-shadow: 0 22px 40px -10px rgba(59, 130, 246, 0.25); 
+    }
+    
+    .card-preview { 
+      height: 165px; 
+      background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%); 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      position: relative; 
+      overflow: hidden; 
+    }
+    
+    .tech-pattern { 
+      position: absolute; 
+      top: 0; left: 0; right: 0; bottom: 0; 
+      background-image: linear-gradient(rgba(59, 130, 246, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.12) 1px, transparent 1px); 
+      background-size: 20px 20px; 
+      z-index: 1; 
+    }
+    
+    .preview-icon { 
+      width: 62px; 
+      height: 62px; 
+      fill: #2563eb; 
+      z-index: 4; 
+      filter: drop-shadow(0 8px 16px rgba(59, 130, 246, 0.35)); 
+    }
+    
+    .card-preview img { 
+      width: 100%; 
+      height: 100%; 
+      object-fit: cover; 
+      z-index: 3; 
+    }
+    
+    .play-icon { 
+      position: absolute; 
+      width: 56px; 
+      height: 56px; 
+      background: var(--primary-grad); 
+      border-radius: 50%; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      color: #ffffff; 
+      font-size: 20px; 
+      padding-left: 4px; 
+      z-index: 5;
+      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.55);
+    }
+    
+    .card-body { 
+      padding: 20px 22px; 
+      flex: 1; 
+      display: flex; 
+      flex-direction: column; 
+      background: #ffffff; 
+    }
+    
+    .card-title { 
+      margin: 0 0 8px 0; 
+      font-size: 16px; 
+      font-weight: 800; 
+      color: #0f172a; 
+      text-transform: uppercase; 
+    }
+    
+    .card-desc { 
+      margin: 0; 
+      font-size: 13px; 
+      color: #64748b; 
+      display: -webkit-box; 
+      -webkit-line-clamp: 3; 
+      -webkit-box-orient: vertical; 
+      overflow: hidden; 
+    }
+    
+    .card-footer { 
+      padding: 0 22px 22px; 
+      background: #ffffff; 
+    }
+    
+    .btn-ver { 
+      width: 100%; 
+      padding: 12px; 
+      border: none; 
+      border-radius: 12px; 
+      background: var(--primary-grad); 
+      color: #ffffff; 
+      font-weight: 800; 
+      font-family: 'Outfit', sans-serif;
+      letter-spacing: 0.6px;
+      cursor: pointer; 
+      box-shadow: 0 8px 18px -5px rgba(59, 130, 246, 0.45);
+      transition: 0.25s; 
+    }
+    
+    .btn-ver:hover { 
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -5px rgba(99, 102, 241, 0.6); 
+    }
+    
+    /* ===== AVISO FUTURISTA DE MARCACIÓN DE ASISTENCIA ===== */
+    .fx-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 40%, rgba(6, 182, 212, 0.18), rgba(2, 6, 23, 0.88) 70%);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1500;
+    }
+
+    .fx-card {
+      position: relative;
+      width: 92%;
+      max-width: 440px;
+      padding: 34px 30px 28px;
+      border-radius: 26px;
+      text-align: center;
+      color: #e2e8f0;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 99, 0.94));
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.3), 0 0 45px rgba(6, 182, 212, 0.35), 0 30px 70px rgba(2, 6, 23, 0.6);
+      overflow: hidden;
+      animation: fxIn 0.45s cubic-bezier(.2,.9,.3,1.2);
+    }
+
+    .fx-card::before {
+      content: '';
+      position: absolute;
+      left: 0; right: 0;
+      top: -20%;
+      height: 18%;
+      background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.22), transparent);
+      animation: fxScan 3.2s linear infinite;
+      pointer-events: none;
+    }
+
+    .fx-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+
+    .fx-card > * { position: relative; z-index: 2; }
+
+    .fx-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #22d3ee;
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin-bottom: 16px;
+    }
+
+    .fx-ring {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      background: radial-gradient(circle, rgba(6, 182, 212, 0.25), transparent 70%);
+      border: 2px solid #22d3ee;
+      box-shadow: 0 0 25px rgba(34, 211, 238, 0.6), inset 0 0 20px rgba(34, 211, 238, 0.25);
+      animation: fxPulse 2s ease-in-out infinite;
+    }
+
+    .fx-title {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      color: #ffffff;
+    }
+
+    .fx-sub {
+      margin: 0 0 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .fx-clock {
+      font-family: 'Courier New', monospace;
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #67e8f9;
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.8);
+      margin-bottom: 4px;
+    }
+
+    .fx-date {
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: capitalize;
+      margin-bottom: 16px;
+    }
+
+    .fx-status {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 7px 16px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .fx-status.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .fx-status.late { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.5); }
+
+    .fx-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #ffffff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6 55%, #6366f1);
+      box-shadow: 0 0 28px rgba(59, 130, 246, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      transition: 0.2s;
+    }
+
+    .fx-btn:hover { transform: translateY(-2px); box-shadow: 0 0 38px rgba(99, 102, 241, 0.85); }
+    .fx-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .fx-later {
+      margin-top: 12px;
+      background: none;
+      border: none;
+      color: #64748b;
+      font-family: 'Outfit', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fx-later:hover { color: #94a3b8; }
+
+    .asis-chip {
+      border: 1.5px solid #e2e8f0;
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: none;
+    }
+
+    .asis-chip.pendiente { display: inline-flex; color: #b45309; background: #fef3c7; border-color: #fcd34d; animation: fxPulseChip 1.6s ease-in-out infinite; }
+    .asis-chip.marcada { display: inline-flex; color: #15803d; background: #dcfce7; border-color: #86efac; cursor: default; }
+    .asis-chip.tarde { display: inline-flex; color: #854d0e; background: #fef9c3; border-color: #fde047; cursor: default; }
+
+    @keyframes fxIn { from { opacity: 0; transform: scale(0.85) translateY(20px); } to { opacity: 1; transform: none; } }
+    @keyframes fxScan { 0% { top: -20%; } 100% { top: 110%; } }
+    @keyframes fxPulse { 0%, 100% { box-shadow: 0 0 25px rgba(34, 211, 238, 0.6), inset 0 0 20px rgba(34, 211, 238, 0.25); } 50% { box-shadow: 0 0 45px rgba(34, 211, 238, 0.95), inset 0 0 28px rgba(34, 211, 238, 0.4); } }
+    @keyframes fxPulseChip { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); } 50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); } }
+
+    .watermark {
+      position: fixed; 
+      bottom: 10px; 
+      right: 16px; 
+      font-size: 11px; 
+      color: #94a3b8; 
+      font-weight: 700; 
+      z-index: 9999; 
+      letter-spacing: 0.6px; 
+      text-transform: uppercase;
+    }
+    .form-group textarea { width:100%; padding:10px 14px; border:1.5px solid #e2e8f0; border-radius:12px; font-family:'Outfit',sans-serif; font-weight:600; background:#fff; outline:none; resize:vertical; }
+    .sup-head { display:flex; justify-content:space-between; align-items:center; margin:22px 0 4px; padding:10px 14px; background:#eff6ff; border-radius:12px; font-weight:800; color:#1e3a8a; }
+    .crit-row { display:grid; grid-template-columns:1fr 110px; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #f1f5f9; font-weight:600; font-size:14px; }
+    .crit-row input { text-align:center; }
+    .file-box { border:2px dashed #93c5fd; border-radius:14px; padding:14px; background:#f8fbff; }
+    .file-item { display:flex; align-items:center; gap:10px; padding:6px 0; font-size:13px; font-weight:600; }
+    .file-item img { width:46px; height:46px; object-fit:cover; border-radius:8px; }
+    .file-item button { margin-left:auto; border:none; background:#ffe4e6; color:#be123c; border-radius:8px; cursor:pointer; font-weight:800; padding:4px 9px; }
+    .badge-medio { padding:5px 12px; border-radius:999px; font-size:11px; font-weight:800; background:#fef3c7; color:#b45309; }
+    .img-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+    .img-grid img { width:100%; height:130px; object-fit:cover; border-radius:10px; border:1px solid #e2e8f0; }
+    .warn { background:#fff7ed; border:1px solid #fdba74; color:#9a3412; padding:12px 16px; border-radius:12px; font-weight:600; font-size:13px; margin-bottom:14px; }
+    .item-row { display:grid; grid-template-columns:44px 1fr 64px 215px; gap:10px; align-items:center; padding:9px 4px; border-bottom:1px solid #f1f5f9; font-size:14px; font-weight:600; }
+    .item-row .code { font-weight:900; color:#2563eb; }
+    .item-row .peso { font-size:12px; color:#64748b; text-align:right; }
+    .opts { display:flex; gap:8px; justify-content:flex-end; }
+    .opt { cursor:pointer; padding:6px 16px; border-radius:999px; border:1.5px solid #e2e8f0; font-weight:800; font-size:12px; background:#fff; color:#64748b; user-select:none; }
+    .opt input { display:none; }
+    .opt.si.on { background:#dcfce7; border-color:#22c55e; color:#15803d; }
+    .opt.na.on { background:#dbeafe; border-color:#3b82f6; color:#1d4ed8; }
+    .opt.no.on { background:#ffe4e6; border-color:#f43f5e; color:#be123c; }
+    .bloque { margin:18px 0 2px; padding:8px 14px; background:#eff6ff; border-radius:10px; font-weight:800; color:#1e3a8a; display:flex; justify-content:space-between; }
+    .resultado { display:flex; gap:26px; flex-wrap:wrap; align-items:center; justify-content:flex-end; margin-top:16px; padding:16px 20px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; }
+    .resultado .big { font-size:28px; font-weight:900; color:#2563eb; }
+    .resultado small { display:block; color:#64748b; font-weight:700; font-size:11px; letter-spacing:.5px; }
+    #vista-evaluar { padding-bottom: 120px; }
+    #flotante { position:fixed; right:26px; bottom:22px; z-index:900; display:none; align-items:center; gap:18px; background:#0f172a; color:#fff; padding:8px 18px; border-radius:16px; opacity:.97; box-shadow:0 12px 30px rgba(15,23,42,.35); font-weight:700; }
+    #flotante small { display:block; font-size:10px; letter-spacing:.6px; color:#94a3b8; font-weight:700; }
+    #flotante .v { font-size:20px; font-weight:900; line-height:1.1; }
+    .badge-gris { padding:5px 12px; border-radius:999px; font-size:11px; font-weight:800; background:#e2e8f0; color:#475569; }
+    .bloque .sc { font-weight:900; color:#2563eb; }
+    #loader { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; z-index:3000; color:#fff; font-weight:800; font-size:16px; }
+    #toast { position:fixed; bottom:24px; right:24px; background:#0f172a; color:#fff; padding:12px 20px; border-radius:12px; font-weight:700; display:none; z-index:3100; }
+
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:14px; margin-bottom:6px; }
+    .kpi { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:16px 18px; box-shadow:var(--shadow-relief); }
+    .kpi small { display:block; font-size:11px; font-weight:800; color:#64748b; letter-spacing:.5px; text-transform:uppercase; }
+    .kpi b { display:block; font-size:30px; font-weight:900; color:#2563eb; margin-top:4px; }
+    .kpi span { font-size:12px; color:#64748b; font-weight:600; }
+    .alert-card { border:1px solid #fecdd3; background:#fff1f2; border-radius:14px; padding:14px 16px; margin-bottom:10px; }
+    .alert-card .fb { margin-top:8px; padding:10px 12px; background:#fff; border-radius:10px; font-size:13px; font-weight:500; white-space:pre-wrap; color:#334155; }
+    .filtros { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+    .filtros label { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#475569; }
+    .cfg-bloque { border:1.5px solid #dbeafe; border-radius:14px; padding:14px; margin-bottom:14px; background:#fafcff; }
+    .cfg-row { display:grid; grid-template-columns:50px 1fr 120px 40px; gap:10px; align-items:center; margin:6px 0; }
+    .cfg-row input { width:100%; padding:8px 10px; border:1.5px solid #e2e8f0; border-radius:10px; font-family:'Outfit',sans-serif; font-weight:600; }
+    .bars { display:flex; align-items:flex-end; gap:10px; height:170px; padding-top:10px; }
+    .bars .col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; font-size:11px; font-weight:800; color:#475569; }
+    .bars .b { width:100%; max-width:48px; border-radius:8px 8px 0 0; margin:3px 0; }
+    .vista { gap:14px; }
+  </style>
+</head>
+<body>
+<div class="watermark">Desarrollado por Jonatan Santiago Guerrero</div>
+
+  <div class="sidebar">
+    <div class="sidebar-brand">
+      <svg width="42" height="34" viewBox="0 0 120 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+        <path d="M40 16L14 48L40 80" stroke="#38D394" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M80 16L106 48L80 80" stroke="#38D394" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="60" y="29" width="27" height="27" transform="rotate(45 60 29)" fill="#000000"/>
+      </svg>
+      <div class="brand-text"><h2>martec</h2><span>Portal BackOffice</span></div>
+    </div>
+    <ul class="menu">
+      <li id="tab-pagos" class="active" onclick="tab('pagos')">💰 Pagos</li><li id="tab-asesores" class="" onclick="tab('asesores')">👥 Asesores y Metas</li><li id="tab-ranking" class="" onclick="tab('ranking')">🏆 Ranking</li><li id="tab-reglas" class="" onclick="tab('reglas')">📐 Reglas de Cálculo</li>
+      <li class="menu-logout" onclick="localStorage.removeItem('martec_user'); window.location.href='index.html'">🚪 Cerrar Sesión</li>
+    </ul>
+  </div>
+
+  <div class="main-wrapper">
+    <div class="topbar"><div class="topbar-title" id="titulo-seccion"></div><div style="display:flex; align-items:center; gap:14px;"><button type="button" class="asis-chip" id="asis-chip" onclick="abrirAvisoAsistencia()"></button><div class="topbar-user"><span id="nombre-usuario">Cargando...</span><div class="avatar">B</div></div></div></div>
+    <div class="main-content">
+      <div id="aviso" class="warn" style="display:none;">⚠️ Aún no hay evaluaciones de Calidad registradas (o falta la hoja <b>Calidad</b> en el Excel de Google).</div>
+
+      <div id="aviso-hojas" class="warn" style="display:none;"></div>
+      <div class="filtros" style="margin-bottom:0;">
+        <label style="font-size:13px;">📅 Periodo (mes del ranking) <input type="month" id="periodo" class="filter-input" onchange="cambiarPeriodo()"></label>
+        <select id="f-cartera" class="filter-input" onchange="cambiarPeriodo()"><option value="">📂 Todas mis carteras</option></select>
+        <span id="info-periodo" style="font-size:12px; color:#64748b; font-weight:700;"></span>
+      </div>
+
+      <!-- ===== PAGOS ===== -->
+      <div class="table-container vista" id="v-pagos" style="display:flex;">
+        <div class="kpis" id="kpis-pagos"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h3 style="margin:0; font-weight:800;" id="form-titulo">Registrar pago</h3>
+          <button class="btn-action btn-dark" style="padding:8px 14px; font-size:12px;" onclick="abrirImportPagos()">📋 Pegar pagos desde Excel</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>IDC</label><input type="text" id="p-idc" inputmode="numeric"></div>
+          <div class="form-group"><label>Nombre del cliente</label><input type="text" id="p-cliente"></div>
+          <div class="form-group"><label>Número de cuenta</label><input type="text" id="p-cuenta" inputmode="numeric"></div>
+          <div class="form-group"><label>Tipo de cancelación</label><select id="p-tipo"><option>EXCEPCION</option><option>CAMPAÑA</option></select></div>
+          <div class="form-group"><label>Moneda</label><select id="p-moneda" onchange="previsualizar()"><option value="SOL">Soles (S/)</option><option value="USD">Dólares ($)</option></select></div>
+          <div class="form-group"><label id="lbl-monto">Importe S/</label><input type="number" id="p-monto" step="0.01" min="0" oninput="previsualizar()"></div>
+          <div class="form-group" id="g-tc" style="display:none;"><label>Tipo de cambio</label><input type="number" id="p-tc" step="0.001" oninput="previsualizar()"></div>
+          <div class="form-group"><label>Fecha de pago</label><input type="date" id="p-fecha" onchange="poblarSupervisores(); previsualizar()"></div>
+          <div class="form-group"><label>Supervisor (filtro)</label><select id="p-sup" onchange="poblarAsesores(); previsualizar()"></select></div>
+          <div class="form-group"><label>Asesor</label><select id="p-asesor" onchange="previsualizar()"></select></div>
+        </div>
+        <div class="resultado" id="preview" style="justify-content:flex-start; margin-top:0;">
+          <div><small>EQUIPO</small><span id="pv-equipo" style="font-weight:800;">—</span></div>
+          <div><small>TIPO ASESOR</small><span id="pv-seg" style="font-weight:800;">—</span></div>
+          <div><small>META</small><span id="pv-meta" style="font-weight:800;">—</span></div>
+          <div><small>IMPORTE S/</small><span id="pv-imp" style="font-weight:800;">—</span></div>
+          <div><small>TIPO DE PAGO</small><span id="pv-tp" style="font-weight:800;">—</span></div>
+          <div><small>CÁLCULO</small><span class="big" id="pv-calc">—</span></div>
+        </div>
+        <div id="pv-nota" style="font-size:12px; font-weight:700; color:#475569;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button class="btn-action btn-dark" onclick="limpiarForm()">Limpiar</button>
+          <button class="btn-action" id="btn-guardar-pago" onclick="guardarPago()">💾 Guardar pago</button>
+        </div>
+        <h3 style="margin:10px 0 0; font-weight:800;">Pagos del periodo</h3>
+        <div class="filtros"><input type="text" id="busq-pago" class="filter-input" placeholder="🔍 Buscar asesor, cliente o IDC..." onkeyup="renderPagos()"></div>
+        <table><thead><tr><th>Fecha</th><th>IDC</th><th>Cliente</th><th>Asesor</th><th>Equipo</th><th>Tipo asesor</th><th>Cancelación</th><th style="text-align:right;">Importe S/</th><th>Tipo de pago</th><th style="text-align:right;">Cálculo</th><th style="text-align:right;">Acciones</th></tr></thead><tbody id="body-pagos"></tbody></table>
+      </div>
+
+      <!-- ===== ASESORES (del sistema) ===== -->
+      <div class="table-container vista" id="v-asesores">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div><h3 style="margin:0; font-weight:800;">Asesores del periodo</h3>
+            <div style="font-size:12px; color:#64748b; font-weight:600; max-width:640px;">Los asesores y su supervisor vienen del sistema. El <b>tipo</b> y la <b>meta</b> los define cada supervisor en "Metas y Perfiles"; aquí solo puedes completar excepciones.</div></div>
+          <button class="btn-action btn-dark" style="padding:8px 14px; font-size:12px;" onclick="abrirEspecial()">➕ Caso especial (no está en el sistema)</button>
+        </div>
+        <div class="kpis" id="kpis-as"></div>
+        <div class="filtros"><input type="text" id="busq-as" class="filter-input" placeholder="🔍 Buscar por nombre, DNI o supervisor..." onkeyup="renderAsesores()">
+          <label><input type="checkbox" id="as-solo-pend" onchange="renderAsesores()"> Solo pendientes</label></div>
+        <table><thead><tr><th>DNI</th><th>Asesor</th><th>Supervisor / Equipo</th><th>Tipo de asesor</th><th style="text-align:right;">Meta</th><th>Estado</th><th style="text-align:right;">Acciones</th></tr></thead><tbody id="body-asesores"></tbody></table>
+      </div>
+
+      <!-- ===== RANKING ===== -->
+      <div class="table-container vista" id="v-ranking">
+        <div class="filtros">
+          <select id="rk-vista" class="filter-input" onchange="renderRanking()"><option value="general">🏆 Ranking general</option><option value="equipo">👥 Ranking por equipo</option></select>
+          <label><input type="checkbox" id="rk-cero" onchange="renderRanking()"> Mostrar asesores sin pagos</label>
+        </div>
+        <div class="kpis" id="kpis-rank"></div>
+        <div id="ranking"></div>
+      </div>
+
+      <!-- ===== REGLAS ===== -->
+      <div class="table-container vista" id="v-reglas">
+        <h3 style="margin:0; font-weight:800;">Cómo se calcula cada pago</h3>
+        <div style="font-size:14px; font-weight:600; line-height:1.7; color:#334155;">
+          <p><b>1. Importe en soles.</b> Si el pago es en dólares: Importe S/ = Importe $ × tipo de cambio (por defecto <span id="rg-tc"></span>).</p>
+          <p><b>2. Tipo de pago</b> según el importe en soles: menor a 3,000 → <b>Monto menor</b> · de 3,000 a 12,000 → <b>Monto medio</b> · más de 12,000 → <b>Monto mayor</b>.</p>
+          <p><b>3. Tipo de asesor y meta:</b> los define el supervisor de cada asesor ("Metas y Perfiles"). El asesor se identifica por nombre o DNI.</p>
+          <p><b>4. Cálculo</b> (lo que cuenta para el ranking):</p>
+          <ul style="margin:0 0 0 20px;">
+            <li>Asesor <b>MEDIO</b> con <b>Monto mayor</b> → Meta del asesor × (Importe ÷ 110,000), truncado a 4 decimales.</li>
+            <li>Asesor <b>BAJO</b> con <b>Monto medio</b> → Meta del asesor × (Importe ÷ 70,000), truncado a 4 decimales.</li>
+            <li>Asesor <b>BAJO</b> con <b>Monto mayor</b> → Meta del asesor × (Importe ÷ 110,000), truncado a 4 decimales.</li>
+            <li>Cualquier otro caso → el Cálculo es igual al Importe en soles.</li>
+          </ul>
+          <p><b>5. Ranking:</b> Cálculo total por asesor · Avance = Cálculo ÷ Meta · Diferencia = Meta − Cálculo (negativa si superó la meta).</p>
+        </div>
+      </div>
+
+      <!-- MODAL pegar pagos -->
+      <div class="modal-overlay" id="modal-imp-pagos"><div class="modal-box"><div class="modal-header"><h3 class="modal-title">Pegar pagos desde Excel</h3>
+        <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrar('modal-imp-pagos')">✕</button></div>
+        <div class="modal-content-area">
+          <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:8px;">Copia las filas de tu hoja PAGOS (columnas A a J: IDC, NOMBRE, NUMERO DE CUENTA, MONEDA S/, MONEDA $, IMPORTE S/, IMPORTE $, TIPO DE CANCELACION, FECHA DE PAGO, ASESOR) y pégalas aquí. Puedes incluir la fila de títulos.</div>
+          <div class="form-group"><textarea id="imp-pagos-txt" rows="7" placeholder="Pega aquí..."></textarea></div>
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin:10px 0;"><button class="btn-action btn-dark" onclick="procesarImportPagos()">🔍 Revisar</button>
+            <button class="btn-action" id="btn-imp-pagos" onclick="guardarImportPagos()" disabled>💾 Guardar válidos</button></div>
+          <div id="imp-pagos-prev"></div></div></div></div>
+
+      <!-- MODAL asesor (excepciones) -->
+      <div class="modal-overlay" id="modal-asesor"><div class="modal-box compact"><div class="modal-header"><h3 class="modal-title" id="as-titulo">Asesor</h3>
+        <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrar('modal-asesor')">✕</button></div>
+        <div class="modal-content-area"><div class="form-grid">
+          <div class="form-group"><label>DNI</label><input type="text" id="as-dni"></div>
+          <div class="form-group"><label>Coordinador / equipo</label><input type="text" id="as-coord" list="dl-coord"><datalist id="dl-coord"></datalist></div>
+          <div class="form-group full-width"><label>Nombre del asesor</label><input type="text" id="as-nombre"></div>
+          <div class="form-group"><label>Tipo de asesor</label><select id="as-seg" onchange="onSegModal()"><option value="">— Elegir —</option><option>ALTO PYME</option><option>ALTO</option><option>MEDIO</option><option>BAJO</option><option>INBOUND</option><option>RETIRADO</option></select></div>
+          <div class="form-group"><label>Meta del periodo (S/)</label><input type="number" id="as-meta" min="0" step="1"></div></div>
+          <div style="display:flex; justify-content:flex-end; margin-top:16px;"><button class="btn-action" onclick="guardarAsesor()">💾 Guardar</button></div></div></div></div>
+
+    </div>
+  </div>
+
+  <!-- AVISO FUTURISTA: MARCAR ASISTENCIA -->
+  <div class="fx-overlay" id="fx-asistencia">
+    <div class="fx-card">
+      <div class="fx-tag" id="fx-tag">⚡ Registro de asistencia</div>
+      <div class="fx-ring" id="fx-ring">⏱️</div>
+      <h2 class="fx-title" id="fx-title">Marca tu asistencia</h2>
+      <p class="fx-sub" id="fx-sub">Antes de comenzar tu jornada debes registrar tu ingreso. Puntual hasta las 08:05.</p>
+      <div class="fx-clock" id="fx-clock">--:--:--</div>
+      <div class="fx-date" id="fx-date"></div>
+      <div class="fx-status ok" id="fx-status">Si marcas ahora: PUNTUAL</div>
+      <button type="button" class="fx-btn" id="fx-btn-marcar" onclick="marcarAsistenciaPropia()">✔ Marcar asistencia</button>
+      <button type="button" class="fx-later" id="fx-btn-later" onclick="cerrarAvisoAsistencia()">Recordarme más tarde</button>
+      <button type="button" class="fx-later" id="fx-btn-ya" style="display:block; margin:6px auto 0; color:#22d3ee;" onclick="yaMarque()">Ya marqué mi asistencia hoy</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-lista"><div class="modal-box"><div class="modal-header"><h3 class="modal-title" id="lis-titulo"></h3><button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrar('modal-lista')">✕</button></div><div class="modal-content-area" id="lis-contenido"></div></div></div>
+  <div class="modal-overlay" id="modal-detalle"><div class="modal-box"><div class="modal-header"><h3 class="modal-title" id="det-titulo"></h3><button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrar('modal-detalle')">✕</button></div><div class="modal-content-area" id="det-contenido"></div></div></div>
+
+  <script>
+    const $ = id => document.getElementById(id), E = QC.esc, norm = QC.norm, kDni = QC.kDni;
+    let EVALS = [];
+    const kpi = (t, v, s = '') => `<div class="kpi"><small>${t}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</div>`;
+    const fmt = n => n == null ? '—' : (Math.round(n * 10) / 10);
+    const corto = (t, n = 200) => t.length > n ? t.slice(0, n) + '…' : t;
+    const lastObs = evs => (evs[0] && (evs[0].Observaciones || '').trim()) || '';
+    const COLOR = { 'Excelente': '#22c55e', 'Cumple': '#f59e0b', 'Refuerzo inmediato': '#f43f5e' };
+    const barra = (lbl, val, tot, color) => `<div style="display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13px; font-weight:700;"><span style="width:150px;">${lbl}</span><div style="flex:1; background:#eef2f7; border-radius:8px; height:16px; overflow:hidden;"><div style="width:${tot ? val / tot * 100 : 0}%; height:100%; background:${color};"></div></div><span style="width:80px; text-align:right;">${val}${tot ? ' (' + Math.round(val / tot * 100) + '%)' : ''}</span></div>`;
+    const distCalif = evs => Object.keys(COLOR).map(c => barra(c, evs.filter(e => e.Calificacion === c).length, evs.length, COLOR[c])).join('');
+    const vacio = (n, t = 'Sin datos.') => `<tr><td colspan="${n}" style="text-align:center; color:#64748b; font-weight:600; padding:24px;">${t}</td></tr>`;
+    const cerrar = id => $(id).style.display = 'none';
+    const verEval = id => { const e = EVALS.find(x => x.ID === id); if (e) QC.abrirDetalle(e); };
+    function tab(n) {
+      document.querySelectorAll('.menu li[id^=tab-]').forEach(l => l.classList.toggle('active', l.id === 'tab-' + n));
+      document.querySelectorAll('.vista').forEach(v => v.style.display = v.id === 'v-' + n ? 'flex' : 'none');
+      $('titulo-seccion').innerText = TITULOS[n];
+    }
+
+    const TITULOS = { pagos: '💰 Registro de Pagos', asesores: 'Asesores y Metas', ranking: 'Ranking de Recaudación', reglas: 'Reglas de Cálculo' };
+    const SES = QC.sesion(['backoffice']);
+    const TC_DEFECTO = 3.463, REF_MAYOR = 110000, REF_MEDIO = 70000;
+    const H_ASES = ['ID', 'Periodo', 'Coordinador', 'Asesor', 'Grupo', 'Segmento', 'Meta', 'DNI'];
+    const H_PAGOS = ['ID', 'Periodo', 'IDC', 'Cliente', 'Cuenta', 'Moneda', 'Importe S/', 'Importe USD', 'Tipo cambio', 'Tipo cancelacion', 'Fecha pago', 'Asesor', 'Coordinador', 'Segmento', 'Meta', 'Tipo pago', 'Calculo', 'Registrado por', 'Fecha registro'];
+    let miDNI = '', miNombreCompleto = '', relojAsisInterval = null;
+    const HORA_LIMITE_MIN = 8 * 60 + 5; // 08:05 -> hasta 08:05:59 es puntual
+    const FERIADOS_FIJOS_PE = [
+      '01-01', '05-01', '06-07', '06-29', '07-23', '07-28', '07-29',
+      '08-06', '08-30', '10-08', '11-01', '12-08', '12-09', '12-25'
+    ];
+    const FERIADOS_MOVILES_PE = [
+      '2025-04-17', '2025-04-18',
+      '2026-04-02', '2026-04-03',
+      '2027-03-25', '2027-03-26'
+    ];
+    let YO = null, ASES = [], PAGOS = [], USUARIOS = [], _cacheAs = {}, hojas = { asesores: true, pagos: true }, editId = null, asEditId = null, impPagos = [], impAs = [];
+    const nz = s => (s || '').toString().replace(/\s+/g, ' ').trim().toUpperCase();
+    const trunc4 = x => Math.floor(x * 10000 + 1e-9) / 10000;
+    const fm = n => (Math.round((n || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pad = n => String(n).padStart(2, '0');
+    const perSel = () => ($('periodo').value || '').replace('-', '');
+    const perDeISO = iso => iso ? iso.slice(0, 4) + iso.slice(5, 7) : '';
+    const aFechaDMY = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
+    const nombrePer = p => { const m = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC']; return p ? `${m[parseInt(p.slice(4)) - 1]} ${p.slice(0, 4)}` : ''; };
+
+    // ---------- reglas de cálculo (las mismas fórmulas del Excel) ----------
+    function tipoPago(f) { return !(f > 0) ? '' : (f < 3000 ? 'Monto menor' : (f <= 12000 ? 'Monto medio' : 'Monto mayor')); }
+    function calcular(f, seg, meta) {
+      const tp = tipoPago(f); let c = f, regla = '';
+      if (seg === 'MEDIO' && tp === 'Monto mayor') { c = meta * trunc4(f / REF_MAYOR); regla = `Asesor MEDIO con Monto mayor: ${fm(meta)} × (${fm(f)} ÷ ${fm(REF_MAYOR)})`; }
+      else if (seg === 'BAJO' && tp === 'Monto medio') { c = meta * trunc4(f / REF_MEDIO); regla = `Asesor BAJO con Monto medio: ${fm(meta)} × (${fm(f)} ÷ ${fm(REF_MEDIO)})`; }
+      else if (seg === 'BAJO' && tp === 'Monto mayor') { c = meta * trunc4(f / REF_MAYOR); regla = `Asesor BAJO con Monto mayor: ${fm(meta)} × (${fm(f)} ÷ ${fm(REF_MAYOR)})`; }
+      return { tp, c: Math.round(c * 1000) / 1000, regla };
+    }
+    const infoAsesor = (nombre, per) => { const a = buscarAsesor(nombre, per); return a && a.definido ? a : null; }; // solo asesores con tipo y meta
+    const dolaresASoles = (usd, tc) => Math.round(usd * tc * 1000) / 1000;
+
+    function normalizarEstadoAsis(val) {
+        if (!val) return '';
+        const v = val.toString().trim();
+        if (v === 'Presente' || v === 'A') return 'A';
+        if (v === 'Tardanza' || v === 'T') return 'T';
+        if (v === 'Falta' || v === 'F') return 'F';
+        if (v === 'Permiso' || v === 'Justificado' || v === 'J') return 'Justificado';
+        return v;
+    }
+
+    /* ================= MARCACIÓN DE ASISTENCIA PROPIA ================= */
+    function ahoraLima() {
+        const partes = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        }).formatToParts(new Date());
+        const g = t => partes.find(p => p.type === t).value;
+        const h = g('hour') === '24' ? '00' : g('hour');
+        return {
+            dd: g('day'), mm: g('month'), yyyy: g('year'),
+            h, mi: g('minute'), s: g('second'),
+            minutosDia: parseInt(h, 10) * 60 + parseInt(g('minute'), 10)
+        };
+    }
+
+    function esDiaLaborableHoy(n) {
+        const dt = new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10));
+        if (dt.getDay() === 0) return false;
+        const mmdd = `${n.mm}-${n.dd}`;
+        const iso = `${n.yyyy}-${mmdd}`;
+        return !(FERIADOS_FIJOS_PE.includes(mmdd) || FERIADOS_MOVILES_PE.includes(iso));
+    }
+
+    function setChipAsistencia(clase, texto) {
+        const chip = document.getElementById('asis-chip');
+        chip.className = 'asis-chip ' + clase;
+        chip.innerText = texto;
+    }
+
+    // Recuerda en este navegador que ya marcó hoy, para no volver a mostrar el aviso
+    function claveMarcadoHoy() {
+        const n = ahoraLima();
+        return `martec_asis_marcada_${miDNI}_${n.yyyy}-${n.mm}-${n.dd}`;
+    }
+
+    function recordarMarcadoHoy(estado) {
+        try { localStorage.setItem(claveMarcadoHoy(), estado || 'A'); } catch (e) {}
+    }
+
+    function yaMarque() {
+        recordarMarcadoHoy('A');
+        cerrarAvisoAsistencia();
+        setChipAsistencia('marcada', '✅ Asistencia marcada');
+    }
+
+    async function verificarAsistenciaPropia() {
+        const n = ahoraLima();
+        if (!esDiaLaborableHoy(n)) return; // domingo o feriado: no se marca
+
+        let marcadoLocal = null;
+        try { marcadoLocal = localStorage.getItem(claveMarcadoHoy()); } catch (e) {}
+        if (marcadoLocal) {
+            if (marcadoLocal === 'T') setChipAsistencia('tarde', '⚠️ Asistencia marcada (Tardanza)');
+            else setChipAsistencia('marcada', '✅ Asistencia marcada');
+            return;
+        }
+
+        const fechaHoy = `${n.dd}/${n.mm}/${n.yyyy}`;
+        const fechaIso = `${n.yyyy}-${n.mm}-${n.dd}`;
+
+        try {
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla: 'Asistencia' }) });
+            const data = await res.json();
+            if (data.success) {
+                const reg = (data.data || []).find(r => r.DNI == miDNI && (r.Fecha === fechaHoy || r.Fecha === fechaIso) && r.Estado);
+                if (reg) {
+                    const est = normalizarEstadoAsis(reg.Estado);
+                    recordarMarcadoHoy(est);
+                    if (est === 'T') setChipAsistencia('tarde', '⚠️ Asistencia marcada (Tardanza)');
+                    else setChipAsistencia('marcada', '✅ Asistencia marcada');
+                    return;
+                }
+            }
+        } catch (e) {
+            console.error('No se pudo verificar la asistencia propia:', e);
+        }
+
+        setChipAsistencia('pendiente', '⏰ Marcar asistencia');
+        abrirAvisoAsistencia();
+    }
+
+    function actualizarRelojAsistencia() {
+        const n = ahoraLima();
+        document.getElementById('fx-clock').innerText = `${n.h}:${n.mi}:${n.s}`;
+        const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const dt = new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10));
+        document.getElementById('fx-date').innerText = `${dias[dt.getDay()]} ${parseInt(n.dd, 10)} de ${meses[dt.getMonth()]} de ${n.yyyy}`;
+
+        const st = document.getElementById('fx-status');
+        if (n.minutosDia > HORA_LIMITE_MIN) {
+            st.className = 'fx-status late';
+            st.innerText = 'Si marcas ahora: TARDANZA';
+        } else {
+            st.className = 'fx-status ok';
+            st.innerText = 'Si marcas ahora: PUNTUAL';
+        }
+    }
+
+    function abrirAvisoAsistencia() {
+        if (document.getElementById('asis-chip').classList.contains('marcada') || document.getElementById('asis-chip').classList.contains('tarde')) return;
+        document.getElementById('fx-asistencia').style.display = 'flex';
+        actualizarRelojAsistencia();
+        clearInterval(relojAsisInterval);
+        relojAsisInterval = setInterval(actualizarRelojAsistencia, 1000);
+    }
+
+    function cerrarAvisoAsistencia() {
+        document.getElementById('fx-asistencia').style.display = 'none';
+        clearInterval(relojAsisInterval);
+    }
+
+    async function marcarAsistenciaPropia() {
+        const n = ahoraLima();
+        const estado = n.minutosDia > HORA_LIMITE_MIN ? 'T' : 'A';
+        const btn = document.getElementById('fx-btn-marcar');
+        btn.disabled = true;
+        btn.innerText = 'Registrando...';
+
+        const registro = {
+            DNI: miDNI,
+            Nombres: miNombreCompleto,
+            Fecha: `${n.dd}/${n.mm}/${n.yyyy}`,
+            Estado: estado,
+            Motivo: '',
+            Hora: `${n.h}:${n.mi}:${n.s}`
+        };
+
+        try {
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar_asistencia', datos: [registro] }) });
+            const data = await res.json();
+            if (!data.success) throw new Error(data.message);
+
+            clearInterval(relojAsisInterval);
+            recordarMarcadoHoy(estado);
+            document.getElementById('fx-btn-ya').style.display = 'none';
+            const tarde = estado === 'T';
+            document.getElementById('fx-tag').innerText = tarde ? '⚠️ Registro con tardanza' : '✅ Registro exitoso';
+            document.getElementById('fx-ring').innerText = tarde ? '⚠️' : '✅';
+            document.getElementById('fx-title').innerText = tarde ? 'Asistencia registrada (Tardanza)' : '¡Asistencia registrada!';
+            document.getElementById('fx-sub').innerText = tarde
+                ? `Marcaste a las ${registro.Hora}, después de las 08:05.`
+                : `Marcaste a las ${registro.Hora}. Eres puntual, ¡buen trabajo!`;
+            document.getElementById('fx-status').style.display = 'none';
+            btn.style.display = 'none';
+            document.getElementById('fx-btn-later').style.display = 'none';
+            setChipAsistencia(tarde ? 'tarde' : 'marcada', tarde ? '⚠️ Asistencia marcada (Tardanza)' : '✅ Asistencia marcada');
+            setTimeout(() => { document.getElementById('fx-asistencia').style.display = 'none'; }, 3200);
+        } catch (e) {
+            btn.disabled = false;
+            btn.innerText = '✔ Marcar asistencia';
+            alert('❌ No se pudo registrar la asistencia: ' + (e.message || 'error de conexión'));
+        }
+    }
+
+
+    // ---------- carga ----------
+    window.onload = async () => {
+      if (!SES) return;
+      const hoy = new Date(); $('periodo').value = `${hoy.getFullYear()}-${pad(hoy.getMonth() + 1)}`;
+      QC.loader('Cargando datos...');
+      let R; try { R = await QC.leerVarios(['Usuarios', 'RankingAsesores', 'RankingPagos']); } finally { QC.loader(null); }
+      const us = (R.Usuarios.success && R.Usuarios.data) || [];
+      YO = us.find(x => kDni(x.DNI) === kDni(SES.usuario));
+      $('nombre-usuario').innerText = YO ? YO.Nombres : 'BackOffice';
+      miDNI = SES.usuario.toString();
+      miNombreCompleto = (YO && YO.Nombres) || '';
+      verificarAsistenciaPropia();
+      hojas.asesores = !!R.RankingAsesores.success; hojas.pagos = !!R.RankingPagos.success;
+      ASES = (R.RankingAsesores.data || []).filter(a => a.ID); PAGOS = (R.RankingPagos.data || []).filter(p => p.ID);
+      USUARIOS = us.filter(u => norm(u.Rol) === 'asesor' && norm(u.Estado) !== 'cesado'); _cacheAs = {};
+      const permit = QC.carteraTokens(YO && YO.Cartera);
+      $('f-cartera').innerHTML = '<option value="">📂 ' + (permit.length ? 'Todas mis carteras' : 'Todas las carteras') + '</option>' + [...new Set(USUARIOS.flatMap(u => QC.carteraTokens(u.Cartera)))].filter(c => !permit.length || permit.includes(c)).sort().map(c => `<option value="${E(c)}">${E(c)}</option>`).join('');
+      $('rg-tc').innerText = TC_DEFECTO; $('p-tc').value = TC_DEFECTO; $('p-fecha').value = hoy.toISOString().slice(0, 10);
+      avisoHojas(); cambiarPeriodo();
+    };
+    function avisoHojas() {
+      const f = []; if (!hojas.asesores) f.push(['RankingAsesores', H_ASES]); if (!hojas.pagos) f.push(['RankingPagos', H_PAGOS]);
+      $('aviso-hojas').style.display = f.length ? 'block' : 'none';
+      $('aviso-hojas').innerHTML = f.map(([n, h]) => `<div style="margin-bottom:10px;"><b>⚠️ Falta la hoja ${n}</b> en el Excel de Google. Crea una pestaña con ese nombre exacto, pega los encabezados en la celda <b>A1</b> y recarga.${n === 'RankingPagos' ? ' <i>Tip: formatea la columna E (Cuenta) como "Texto sin formato".</i>' : ''}
+        <br><button class="btn-action" style="margin-top:6px; padding:6px 12px; font-size:12px;" onclick="copiarEnc('${n}')">📋 Copiar encabezados de ${n}</button></div>`).join('');
+    }
+    async function copiarEnc(n) {
+      const t = (n === 'RankingAsesores' ? H_ASES : H_PAGOS).join('\t');
+      try { await navigator.clipboard.writeText(t); QC.toast('✅ Encabezados copiados. Pégalos en A1 de la hoja ' + n); } catch (_) { prompt('Copia y pega en A1:', t); }
+    }
+    function cambiarPeriodo() {
+      const per = perSel(), L = lista(per), n = L.filter(a => a.definido).length;
+      $('info-periodo').innerText = per ? `${nombrePer(per)} · ${n} de ${L.length} asesores con tipo y meta definidos` : '';
+      poblarSupervisores();
+      $('dl-coord').innerHTML = [...new Set(L.map(a => a.Coordinador))].filter(Boolean).map(c => `<option value="${E(c)}">`).join('');
+      renderPagos(); renderAsesores(); renderRanking(); previsualizar();
+    }
+
+    // ---------- PAGOS: formulario ----------
+    // ---------- asesor del pago: filtro por supervisor + lista de asesores (todo viene del sistema) ----------
+    const perForm = () => perDeISO($('p-fecha').value) || perSel();
+    function poblarSupervisores() {
+      const per = perForm(), L = lista(per), sel = $('p-sup'), actual = sel.value;
+      const sups = [...new Set(L.map(a => (a.Supervisor || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      sel.innerHTML = '<option value="">📁 Todos los supervisores</option>' + sups.map(x => `<option value="${E(x)}">${E(x)}</option>`).join('') + (L.some(a => !(a.Supervisor || '').trim()) ? '<option value="__sin">Sin supervisor (casos especiales)</option>' : '');
+      sel.value = [...sel.options].some(o => o.value === actual) ? actual : '';
+      poblarAsesores();
+    }
+    function poblarAsesores() {
+      const per = perForm(), L = lista(per), sup = $('p-sup').value, sel = $('p-asesor'), actual = sel.value;
+      const l = L.filter(a => !sup || (sup === '__sin' ? !(a.Supervisor || '').trim() : norm(a.Supervisor) === norm(sup))).sort((a, b) => nz(a.Asesor).localeCompare(nz(b.Asesor)));
+      sel.innerHTML = `<option value="">— Selecciona un asesor (${l.length}) —</option>` + l.map(a => `<option value="${E(a.Asesor)}">${E(a.Asesor)} · ${E(a.DNI || 's/DNI')}${a.definido ? '' : ' · ⚠️ sin meta'}</option>`).join('');
+      sel.value = [...sel.options].some(o => o.value === actual) ? actual : '';
+    }
+    function seleccionarAsesor(nombre, per) {
+      const a = buscarAsesor(nombre, per || perForm()); $('p-sup').value = ''; poblarSupervisores();
+      if (a && (a.Supervisor || '').trim() && [...$('p-sup').options].some(o => o.value === a.Supervisor.trim())) { $('p-sup').value = a.Supervisor.trim(); poblarAsesores(); }
+      $('p-asesor').value = a ? a.Asesor : ''; previsualizar();
+    }
+    function leerForm() {
+      const usd = $('p-moneda').value === 'USD', monto = parseFloat($('p-monto').value) || 0, tc = parseFloat($('p-tc').value) || 0;
+      const imp = usd ? dolaresASoles(monto, tc) : monto, iso = $('p-fecha').value, per = perDeISO(iso) || perSel();
+      const f = buscarAsesor($('p-asesor').value, per), a = f && f.definido ? f : null, meta = a ? QC.num(a.Meta) : 0, seg = a ? nz(a.Segmento) : '';
+      return { usd, monto, tc, imp, iso, per, a, f, meta, seg, r: a && imp > 0 ? calcular(imp, seg, meta) : null };
+    }
+    function previsualizar() {
+      const usd = $('p-moneda').value === 'USD'; $('g-tc').style.display = usd ? '' : 'none'; $('lbl-monto').innerText = usd ? 'Importe $ (dólares)' : 'Importe S/';
+      const x = leerForm();
+      $('pv-equipo').innerText = x.a ? (x.a.Coordinador || '—') : '—'; $('pv-seg').innerText = x.a ? x.seg : '—'; $('pv-meta').innerText = x.a ? fm(x.meta) : '—';
+      $('pv-imp').innerText = x.imp > 0 ? fm(x.imp) : '—'; $('pv-tp').innerText = x.r ? x.r.tp : '—'; $('pv-calc').innerText = x.r ? fm(x.r.c) : '—';
+      const nom = $('p-asesor').value.trim();
+      $('pv-nota').innerHTML = !nom ? '' : (!x.f ? `<span style="color:#be123c;">⚠️ No se encontró a "${E(nom)}" entre los asesores del sistema. Revisa el nombre o escribe su DNI.</span>`
+        : (!x.a ? `<span style="color:#b45309;">⚠️ ${E(x.f.Asesor)} está en el sistema, pero su supervisor aún no definió su tipo y meta de ${nombrePer(x.per)}. <a href="#" onclick="abrirAsesor('${E(x.f.ID)}'); return false;" style="color:#2563eb; font-weight:800;">Definir ahora</a></span>` : (x.r && x.r.regla ? '🔁 ' + E(x.r.regla) : '')));
+    }
+    function limpiarForm() {
+      editId = null; $('form-titulo').innerText = 'Registrar pago';
+      ['p-idc', 'p-cliente', 'p-cuenta', 'p-monto', 'p-asesor'].forEach(i => $(i).value = ''); $('p-moneda').value = 'SOL'; $('p-tipo').selectedIndex = 0; $('p-tc').value = TC_DEFECTO; previsualizar();
+    }
+    async function guardarPago() {
+      const x = leerForm();
+      if (!hojas.pagos) return alert('Falta la hoja RankingPagos en el Excel de Google (mira el aviso naranja de arriba).');
+      if (!$('p-idc').value.trim() || !$('p-cliente').value.trim()) return QC.toast('Completa IDC y nombre del cliente.');
+      if (!(x.monto > 0)) return QC.toast('Ingresa un importe mayor a 0.'); if (x.usd && !(x.tc > 0)) return QC.toast('Ingresa el tipo de cambio.');
+      if (!x.iso) return QC.toast('Selecciona la fecha de pago.');
+      if (!$('p-asesor').value) return QC.toast('Selecciona el asesor.');
+      if (!x.f) return alert(`No se encontró a "${$('p-asesor').value}" entre los asesores del sistema. Elígelo de la lista o escribe su DNI.`);
+      if (!x.a) { if (confirm(`${x.f.Asesor} aún no tiene tipo y meta definidos para ${nombrePer(x.per)} (los define su supervisor).\n\n¿Quieres definirlos ahora?`)) abrirAsesor(x.f.ID); return; }
+      const dup = PAGOS.find(p => p.ID !== editId && p.IDC === $('p-idc').value.trim() && QC.fechaISO(p['Fecha pago']) === x.iso && Math.abs(QC.num(p['Importe S/']) - x.imp) < 0.01);
+      if (dup && !confirm('Ya existe un pago con el mismo IDC, fecha e importe. ¿Registrarlo de todas formas?')) return;
+      const ahora = new Date();
+      const d = { ID: editId || 'PG-' + Date.now(), Periodo: x.per, IDC: $('p-idc').value.trim(), Cliente: $('p-cliente').value.trim().toUpperCase(), Cuenta: $('p-cuenta').value.trim(), Moneda: x.usd ? 'USD' : 'SOL',
+        'Importe S/': x.imp, 'Importe USD': x.usd ? x.monto : '', 'Tipo cambio': x.usd ? x.tc : '', 'Tipo cancelacion': $('p-tipo').value, 'Fecha pago': aFechaDMY(x.iso),
+        Asesor: x.a.Asesor, Coordinador: x.a.Coordinador, Segmento: x.seg, Meta: x.meta, 'Tipo pago': x.r.tp, Calculo: x.r.c,
+        'Registrado por': YO ? YO.Nombres : '', 'Fecha registro': `${pad(ahora.getDate())}/${pad(ahora.getMonth() + 1)}/${ahora.getFullYear()} ${pad(ahora.getHours())}:${pad(ahora.getMinutes())}` };
+      const btn = $('btn-guardar-pago'); btn.disabled = true;
+      try {
+        const r = await QC.post({ action: 'guardar', tabla: 'RankingPagos', datos: d }); if (!r.success) throw new Error(r.message);
+        PAGOS = PAGOS.filter(p => p.ID !== d.ID); PAGOS.push(d); QC.toast('✅ Pago guardado'); limpiarForm(); renderPagos(); renderRanking();
+      } catch (e) { alert('❌ ' + (e.message || 'No se pudo guardar')); } finally { btn.disabled = false; }
+    }
+    function editarPago(id) {
+      const p = PAGOS.find(x => x.ID === id); if (!p) return; editId = id; $('form-titulo').innerText = 'Editando pago · ' + p.IDC;
+      const usd = p.Moneda === 'USD'; $('p-idc').value = p.IDC; $('p-cliente').value = p.Cliente; $('p-cuenta').value = p.Cuenta; $('p-tipo').value = p['Tipo cancelacion'] || 'EXCEPCION';
+      $('p-moneda').value = usd ? 'USD' : 'SOL'; $('p-monto').value = usd ? QC.num(p['Importe USD']) : QC.num(p['Importe S/']); $('p-tc').value = usd ? QC.num(p['Tipo cambio']) : TC_DEFECTO;
+      $('p-fecha').value = QC.fechaISO(p['Fecha pago']); seleccionarAsesor(p.Asesor, p.Periodo); window.scrollTo(0, 0); document.querySelector('.main-content').scrollTop = 0;
+    }
+    async function eliminarPago(id) {
+      const p = PAGOS.find(x => x.ID === id); if (!p || !confirm(`¿Eliminar el pago ${p.IDC} de ${p.Asesor} por S/ ${fm(QC.num(p['Importe S/']))}?`)) return;
+      QC.loader('Eliminando...'); try { const r = await QC.post({ action: 'eliminar', tabla: 'RankingPagos', id }); if (!r.success) throw new Error(r.message); PAGOS = PAGOS.filter(x => x.ID !== id); renderPagos(); renderRanking(); QC.toast('✅ Pago eliminado'); }
+      catch (e) { alert('❌ ' + e.message); } finally { QC.loader(null); }
+    }
+    // el cálculo de cada pago se recalcula con la lista de asesores vigente (así un cambio de meta o segmento se refleja siempre)
+    function pagoVivo(p) {
+      const imp = QC.num(p['Importe S/']), a = infoAsesor(p.Asesor, p.Periodo);
+      return a ? Object.assign({ a, imp }, calcular(imp, nz(a.Segmento), QC.num(a.Meta))) : { a: null, imp, tp: tipoPago(imp), c: imp };
+    }
+    function renderPagos() {
+      const per = perSel(), q = nz($('busq-pago').value);
+      const lst = PAGOS.filter(p => p.Periodo === per && pagoEnCartera(p) && (!q || nz(p.Asesor).includes(q) || nz(p.Cliente).includes(q) || p.IDC.includes($('busq-pago').value.trim())))
+        .sort((a, b) => (QC.fechaISO(b['Fecha pago']) + b.ID).localeCompare(QC.fechaISO(a['Fecha pago']) + a.ID));
+      const todos = PAGOS.filter(p => p.Periodo === per && pagoEnCartera(p)).map(pagoVivo);
+      $('kpis-pagos').innerHTML = kpi('Pagos del periodo', todos.length) + kpi('Importe total S/', fm(todos.reduce((s, x) => s + x.imp, 0))) + kpi('Cálculo total S/', fm(todos.reduce((s, x) => s + x.c, 0)), 'cuenta para el ranking') + kpi('Asesores con pagos', new Set(PAGOS.filter(p => p.Periodo === per && pagoEnCartera(p)).map(p => nz(p.Asesor))).size);
+      $('body-pagos').innerHTML = lst.length ? lst.map(p => { const v = pagoVivo(p);
+        return `<tr><td>${E(p['Fecha pago'])}</td><td style="font-family:monospace;">${E(p.IDC)}</td><td style="font-size:12px;">${E(p.Cliente)}</td><td>${E(p.Asesor)}${v.a ? '' : ' <span class="badge-falta">sin meta</span>'}</td><td>${E(v.a ? v.a.Coordinador : p.Coordinador)}</td><td>${E(v.a ? v.a.Segmento : p.Segmento)}</td><td style="font-size:12px;">${E(p['Tipo cancelacion'])}</td>
+        <td style="text-align:right;">${fm(v.imp)}${p.Moneda === 'USD' ? ' <small>($' + fm(QC.num(p['Importe USD'])) + ')</small>' : ''}</td><td>${v.tp}</td><td style="text-align:right; font-weight:800;">${fm(v.c)}</td>
+        <td style="text-align:right; white-space:nowrap;"><button class="btn-action btn-dark" style="padding:5px 10px; font-size:11px;" onclick="editarPago('${E(p.ID)}')">✏️</button> <button class="btn-action btn-dark" style="padding:5px 10px; font-size:11px;" onclick="eliminarPago('${E(p.ID)}')">🗑</button></td></tr>`; }).join('') : vacio(11, 'No hay pagos en este periodo.');
+    }
+
+    // ---------- importar pagos pegando desde Excel ----------
+    const parseNum = s => { s = (s || '').toString().replace(/\s/g, ''); if (!s) return 0; if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, ''); else if (/,\d{1,3}$/.test(s)) s = s.replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isNaN(n) ? 0 : n; };
+    function parseFecha(s) {
+      s = (s || '').toString().trim(); if (!s) return '';
+      if (/^\d{5}$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + parseInt(s) * 86400000).toISOString().slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const m = s.split(/[\/\-\.]/); if (m.length !== 3) return '';
+      const y = m[2].length === 2 ? '20' + m[2] : m[2]; const iso = `${y}-${m[1].padStart(2, '0')}-${m[0].padStart(2, '0')}`; return isNaN(new Date(iso)) ? '' : iso;
+    }
+    function abrirImportPagos() { $('imp-pagos-txt').value = ''; $('imp-pagos-prev').innerHTML = ''; $('btn-imp-pagos').disabled = true; $('modal-imp-pagos').style.display = 'flex'; }
+    function procesarImportPagos() {
+      const filas = $('imp-pagos-txt').value.split(/\r?\n/).map(l => l.split('\t')).filter(c => c.some(x => x.trim()));
+      if (filas.length && /idc/i.test(filas[0][0])) filas.shift();
+      const ahora = new Date(); impPagos = [];
+      filas.forEach((c, i) => {
+        const g = k => (c[k] || '').trim(), err = [];
+        const usdAmt = parseNum(g(6)), esUsd = /usd|\$/i.test(g(4)) || (usdAmt > 0 && !parseNum(g(5)));
+        const imp = parseNum(g(5)) || (esUsd ? dolaresASoles(usdAmt, TC_DEFECTO) : 0), iso = parseFecha(g(8)), per = perDeISO(iso);
+        const f = buscarAsesor(g(9), per), a = f && f.definido ? f : null;
+        if (!g(0)) err.push('sin IDC'); if (!(imp > 0)) err.push('importe inválido'); if (!iso) err.push('fecha inválida'); if (!f) err.push('asesor no encontrado en el sistema'); else if (!a) err.push('su supervisor aún no definió tipo y meta de ' + nombrePer(per));
+        const r = a && imp > 0 ? calcular(imp, nz(a.Segmento), QC.num(a.Meta)) : null;
+        impPagos.push({ err, fila: i + 1, d: err.length ? null : { ID: 'PG-' + Date.now() + '-' + i, Periodo: per, IDC: g(0), Cliente: g(1).toUpperCase(), Cuenta: g(2), Moneda: esUsd ? 'USD' : 'SOL', 'Importe S/': imp, 'Importe USD': esUsd ? usdAmt : '', 'Tipo cambio': esUsd ? TC_DEFECTO : '',
+          'Tipo cancelacion': g(7).toUpperCase(), 'Fecha pago': aFechaDMY(iso), Asesor: a.Asesor, Coordinador: a.Coordinador, Segmento: nz(a.Segmento), Meta: QC.num(a.Meta), 'Tipo pago': r.tp, Calculo: r.c, 'Registrado por': YO ? YO.Nombres : '',
+          'Fecha registro': `${pad(ahora.getDate())}/${pad(ahora.getMonth() + 1)}/${ahora.getFullYear()} ${pad(ahora.getHours())}:${pad(ahora.getMinutes())}` }, vista: [g(0), g(1), g(9), fm(imp), r ? r.tp : '', r ? fm(r.c) : ''] });
+      });
+      const ok = impPagos.filter(x => x.d).length;
+      $('imp-pagos-prev').innerHTML = `<div style="font-weight:800; margin-bottom:6px;">${ok} válidos · ${impPagos.length - ok} con error</div><table><thead><tr><th>#</th><th>IDC</th><th>Cliente</th><th>Asesor</th><th>Importe S/</th><th>Tipo</th><th>Cálculo</th><th>Estado</th></tr></thead><tbody>` +
+        impPagos.map(x => { const v = x.vista || [x.fila, '', '', '', '', '']; return x.d ? `<tr><td>${x.fila}</td><td>${E(v[0])}</td><td style="font-size:11px;">${E(v[1])}</td><td style="font-size:12px;">${E(v[2])}</td><td>${v[3]}</td><td>${v[4]}</td><td>${v[5]}</td><td><span class="badge-activo">OK</span></td></tr>` : `<tr><td>${x.fila}</td><td colspan="6" style="color:#be123c; font-weight:700;">${E(x.err.join(', '))}</td><td><span class="badge-falta">Error</span></td></tr>`; }).join('') + '</tbody></table>';
+      $('btn-imp-pagos').disabled = !ok;
+    }
+    async function guardarImportPagos() {
+      if (!hojas.pagos) return alert('Falta la hoja RankingPagos en el Excel de Google.');
+      const ds = impPagos.filter(x => x.d).map(x => x.d); if (!ds.length) return;
+      QC.loader('Guardando pagos...');
+      try { for (let i = 0; i < ds.length; i += 20) { QC.loader(`Guardando pagos ${Math.min(i + 20, ds.length)}/${ds.length}...`); const r = await QC.post({ action: 'guardar_lote', tabla: 'RankingPagos', datos: ds.slice(i, i + 20) }); if (!r.success) throw new Error(r.message); PAGOS.push(...ds.slice(i, i + 20)); }
+        cerrar('modal-imp-pagos'); QC.toast(`✅ ${ds.length} pagos guardados`); renderPagos(); renderRanking(); }
+      catch (e) { alert('❌ ' + (e.message || 'Error al guardar') + '\nRevisa la lista: algunos pagos pueden haberse guardado.'); } finally { QC.loader(null); }
+    }
+
+    // ---------- ASESORES: vienen del sistema (Usuarios) + lo que define el supervisor (RankingAsesores) ----------
+    const SEGS = ['ALTO PYME', 'ALTO', 'INBOUND', 'MEDIO', 'BAJO', 'RETIRADO'];
+    const META_DEF = { 'ALTO PYME': 150000, 'ALTO': 110000, 'MEDIO': 70000, 'BAJO': 40000 };
+    const grupoDe = seg => ({ 'ALTO PYME': 'ALTO', 'ALTO': 'ALTO', 'MEDIO': 'MEDIO', 'BAJO': 'BAJO' })[seg] || seg;
+    const primerNombre = s => nz(s).split(' ')[0];
+    const idAsesor = (per, nombre) => per + '_' + nz(nombre);
+    const invalidar = () => { _cacheAs = {}; };
+    const coincide = (r, u) => (r.DNI && kDni(r.DNI) === kDni(u.DNI)) || QC.tokens(r.Asesor) === QC.tokens(u.Nombres);
+    function asesoresPer(per) {
+      if (_cacheAs[per]) return _cacheAs[per];
+      const filas = ASES.filter(a => a.Periodo === per), usados = new Set(), out = [];
+      USUARIOS.forEach(u => {
+        const ex = filas.find(r => coincide(r, u)); if (ex) usados.add(ex.ID);
+        const seg = ex ? nz(ex.Segmento) : '', meta = ex ? QC.num(ex.Meta) : 0;
+        out.push({ ID: ex ? ex.ID : idAsesor(per, u.Nombres), Periodo: per, Asesor: ex ? ex.Asesor : nz(u.Nombres), Coordinador: (ex && ex.Coordinador) || primerNombre(u.Supervisor), Grupo: ex ? ex.Grupo : '',
+          Segmento: seg, Meta: meta, DNI: u.DNI, Supervisor: u.Supervisor || '', alias: [nz(u.Nombres)], definido: !!(seg && meta > 0), fuente: 'sistema', Cartera: u.Cartera || '', permitido: QC.carteraVisible(u.Cartera, YO && YO.Cartera) });
+      });
+      filas.filter(r => !usados.has(r.ID)).forEach(r => out.push({ ID: r.ID, Periodo: per, Asesor: r.Asesor, Coordinador: r.Coordinador, Grupo: r.Grupo, Segmento: nz(r.Segmento), Meta: QC.num(r.Meta), DNI: r.DNI || '', Supervisor: '', alias: [],
+        definido: !!(nz(r.Segmento) && QC.num(r.Meta) > 0), fuente: 'ranking', Cartera: '', permitido: true }));
+      return (_cacheAs[per] = out);
+    }
+    // busca por DNI, por nombre exacto, por las mismas palabras en otro orden o por coincidencia flexible (si es única)
+    function buscarEn(L, texto) {
+      const t = nz(texto); if (!t) return null; const nombres = a => [a.Asesor].concat(a.alias || []);
+      if (/^\d{6,}$/.test(t)) return L.find(a => kDni(a.DNI) === kDni(t)) || null;
+      let r = L.find(a => nombres(a).some(n => nz(n) === t)); if (r) return r;
+      const tk = QC.tokens(t); r = L.find(a => nombres(a).some(n => QC.tokens(n) === tk)); if (r) return r;
+      const ws = tk.split(' '); if (ws.length < 2) return null;
+      const c = L.filter(a => nombres(a).some(n => { const nw = QC.tokens(n).split(' '), [corto, largo] = nw.length <= ws.length ? [nw, ws] : [ws, nw]; return corto.length >= 2 && corto.every(w => largo.includes(w)); }));
+      return c.length === 1 ? c[0] : null;
+    }
+    const buscarAsesor = (texto, per) => per ? buscarEn(asesoresPer(per).filter(a => a.permitido), texto) : null;
+    // cartera elegida arriba (vacío = todas las que puede ver este usuario)
+    const enCartera = a => { const sel = $('f-cartera').value; return a.permitido && (!sel || QC.carteraTokens(a.Cartera).includes(sel)); };
+    const lista = per => per ? asesoresPer(per).filter(enCartera) : [];
+    function pagoEnCartera(p) { const a = buscarEn(asesoresPer(p.Periodo), p.Asesor); return a ? enCartera(a) : !$('f-cartera').value; }
+    function renderAsesores() {
+      const per = perSel(), raw = $('busq-as').value.trim(), q = nz(raw), soloPend = $('as-solo-pend').checked, L = lista(per);
+      $('kpis-as').innerHTML = kpi('Asesores', L.length) + kpi('Con tipo y meta', L.filter(a => a.definido).length) + kpi('Pendientes del supervisor', L.filter(a => !a.definido && a.fuente === 'sistema').length, 'aún sin definir') + kpi('Solo en ranking', L.filter(a => a.fuente === 'ranking').length, 'no están en el sistema');
+      const l = L.filter(a => (!q || nz(a.Asesor).includes(q) || (raw && a.DNI.toString().includes(raw)) || nz(a.Supervisor).includes(q) || nz(a.Coordinador).includes(q)) && (!soloPend || !a.definido))
+        .sort((a, b) => nz(a.Coordinador).localeCompare(nz(b.Coordinador)) || (a.definido - b.definido) || nz(a.Asesor).localeCompare(nz(b.Asesor)));
+      $('body-asesores').innerHTML = l.length ? l.map(a => `<tr><td style="font-family:monospace;">${E(a.DNI)}</td><td><b>${E(a.Asesor)}</b></td><td style="font-size:12px;">${E(a.Supervisor || '—')}<div style="color:#64748b;">Equipo ${E(a.Coordinador || '—')}</div></td>
+        <td>${a.Segmento ? `<b>${E(a.Segmento)}</b>` : '<span style="color:#94a3b8;">—</span>'}</td><td style="text-align:right;">${a.Meta > 0 ? fm(a.Meta) : '—'}</td>
+        <td>${a.definido ? '<span class="badge-activo">Definido</span>' : (a.fuente === 'ranking' ? '<span class="badge-falta">Incompleto</span>' : '<span class="badge-medio">Pendiente del supervisor</span>')}${a.fuente === 'ranking' ? ' <span class="badge-gris">solo ranking</span>' : ''}</td>
+        <td style="text-align:right; white-space:nowrap;"><button class="btn-action btn-dark" style="padding:5px 10px; font-size:11px;" onclick="abrirAsesor('${E(a.ID)}')">✏️ ${a.definido ? 'Ajustar' : 'Definir'}</button>${a.fuente === 'ranking' ? ` <button class="btn-action btn-dark" style="padding:5px 10px; font-size:11px;" onclick="eliminarAsesor('${E(a.ID)}')">🗑</button>` : ''}</td></tr>`).join('')
+        : vacio(7, 'No hay asesores para mostrar.');
+    }
+    let asModo = 'sistema';
+    function abrirAsesor(id) {
+      const a = asesoresPer(perSel()).find(x => x.ID === id); if (!a) return; asModo = a.fuente;
+      $('as-titulo').innerText = (a.definido ? 'Ajustar' : 'Definir') + ' · ' + a.Asesor + ' (' + nombrePer(perSel()) + ')';
+      $('as-dni').value = a.DNI || ''; $('as-nombre').value = a.Asesor; $('as-coord').value = a.Coordinador || ''; $('as-seg').value = a.Segmento || ''; $('as-meta').value = a.Meta || '';
+      const fijo = a.fuente === 'sistema'; ['as-dni', 'as-nombre'].forEach(i => { $(i).readOnly = fijo; $(i).style.background = fijo ? '#e2e8f0' : '#fff'; }); $('as-coord').readOnly = false; $('as-coord').style.background = '#fff';
+      $('modal-asesor').style.display = 'flex';
+    }
+    function abrirEspecial() {
+      asModo = 'nuevo'; $('as-titulo').innerText = 'Caso especial · ' + nombrePer(perSel());
+      ['as-dni', 'as-nombre', 'as-coord', 'as-meta'].forEach(i => { $(i).value = ''; $(i).readOnly = false; $(i).style.background = '#fff'; }); $('as-seg').value = '';
+      $('modal-asesor').style.display = 'flex';
+    }
+    function onSegModal() { const m = $('as-meta'); if (META_DEF[$('as-seg').value] && !(parseFloat(m.value) > 0)) m.value = META_DEF[$('as-seg').value]; }
+    async function guardarAsesor() {
+      const per = perSel(), nombre = $('as-nombre').value.trim(), seg = $('as-seg').value, meta = parseFloat($('as-meta').value);
+      if (!per || !nombre || !seg || !(meta > 0)) return QC.toast('Completa nombre, tipo de asesor y meta.');
+      if (!hojas.asesores) return alert('Falta la hoja RankingAsesores en el Excel de Google.');
+      const d = { ID: idAsesor(per, nombre), Periodo: per, Coordinador: nz($('as-coord').value) || '(SIN EQUIPO)', Asesor: nz(nombre), Grupo: grupoDe(seg), Segmento: seg, Meta: meta, DNI: $('as-dni').value.trim() };
+      if (asModo !== 'nuevo') { const a = asesoresPer(per).find(x => nz(x.Asesor) === nz(nombre)); if (a) d.ID = a.ID; }
+      else if (asesoresPer(per).some(x => x.ID === d.ID) && !confirm('Ya existe un asesor con ese nombre en el periodo. ¿Actualizarlo?')) return;
+      QC.loader('Guardando...');
+      try { const r = await QC.post({ action: 'guardar', tabla: 'RankingAsesores', datos: d }); if (!r.success) throw new Error(r.message);
+        ASES = ASES.filter(a => a.ID !== d.ID); ASES.push(d); invalidar(); cerrar('modal-asesor'); cambiarPeriodo(); QC.toast('✅ Guardado'); }
+      catch (e) { alert('❌ ' + e.message); } finally { QC.loader(null); }
+    }
+    async function eliminarAsesor(id) {
+      const a = ASES.find(x => x.ID === id); if (!a || !confirm(`¿Quitar a ${a.Asesor} del periodo ${nombrePer(a.Periodo)}? Sus pagos ya registrados quedarán sin meta.`)) return;
+      QC.loader('Eliminando...'); try { const r = await QC.post({ action: 'eliminar', tabla: 'RankingAsesores', id }); if (!r.success) throw new Error(r.message); ASES = ASES.filter(x => x.ID !== id); invalidar(); cambiarPeriodo(); }
+      catch (e) { alert('❌ ' + e.message); } finally { QC.loader(null); }
+    }
+
+    // ---------- RANKING ----------
+    function agregar() {
+      const per = perSel(), m = {};
+      lista(per).filter(a => a.definido && nz(a.Segmento) !== 'RETIRADO').forEach(a => { m[nz(a.Asesor)] = { asesor: a.Asesor, coord: nz(a.Coordinador) || '(SIN EQUIPO)', seg: nz(a.Segmento), meta: QC.num(a.Meta), calc: 0, imp: 0, n: 0 }; });
+      PAGOS.filter(p => p.Periodo === per && pagoEnCartera(p)).forEach(p => { const k = nz(p.Asesor), v = pagoVivo(p);
+        if (!m[k]) m[k] = { asesor: p.Asesor, coord: '(SIN ASIGNAR)', seg: 'SIN META', meta: 0, calc: 0, imp: 0, n: 0 };
+        m[k].calc += v.c; m[k].imp += v.imp; m[k].n++; });
+      return Object.values(m);
+    }
+    const GRUPOS = [['SEGMENTO ALTO PYME', ['ALTO PYME']], ['SEGMENTO ALTO', ['ALTO']], ['INBOUND', ['INBOUND']], ['SEGMENTO MEDIO - BAJO', ['MEDIO', 'BAJO']], ['SIN META ASIGNADA', ['SIN META']]];
+    const medalla = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
+    function tablaRank(titulo, lista, conEquipo) {
+      lista = lista.slice().sort((a, b) => b.calc - a.calc);
+      const tc = lista.reduce((s, x) => s + x.calc, 0), tm = lista.reduce((s, x) => s + x.meta, 0);
+      const av = (c, m) => m > 0 ? c / m : null, pct = a => a == null ? '—' : (Math.round(a * 1000) / 10) + '%';
+      const bar = a => a == null ? '' : `<div style="background:#eef2f7; border-radius:6px; height:8px; width:90px; display:inline-block; vertical-align:middle; margin-right:6px; overflow:hidden;"><div style="width:${Math.min(100, a * 100)}%; height:100%; background:${a >= 1 ? '#22c55e' : (a >= 0.5 ? '#f59e0b' : '#f43f5e')};"></div></div>`;
+      return `<div class="sup-head"><span>${titulo}</span><span>${lista.length} asesor(es) · Avance ${pct(av(tc, tm))}</span></div>
+        <table><thead><tr><th style="width:44px;">#</th><th>ASESOR</th>${conEquipo ? '<th>EQUIPO</th>' : ''}<th style="text-align:right;">CÁLCULO</th><th style="text-align:right;">META</th><th>AVANCE</th><th style="text-align:right;">DIFERENCIA</th><th style="text-align:center;">PAGOS</th></tr></thead><tbody>` +
+        lista.map((x, i) => { const a = av(x.calc, x.meta), d = x.meta - x.calc; return `<tr><td style="font-weight:800;">${medalla(i)}</td><td>${E(x.asesor)}</td>${conEquipo ? `<td style="font-size:12px;">${E(x.coord)}</td>` : ''}<td style="text-align:right; font-weight:800;">${fm(x.calc)}</td><td style="text-align:right;">${fm(x.meta)}</td><td>${bar(a)}<b>${pct(a)}</b></td><td style="text-align:right; color:${d <= 0 ? '#15803d' : '#475569'}; font-weight:700;">${fm(d)}</td><td style="text-align:center;">${x.n}</td></tr>`; }).join('') +
+        `<tr style="background:#f1f5f9; font-weight:900;"><td></td><td>TOTAL</td>${conEquipo ? '<td></td>' : ''}<td style="text-align:right;">${fm(tc)}</td><td style="text-align:right;">${fm(tm)}</td><td>${pct(av(tc, tm))}</td><td style="text-align:right;">${fm(tm - tc)}</td><td style="text-align:center;">${lista.reduce((s, x) => s + x.n, 0)}</td></tr></tbody></table>`;
+    }
+    function renderRanking() {
+      const mostrarCero = $('rk-cero').checked; let ag = agregar(); const todos = ag;
+      if (!mostrarCero) ag = ag.filter(x => x.n > 0);
+      const conPagos = todos.filter(x => x.n > 0);
+      $('kpis-rank').innerHTML = kpi('Asesores con pagos', conPagos.length, `de ${todos.length} en la lista`) + kpi('Cálculo total S/', fm(todos.reduce((s, x) => s + x.calc, 0))) + kpi('Meta total S/', fm(todos.reduce((s, x) => s + x.meta, 0))) +
+        kpi('Avance general', (todos.reduce((s, x) => s + x.meta, 0) > 0 ? Math.round(todos.reduce((s, x) => s + x.calc, 0) / todos.reduce((s, x) => s + x.meta, 0) * 1000) / 10 : 0) + '%');
+      if (!ag.length) { $('ranking').innerHTML = '<div style="color:#64748b; font-weight:600; padding:20px;">No hay pagos registrados en este periodo.</div>'; return; }
+      let html = '';
+      if ($('rk-vista').value === 'general') {
+        GRUPOS.forEach(([t, segs]) => { const l = ag.filter(x => segs.includes(x.seg)); if (!l.length) return;
+          if (segs.includes('MEDIO')) { // MEDIO-BAJO: se muestra también el subtotal por equipo, como en la hoja RS
+            html += tablaRank('ASESORES ' + t, l, true);
+            const eq = {}; l.forEach(x => { (eq[x.coord] = eq[x.coord] || []).push(x); });
+            html += '<div style="margin:8px 0; font-weight:800; color:#1e3a8a;">Resumen por equipo</div><table><thead><tr><th>EQUIPO</th><th style="text-align:right;">CÁLCULO</th><th style="text-align:right;">META</th><th>AVANCE</th></tr></thead><tbody>' +
+              Object.keys(eq).map(k => ({ k, c: eq[k].reduce((s, x) => s + x.calc, 0), m: eq[k].reduce((s, x) => s + x.meta, 0) })).sort((a, b) => b.c - a.c).map(e => `<tr><td><b>${E(e.k)}</b></td><td style="text-align:right;">${fm(e.c)}</td><td style="text-align:right;">${fm(e.m)}</td><td><b>${e.m ? Math.round(e.c / e.m * 1000) / 10 : 0}%</b></td></tr>`).join('') + '</tbody></table>';
+          } else html += tablaRank('ASESORES ' + t, l, true); });
+      } else {
+        const eq = {}; ag.forEach(x => { (eq[x.coord] = eq[x.coord] || []).push(x); });
+        Object.keys(eq).sort((a, b) => eq[b].reduce((s, x) => s + x.calc, 0) - eq[a].reduce((s, x) => s + x.calc, 0)).forEach(k => {
+          html += `<h3 style="margin:22px 0 0; font-weight:900; color:#0f172a;">EQUIPO ${E(k)}</h3>`;
+          GRUPOS.forEach(([t, segs]) => { const l = eq[k].filter(x => segs.includes(x.seg)); if (l.length) html += tablaRank('ASESORES ' + t, l, false); }); });
+      }
+      $('ranking').innerHTML = html;
+    }
+
+    tab(Object.keys(TITULOS)[0]);
+  </script>
+</body>
+</html>
