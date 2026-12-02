@@ -41,7 +41,14 @@
         const yo = us.find(x => (x.DNI || '').toString().trim() === (ses.usuario || '').toString().trim());
         const miCartera = yo ? yo.Cartera : '';
         const supsOk = us.filter(x => /supervisor/i.test(x.Rol || '') && carteraVisible(x.Cartera, miCartera)).map(x => RK.tok(x.Nombres));
-        RANKS = ((r.success && r.data) || []).filter(x => x.ID && supsOk.includes(RK.tok(x.Supervisor)));
+        let l = ((r.success && r.data) || []).filter(x => x.ID && supsOk.includes(RK.tok(x.Supervisor)));
+        // El asesor solo ve el ranking de su supervisor asignado
+        if (yo && /asesor/i.test(yo.Rol || '')) {
+          const mio = (yo.Supervisor || '').toString().toUpperCase().split(/\s+/).filter(Boolean);
+          const mismo = sup => { const s = sup.toString().toUpperCase().split(/\s+/).filter(Boolean); if (!mio.length || !s.length) return false; const [c, g] = mio.length <= s.length ? [mio, s] : [s, mio]; return c.every(w => g.includes(w)); };
+          l = l.filter(x => mismo(x.Supervisor));
+        }
+        RANKS = l;
         const pers = [...new Set(RANKS.map(x => x.Periodo))].sort();
         const ult = pers[pers.length - 1] || ''; const hoy = new Date();
         const def = ult || `${hoy.getFullYear()}${String(hoy.getMonth() + 1).padStart(2, '0')}`;
