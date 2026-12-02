@@ -1266,31 +1266,41 @@
         try { localStorage.setItem(claveMarcadoHoy(), estado || 'A'); } catch (e) {}
     }
 
-    function yaMarque() {
-        recordarMarcadoHoy('A');
-        cerrarAvisoAsistencia();
-        setChipAsistencia('marcada', '✅ Asistencia marcada');
+    function olvidarMarcadoHoy() {
+        try { localStorage.removeItem(claveMarcadoHoy()); } catch (e) {}
+    }
+
+    async function yaMarque() {
+        const n = ahoraLima();
+        const fechaHoy = `${n.dd}/${n.mm}/${n.yyyy}`;
+        const fechaIso = `${n.yyyy}-${n.mm}-${n.dd}`;
+        try {
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla: 'Asistencia' }) });
+            const data = await res.json();
+            const reg = data.success && (data.data || []).find(r => r.DNI == miDNI && (r.Fecha === fechaHoy || r.Fecha === fechaIso) && r.Estado);
+            if (!reg) return alert('No encontramos tu asistencia de hoy en el registro. Presiona "Marcar asistencia".');
+            const est = normalizarEstadoAsis(reg.Estado);
+            recordarMarcadoHoy(est);
+            cerrarAvisoAsistencia();
+            setChipAsistencia(est === 'T' ? 'tarde' : 'marcada', est === 'T' ? '⚠️ Asistencia marcada (Tardanza)' : '✅ Asistencia marcada');
+        } catch (e) {
+            alert('No se pudo verificar. Revisa tu conexión e inténtalo de nuevo.');
+        }
     }
 
     async function verificarAsistenciaPropia() {
         const n = ahoraLima();
         if (!esDiaLaborableHoy(n)) return; // domingo o feriado: no se marca
 
-        let marcadoLocal = null;
-        try { marcadoLocal = localStorage.getItem(claveMarcadoHoy()); } catch (e) {}
-        if (marcadoLocal) {
-            if (marcadoLocal === 'T') setChipAsistencia('tarde', '⚠️ Asistencia marcada (Tardanza)');
-            else setChipAsistencia('marcada', '✅ Asistencia marcada');
-            return;
-        }
-
         const fechaHoy = `${n.dd}/${n.mm}/${n.yyyy}`;
         const fechaIso = `${n.yyyy}-${n.mm}-${n.dd}`;
+        let consultaOk = false;
 
         try {
             const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla: 'Asistencia' }) });
             const data = await res.json();
             if (data.success) {
+                consultaOk = true;
                 const reg = (data.data || []).find(r => r.DNI == miDNI && (r.Fecha === fechaHoy || r.Fecha === fechaIso) && r.Estado);
                 if (reg) {
                     const est = normalizarEstadoAsis(reg.Estado);
@@ -1299,9 +1309,22 @@
                     else setChipAsistencia('marcada', '✅ Asistencia marcada');
                     return;
                 }
+                // La hoja NO tiene registro: se borra la marca local obsoleta
+                olvidarMarcadoHoy();
             }
         } catch (e) {
             console.error('No se pudo verificar la asistencia propia:', e);
+        }
+
+        // Sin conexión con la hoja: se usa el caché local como respaldo
+        if (!consultaOk) {
+            let marcadoLocal = null;
+            try { marcadoLocal = localStorage.getItem(claveMarcadoHoy()); } catch (e) {}
+            if (marcadoLocal) {
+                if (marcadoLocal === 'T') setChipAsistencia('tarde', '⚠️ Asistencia marcada (Tardanza)');
+                else setChipAsistencia('marcada', '✅ Asistencia marcada');
+                return;
+            }
         }
 
         setChipAsistencia('pendiente', '⏰ Marcar asistencia');
