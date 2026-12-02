@@ -3,6 +3,7 @@
    <script src="calidad.core.js"></script><script src="ranking.vista.js"></script>
    RK.mostrar('id-del-div', { periodo:'202611', supervisores:['SARA CONDORI'] })  // supervisores es opcional */
 window.RK = (() => {
+  const tok = t => (t || '').toString().toUpperCase().replace(/\s+/g, ' ').trim().split(' ').sort().join(' ');
   const esc = s => (s == null ? '' : s).toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fm = n => (n === '' || n == null || isNaN(n)) ? '' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fe = n => (n === '' || n == null || isNaN(n)) ? '' : Math.round(Math.abs(n)).toLocaleString('en-US');
@@ -33,8 +34,8 @@ window.RK = (() => {
   // rows = filas de la hoja RankingImagen; o = { supervisores, borrar }
   function pintar(el, rows, o = {}) {
     el = typeof el === 'string' ? document.getElementById(el) : el;
-    const permit = o.supervisores && o.supervisores.length ? o.supervisores.map(s => QC.tokens(s)) : null;
-    const l = rows.filter(r => !permit || permit.includes(QC.tokens(r.Supervisor))).sort((a, b) => (a.Supervisor || '').localeCompare(b.Supervisor || ''));
+    const permit = o.supervisores && o.supervisores.length ? o.supervisores.map(s => tok(s)) : null;
+    const l = rows.filter(r => !permit || permit.includes(tok(r.Supervisor))).sort((a, b) => (a.Supervisor || '').localeCompare(b.Supervisor || ''));
     if (!l.length) { el.innerHTML = '<div style="color:#64748b;font-weight:600;padding:20px;">Aún no hay ranking cargado para este periodo.</div>'; return; }
     el.innerHTML = l.map(r => {
       let f = []; try { f = JSON.parse(r.Datos || '[]'); } catch (_) { }
@@ -50,5 +51,5 @@ window.RK = (() => {
     const rows = ((R.RankingImagen.success && R.RankingImagen.data) || []).filter(r => r.ID && (!o.periodo || r.Periodo === o.periodo));
     pintar(el, rows, o);
   }
-  return { tabla, pintar, mostrar };
+  return { tabla, pintar, mostrar, tok };
 })();
