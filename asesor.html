@@ -1485,7 +1485,7 @@
             const iso = `${year}-${mmdd}`;
             if (FERIADOS_FIJOS_PE.includes(mmdd) || FERIADOS_MOVILES_PE.includes(iso)) continue;
             const ddmmyyyy = `${String(d).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
-            const reg = miAsistencia.find(r => r.Fecha === ddmmyyyy || r.Fecha === iso);
+            const reg = miAsistencia.find(r => normFecha(r.Fecha) === ddmmyyyy);
             const est = reg ? normalizarEstadoAsis(reg.Estado) : '';
             if (!est && dt > hoyMid) continue; // días futuros sin registro no se muestran
 
@@ -1511,11 +1511,81 @@
     /* ================= JORNADA: ALMUERZO Y SALIDA ================= */
     let jorListo = false;
 
+    /* ===== Lectura robusta de marcaciones (formatos del servidor + respaldo local) ===== */
+    const CAMPOS_HORA_ASIS = ['Hora', 'InicioAlmuerzo', 'FinAlmuerzo', 'HoraSalida'];
+
+    function partesLima(d) {
+        const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(d);
+        const g = t => p.find(x => x.type === t).value;
+        return { dd: g('day'), mm: g('month'), yyyy: g('year'), h: g('hour') === '24' ? '00' : g('hour'), mi: g('minute'), s: g('second') };
+    }
+
+    function normFecha(f) {
+        if (f == null) return '';
+        const t = f.toString().trim();
+        if (!t) return '';
+        let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (m) return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`;
+        m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+        const d = new Date(t);
+        if (!isNaN(d)) { const q = partesLima(d); return `${q.dd}/${q.mm}/${q.yyyy}`; }
+        return t;
+    }
+
+    function normHora(v) {
+        if (v == null) return '';
+        const t = v.toString().trim();
+        if (!t) return '';
+        const m = t.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+        if (m) return `${m[1].padStart(2, '0')}:${m[2]}:${m[3] || '00'}`;
+        const d = new Date(t);
+        if (!isNaN(d)) { const q = partesLima(d); return `${q.h}:${q.mi}:${q.s}`; }
+        return '';
+    }
+
+    function normalizarRegistroAsis(r) {
+        const o = Object.assign({}, r);
+        o.Fecha = normFecha(r.Fecha);
+        CAMPOS_HORA_ASIS.forEach(k => { o[k] = normHora(r[k]); });
+        return o;
+    }
+
+    function claveJornadaHoy() {
+        const n = ahoraLima();
+        return `martec_jornada_${(dataAsesor.usuario || '').toString().trim()}_${n.yyyy}-${n.mm}-${n.dd}`;
+    }
+
+    // Guarda en este dispositivo lo que el asesor ya marcó hoy (respaldo si el servidor tarda o no devuelve los datos)
+    function guardarJornadaLocal(reg) {
+        try {
+            const o = { Estado: reg.Estado || '' };
+            CAMPOS_HORA_ASIS.forEach(k => { o[k] = reg[k] || ''; });
+            localStorage.setItem(claveJornadaHoy(), JSON.stringify(o));
+        } catch (e) {}
+    }
+
+    // Une lo guardado localmente con lo leído del servidor para que nunca se pida marcar dos veces
+    function sincronizarConLocalHoy() {
+        const dni = (dataAsesor.usuario || '').toString().trim();
+        if (!dni) return;
+        let loc = null;
+        try { loc = JSON.parse(localStorage.getItem(claveJornadaHoy()) || 'null'); } catch (e) {}
+        if (!loc || !loc.Estado) return;
+        const n = ahoraLima();
+        const fecha = `${n.dd}/${n.mm}/${n.yyyy}`;
+        const reg = miAsistencia.find(r => r.Fecha === fecha && r.Estado);
+        if (!reg) {
+            miAsistencia.push(Object.assign({ DNI: dni, Nombres: (perfilBD && perfilBD.Nombres) || '', Fecha: fecha, Motivo: '' }, loc));
+            return;
+        }
+        CAMPOS_HORA_ASIS.forEach(k => { if (loc[k]) reg[k] = loc[k]; });
+    }
+
     function registroHoy() {
         const n = ahoraLima();
         const fechaHoy = `${n.dd}/${n.mm}/${n.yyyy}`;
-        const fechaIso = `${n.yyyy}-${n.mm}-${n.dd}`;
-        return miAsistencia.find(r => (r.Fecha === fechaHoy || r.Fecha === fechaIso) && r.Estado) || null;
+        return miAsistencia.find(r => normFecha(r.Fecha) === fechaHoy && r.Estado) || null;
     }
 
     function segundosDe(h) {
@@ -1639,6 +1709,7 @@
             if (!data.success) throw new Error(data.message);
             miAsistencia = miAsistencia.filter(r => r.Fecha !== registro.Fecha);
             miAsistencia.push(registro);
+            guardarJornadaLocal(registro);
             renderizarMiAsistencia();
             actualizarPanelJornada();
         } catch (e) {
@@ -1717,9 +1788,7 @@
         const n = ahoraLima();
         if (!esDiaLaborableHoy(n)) return; // domingo o feriado: no se marca
 
-        const fechaHoy = `${n.dd}/${n.mm}/${n.yyyy}`;
-        const fechaIso = `${n.yyyy}-${n.mm}-${n.dd}`;
-        const reg = miAsistencia.find(r => (r.Fecha === fechaHoy || r.Fecha === fechaIso) && r.Estado);
+        const reg = registroHoy();
         if (reg) {
             const est = normalizarEstadoAsis(reg.Estado);
             recordarMarcadoHoy(est);
@@ -1800,6 +1869,7 @@
             recordarMarcadoHoy(estado);
             miAsistencia = miAsistencia.filter(r => r.Fecha !== registro.Fecha);
             miAsistencia.push(registro);
+            guardarJornadaLocal(registro);
             renderizarMiAsistencia();
 
             document.getElementById('fx-tag').innerText = tarde ? '⚠️ Registro con tardanza' : '✅ Registro exitoso';
@@ -1865,8 +1935,9 @@
         }
 
         if (dataAsis.success) {
-            miAsistencia = dniActual ? (dataAsis.data || []).filter(a => (a.DNI || '').toString().trim() === dniActual) : [];
+            miAsistencia = dniActual ? (dataAsis.data || []).filter(a => (a.DNI || '').toString().trim() === dniActual).map(normalizarRegistroAsis) : [];
         }
+        sincronizarConLocalHoy();
         verificarAsistenciaPropia(!!dataAsis.success);
         jorListo = true;
         actualizarPanelJornada();
