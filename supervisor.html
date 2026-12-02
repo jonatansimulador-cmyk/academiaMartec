@@ -934,6 +934,17 @@
     .subtab-btn.inactivos.active { background:#dc2626; border-color:#dc2626; }
     .btn-del { background:#dc2626; color:#fff; border:none; border-radius:10px; padding:6px 12px; font-size:11px; font-weight:800; cursor:pointer; font-family:inherit; }
     .btn-del:hover { background:#b91c1c; }
+
+  /* ===== Indicador de guardado ===== */
+  #save-indicator{position:fixed;top:18px;left:50%;transform:translate(-50%,-30px);opacity:0;pointer-events:none;z-index:99999;
+    display:flex;align-items:center;gap:10px;padding:11px 20px;border-radius:999px;font-weight:700;font-size:14px;color:#fff;
+    background:#2563eb;box-shadow:0 8px 24px rgba(15,23,42,.28);transition:opacity .25s ease,transform .25s ease,background .2s ease;max-width:90vw;}
+  #save-indicator.show{opacity:1;transform:translate(-50%,0);}
+  #save-indicator.ok{background:#16a34a;}
+  #save-indicator.err{background:#dc2626;}
+  #save-indicator .si-spin{width:16px;height:16px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:si-rot .7s linear infinite;flex:none;}
+  #save-indicator.ok .si-spin,#save-indicator.err .si-spin{display:none;}
+  @keyframes si-rot{to{transform:rotate(360deg);}}
 </style>
 </head>
 <body>
@@ -1430,14 +1441,15 @@
         const a = equipoCompleto.find(x => x.DNI.toString() === dni.toString());
         const nombre = a ? a.Nombres : dni;
         if (!confirm(`¿Eliminar DEFINITIVAMENTE la cuenta de ${nombre} (DNI ${dni})?\nEsta acción no se puede deshacer.`)) return;
+        SaveUI.start('Eliminando cuenta...');
         try {
             const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'eliminar', tabla: 'Usuarios', id: dni.toString() }) });
             const data = await res.json();
             if (!data.success) throw new Error(data.message);
-            alert('✅ Cuenta eliminada.');
+            SaveUI.ok('Cuenta eliminada');
             await cargarDatos();
         } catch (e) {
-            alert('❌ Error al eliminar: ' + (e.message || ''));
+            SaveUI.error('Error al eliminar: ' + (e.message || 'error de conexión'));
         }
     }
 
@@ -1597,6 +1609,7 @@
         const btn = document.getElementById('btn-guardar-asesor');
         btn.disabled = true;
         btn.innerText = 'Guardando...';
+        SaveUI.start('Guardando datos del asesor...');
 
         try {
             const res = await fetch(API_URL, {
@@ -1606,11 +1619,11 @@
             const data = await res.json();
             if (!data.success) throw new Error(data.message);
 
-            alert('✅ Datos del asesor actualizados.');
+            SaveUI.ok('Datos del asesor actualizados');
             cerrarModalAsesor();
             await cargarDatos();
         } catch (e) {
-            alert('❌ Error al guardar: ' + (e.message || ''));
+            SaveUI.error('Error al guardar: ' + (e.message || 'error de conexión'));
         } finally {
             btn.disabled = false;
             btn.innerText = '💾 Guardar Cambios';
@@ -1820,6 +1833,7 @@
         const btn = document.getElementById('btn-guardar-asis-sup');
         btn.disabled = true;
         btn.innerText = 'Guardando...';
+        SaveUI.start('Guardando asistencia...');
 
         try {
             if (registros.length > 0) {
@@ -1848,11 +1862,11 @@
             const partes = [];
             if (registros.length) partes.push(`${registros.length} registros de asistencia`);
             if (dnisHora.length) partes.push(`${dnisHora.length} hora(s) de ingreso`);
-            alert(`✅ Se guardaron ${partes.join(' y ')}.`);
+            SaveUI.ok(`Se guardaron ${partes.join(' y ')}`);
             await cargarDatos();
             renderizarMatrizAsistencia();
         } catch (e) {
-            alert('❌ Error al guardar asistencia: ' + (e.message || ''));
+            SaveUI.error('Error al guardar asistencia: ' + (e.message || 'error de conexión'));
         } finally {
             btn.disabled = false;
             btn.innerText = '💾 Guardar Cambios';
@@ -2195,17 +2209,58 @@
             Fecha: new Date().toLocaleDateString('es-PE')
         };
 
+        if (window._enviandoFeedback) return;
+        window._enviandoFeedback = true;
+        SaveUI.start('Enviando feedback...');
         try {
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar', tabla: 'Resultados', datos: resultado }) });
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar_lote', tabla: 'Notificaciones', datos: [notif] }) });
-            
-            alert("Feedback enviado al asesor."); 
+            const r1 = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar', tabla: 'Resultados', datos: resultado }) });
+            const d1 = await r1.json();
+            if (d1 && d1.success === false) throw new Error(d1.message);
+            const r2 = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar_lote', tabla: 'Notificaciones', datos: [notif] }) });
+            const d2 = await r2.json();
+            if (d2 && d2.success === false) throw new Error(d2.message);
+
+            SaveUI.ok('Feedback enviado al asesor');
             cerrarModal(); 
             cargarDatos();
         } catch(e) {
             console.error(e);
+            SaveUI.error('No se pudo enviar el feedback: ' + (e.message || 'error de conexión'));
+        } finally {
+            window._enviandoFeedback = false;
         }
     }
+
+    /* ===== Indicador de guardado ===== */
+    const SaveUI = (() => {
+        let el, txt, timer, activos = 0;
+        function init() {
+            if (el) return;
+            el = document.createElement('div');
+            el.id = 'save-indicator';
+            el.setAttribute('role', 'status');
+            el.setAttribute('aria-live', 'polite');
+            el.innerHTML = '<span class="si-spin"></span><span class="si-ico"></span><span class="si-txt"></span>';
+            document.body.appendChild(el);
+            txt = el.querySelector('.si-txt');
+        }
+        function mostrar(clase, ico, msg, ms) {
+            init();
+            clearTimeout(timer);
+            el.className = 'show ' + clase;
+            el.querySelector('.si-ico').textContent = ico;
+            txt.textContent = msg;
+            if (ms) timer = setTimeout(() => { el.className = ''; }, ms);
+        }
+        window.addEventListener('beforeunload', e => {
+            if (activos > 0) { e.preventDefault(); e.returnValue = ''; }
+        });
+        return {
+            start(msg) { activos++; mostrar('saving', '', msg || 'Guardando...'); },
+            ok(msg)    { activos = Math.max(0, activos - 1); mostrar('ok', '✅', msg || 'Guardado correctamente', 2800); },
+            error(msg) { activos = Math.max(0, activos - 1); mostrar('err', '❌', msg || 'No se pudo guardar', 6000); }
+        };
+    })();
   </script>
 </body>
 </html>
