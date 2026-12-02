@@ -931,6 +931,184 @@
       font-size: 14px;
       color: #0f172a;
     }
+    /* ===== AVISO FUTURISTA DE MARCACIÓN DE ASISTENCIA ===== */
+    .fx-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 40%, rgba(6, 182, 212, 0.18), rgba(2, 6, 23, 0.88) 70%);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1500;
+    }
+
+    .fx-card {
+      position: relative;
+      width: 92%;
+      max-width: 440px;
+      padding: 34px 30px 28px;
+      border-radius: 26px;
+      text-align: center;
+      color: #e2e8f0;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 99, 0.94));
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.3), 0 0 45px rgba(6, 182, 212, 0.35), 0 30px 70px rgba(2, 6, 23, 0.6);
+      overflow: hidden;
+      animation: fxIn 0.45s cubic-bezier(.2,.9,.3,1.2);
+    }
+
+    .fx-card::before {
+      content: '';
+      position: absolute;
+      left: 0; right: 0;
+      top: -20%;
+      height: 18%;
+      background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.22), transparent);
+      animation: fxScan 3.2s linear infinite;
+      pointer-events: none;
+    }
+
+    .fx-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+
+    .fx-card > * { position: relative; z-index: 2; }
+
+    .fx-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #22d3ee;
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin-bottom: 16px;
+    }
+
+    .fx-ring {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      background: radial-gradient(circle, rgba(6, 182, 212, 0.25), transparent 70%);
+      border: 2px solid #22d3ee;
+      box-shadow: 0 0 25px rgba(34, 211, 238, 0.6), inset 0 0 20px rgba(34, 211, 238, 0.25);
+      animation: fxPulse 2s ease-in-out infinite;
+    }
+
+    .fx-title {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      color: #ffffff;
+    }
+
+    .fx-sub {
+      margin: 0 0 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .fx-clock {
+      font-family: 'Courier New', monospace;
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #67e8f9;
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.8);
+      margin-bottom: 4px;
+    }
+
+    .fx-date {
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: capitalize;
+      margin-bottom: 16px;
+    }
+
+    .fx-status {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 7px 16px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .fx-status.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .fx-status.late { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.5); }
+
+    .fx-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #ffffff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6 55%, #6366f1);
+      box-shadow: 0 0 28px rgba(59, 130, 246, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      transition: 0.2s;
+    }
+
+    .fx-btn:hover { transform: translateY(-2px); box-shadow: 0 0 38px rgba(99, 102, 241, 0.85); }
+    .fx-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .fx-later {
+      margin-top: 12px;
+      background: none;
+      border: none;
+      color: #64748b;
+      font-family: 'Outfit', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fx-later:hover { color: #94a3b8; }
+
+    .asis-chip {
+      border: 1.5px solid #e2e8f0;
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: none;
+    }
+
+    .asis-chip.pendiente { display: inline-flex; color: #b45309; background: #fef3c7; border-color: #fcd34d; animation: fxPulseChip 1.6s ease-in-out infinite; }
+    .asis-chip.marcada { display: inline-flex; color: #15803d; background: #dcfce7; border-color: #86efac; cursor: default; }
+    .asis-chip.tarde { display: inline-flex; color: #854d0e; background: #fef9c3; border-color: #fde047; cursor: default; }
+
+    @keyframes fxIn { from { opacity: 0; transform: scale(0.85) translateY(20px); } to { opacity: 1; transform: none; } }
+    @keyframes fxScan { 0% { top: -20%; } 100% { top: 110%; } }
+    @keyframes fxPulse { 0%, 100% { box-shadow: 0 0 25px rgba(34, 211, 238, 0.6), inset 0 0 20px rgba(34, 211, 238, 0.25); } 50% { box-shadow: 0 0 45px rgba(34, 211, 238, 0.95), inset 0 0 28px rgba(34, 211, 238, 0.4); } }
+    @keyframes fxPulseChip { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); } 50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); } }
   </style>
 </head>
 <body>
@@ -964,6 +1142,7 @@
     <div class="topbar">
       <div class="topbar-title" id="titulo-seccion">Centro de Capacitación</div>
       <div class="user-zone">
+         <button type="button" class="asis-chip" id="asis-chip" onclick="abrirAvisoAsistencia()"></button>
          <div class="badge-rango" id="rango-asesor">NOVATO</div>
          <div class="xp-text" id="xp-asesor">0 XP</div>
          <div class="bell-icon" onclick="toggleNotif()">
@@ -1035,6 +1214,21 @@
          </div>
       </div>
 
+    </div>
+  </div>
+
+  <!-- AVISO FUTURISTA: MARCAR ASISTENCIA -->
+  <div class="fx-overlay" id="fx-asistencia">
+    <div class="fx-card">
+      <div class="fx-tag" id="fx-tag">⚡ Registro de asistencia</div>
+      <div class="fx-ring" id="fx-ring">⏱️</div>
+      <h2 class="fx-title" id="fx-title">Marca tu asistencia</h2>
+      <p class="fx-sub" id="fx-sub">Antes de comenzar tu jornada debes registrar tu ingreso.</p>
+      <div class="fx-clock" id="fx-clock">--:--:--</div>
+      <div class="fx-date" id="fx-date"></div>
+      <div class="fx-status ok" id="fx-status">Si marcas ahora: PUNTUAL</div>
+      <button type="button" class="fx-btn" id="fx-btn-marcar" onclick="marcarAsistenciaPropia()">✔ Marcar asistencia</button>
+      <button type="button" class="fx-later" id="fx-btn-later" onclick="cerrarAvisoAsistencia()">Recordarme más tarde</button>
     </div>
   </div>
 
@@ -1241,6 +1435,178 @@
         document.getElementById('body-asistencia-asesor').innerHTML = filas || '<tr><td colspan="4" style="text-align:center; padding:20px;">No hay días para mostrar en este mes.</td></tr>';
     }
 
+    /* ================= MARCACIÓN DE ASISTENCIA PROPIA ================= */
+    let relojAsisInterval = null;
+    let avisoAsisYaMostrado = false;
+    const TOLERANCIA_MIN = 5;            // minutos de tolerancia sobre la hora de ingreso del asesor
+    const HORA_INGRESO_DEFECTO = '08:00'; // si el asesor aún no tiene hora de ingreso asignada
+
+    function ahoraLima() {
+        const partes = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        }).formatToParts(new Date());
+        const g = t => partes.find(p => p.type === t).value;
+        const h = g('hour') === '24' ? '00' : g('hour');
+        return {
+            dd: g('day'), mm: g('month'), yyyy: g('year'),
+            h, mi: g('minute'), s: g('second'),
+            minutosDia: parseInt(h, 10) * 60 + parseInt(g('minute'), 10)
+        };
+    }
+
+    function esDiaLaborableHoy(n) {
+        const dt = new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10));
+        if (dt.getDay() === 0) return false;
+        const mmdd = `${n.mm}-${n.dd}`;
+        const iso = `${n.yyyy}-${mmdd}`;
+        return !(FERIADOS_FIJOS_PE.includes(mmdd) || FERIADOS_MOVILES_PE.includes(iso));
+    }
+
+    // Horario propio: hora de ingreso del asesor + tolerancia. Es puntual hasta HH:(MM+5):59.
+    function infoHorarioAsesor() {
+        const raw = ((perfilBD && perfilBD.HoraIngreso) || '').toString().trim();
+        const m = raw.match(/^(\d{1,2}):(\d{2})/) || HORA_INGRESO_DEFECTO.match(/^(\d{1,2}):(\d{2})/);
+        const ingresoMin = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+        const limiteMin = ingresoMin + TOLERANCIA_MIN;
+        const fmt = min => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+        return { ingresoMin, limiteMin, ingresoTxt: fmt(ingresoMin), limiteTxt: fmt(limiteMin) };
+    }
+
+    const esTardanzaAhora = n => n.minutosDia > infoHorarioAsesor().limiteMin;
+
+    function setChipAsistencia(clase, texto) {
+        const chip = document.getElementById('asis-chip');
+        chip.className = 'asis-chip ' + clase;
+        chip.innerText = texto;
+    }
+
+    function chipSegunEstado(est) {
+        if (est === 'T') setChipAsistencia('tarde', '⚠️ Asistencia marcada (Tardanza)');
+        else if (est === 'F') setChipAsistencia('tarde', '❌ Falta registrada hoy');
+        else if (est === 'Justificado') setChipAsistencia('marcada', '📝 Justificado hoy');
+        else setChipAsistencia('marcada', '✅ Asistencia marcada');
+    }
+
+    function claveMarcadoHoy() {
+        const n = ahoraLima();
+        return `martec_asis_marcada_${(dataAsesor.usuario || '').toString().trim()}_${n.yyyy}-${n.mm}-${n.dd}`;
+    }
+
+    function recordarMarcadoHoy(estado) {
+        try { localStorage.setItem(claveMarcadoHoy(), estado || 'A'); } catch (e) {}
+    }
+
+    // Se llama cuando ya se cargaron perfil y asistencia
+    function verificarAsistenciaPropia(lecturaOk) {
+        const dni = (dataAsesor.usuario || '').toString().trim();
+        if (!dni) return;
+        const n = ahoraLima();
+        if (!esDiaLaborableHoy(n)) return; // domingo o feriado: no se marca
+
+        const fechaHoy = `${n.dd}/${n.mm}/${n.yyyy}`;
+        const fechaIso = `${n.yyyy}-${n.mm}-${n.dd}`;
+        const reg = miAsistencia.find(r => (r.Fecha === fechaHoy || r.Fecha === fechaIso) && r.Estado);
+        if (reg) {
+            const est = normalizarEstadoAsis(reg.Estado);
+            recordarMarcadoHoy(est);
+            chipSegunEstado(est);
+            return;
+        }
+
+        let marcadoLocal = null;
+        try { marcadoLocal = localStorage.getItem(claveMarcadoHoy()); } catch (e) {}
+        if (marcadoLocal && !lecturaOk) { chipSegunEstado(marcadoLocal); return; }
+
+        setChipAsistencia('pendiente', '⏰ Marcar asistencia');
+        if (!avisoAsisYaMostrado) {
+            avisoAsisYaMostrado = true;
+            abrirAvisoAsistencia();
+        }
+    }
+
+    function actualizarRelojAsistencia() {
+        const n = ahoraLima();
+        const h = infoHorarioAsesor();
+        document.getElementById('fx-clock').innerText = `${n.h}:${n.mi}:${n.s}`;
+        const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const dt = new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10));
+        document.getElementById('fx-date').innerText = `${dias[dt.getDay()]} ${parseInt(n.dd, 10)} de ${meses[dt.getMonth()]} de ${n.yyyy}`;
+        document.getElementById('fx-sub').innerText =
+            `Tu hora de ingreso es ${h.ingresoTxt}. Con ${TOLERANCIA_MIN} min de tolerancia, eres puntual hasta las ${h.limiteTxt}.`;
+
+        const st = document.getElementById('fx-status');
+        if (n.minutosDia > h.limiteMin) {
+            st.className = 'fx-status late';
+            st.innerText = 'Si marcas ahora: TARDANZA';
+        } else {
+            st.className = 'fx-status ok';
+            st.innerText = 'Si marcas ahora: PUNTUAL';
+        }
+    }
+
+    function abrirAvisoAsistencia() {
+        const chip = document.getElementById('asis-chip');
+        if (chip.classList.contains('marcada') || chip.classList.contains('tarde')) return;
+        document.getElementById('fx-asistencia').style.display = 'flex';
+        actualizarRelojAsistencia();
+        clearInterval(relojAsisInterval);
+        relojAsisInterval = setInterval(actualizarRelojAsistencia, 1000);
+    }
+
+    function cerrarAvisoAsistencia() {
+        document.getElementById('fx-asistencia').style.display = 'none';
+        clearInterval(relojAsisInterval);
+    }
+
+    async function marcarAsistenciaPropia() {
+        const n = ahoraLima();
+        const h = infoHorarioAsesor();
+        const tarde = n.minutosDia > h.limiteMin;
+        const estado = tarde ? 'T' : 'A';
+        const btn = document.getElementById('fx-btn-marcar');
+        btn.disabled = true;
+        btn.innerText = 'Registrando...';
+
+        const registro = {
+            DNI: (dataAsesor.usuario || '').toString().trim(),
+            Nombres: (perfilBD && perfilBD.Nombres) || '',
+            Fecha: `${n.dd}/${n.mm}/${n.yyyy}`,
+            Estado: estado,
+            Motivo: '',
+            Hora: `${n.h}:${n.mi}:${n.s}`
+        };
+
+        try {
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar_asistencia', datos: [registro] }) });
+            const data = await res.json();
+            if (!data.success) throw new Error(data.message);
+
+            clearInterval(relojAsisInterval);
+            recordarMarcadoHoy(estado);
+            miAsistencia = miAsistencia.filter(r => r.Fecha !== registro.Fecha);
+            miAsistencia.push(registro);
+            renderizarMiAsistencia();
+
+            document.getElementById('fx-tag').innerText = tarde ? '⚠️ Registro con tardanza' : '✅ Registro exitoso';
+            document.getElementById('fx-ring').innerText = tarde ? '⚠️' : '✅';
+            document.getElementById('fx-title').innerText = tarde ? 'Asistencia registrada (Tardanza)' : '¡Asistencia registrada!';
+            document.getElementById('fx-sub').innerText = tarde
+                ? `Marcaste a las ${registro.Hora}. Tu ingreso es ${h.ingresoTxt} y la tolerancia llegaba hasta las ${h.limiteTxt}.`
+                : `Marcaste a las ${registro.Hora}. Eres puntual, ¡buen trabajo!`;
+            document.getElementById('fx-status').style.display = 'none';
+            btn.style.display = 'none';
+            document.getElementById('fx-btn-later').style.display = 'none';
+            setChipAsistencia(tarde ? 'tarde' : 'marcada', tarde ? '⚠️ Asistencia marcada (Tardanza)' : '✅ Asistencia marcada');
+            setTimeout(() => { document.getElementById('fx-asistencia').style.display = 'none'; }, 3200);
+        } catch (e) {
+            btn.disabled = false;
+            btn.innerText = '✔ Marcar asistencia';
+            alert('❌ No se pudo registrar la asistencia: ' + (e.message || 'error de conexión'));
+        }
+    }
+
     function toggleNotif() {
         const p = document.getElementById('notif-panel');
         p.style.display = p.style.display === 'block' ? 'none' : 'block';
@@ -1288,6 +1654,7 @@
         if (dataAsis.success) {
             miAsistencia = dniActual ? (dataAsis.data || []).filter(a => (a.DNI || '').toString().trim() === dniActual) : [];
         }
+        verificarAsistenciaPropia(!!dataAsis.success);
 
         if (dataEx.success && dataRes.success) {
             examenesList = (dataEx.data || []).filter(e => carteraVisible(e.Cartera, miCartera));
