@@ -539,6 +539,18 @@
       grid-column: 1 / -1;
     }
 
+    .form-section-title {
+      grid-column: 1 / -1;
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: #2563eb;
+      border-bottom: 2px solid #e0f2fe;
+      padding-bottom: 6px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
     .form-group label {
       display: block;
       font-size: 12px;
@@ -997,8 +1009,25 @@
             </div>
          </div>
          <div class="dash-card" style="margin-top:4px;">
-            <h3 style="margin-top:0; font-size:17px; font-weight:800;">Rendimiento del Equipo</h3>
+            <h3 style="margin-top:0; margin-bottom:2px; font-size:17px; font-weight:800;">Rendimiento del Equipo</h3>
+            <div style="font-size:12px; color:#64748b; font-weight:600; margin-bottom:10px;">Por asesor, del mes seleccionado en el reporte de abajo: avance del ranking, % de asistencia y calidad (promedio sobre 20, en %).</div>
             <canvas id="chartTeam" height="80"></canvas>
+         </div>
+
+         <div class="dash-card" style="margin-top:22px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div>
+                <h3 style="margin:0; font-size:17px; font-weight:800;">Reporte Detallado del Equipo</h3>
+                <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">Ranking del mes, asistencia y evaluaciones de Calidad de cada asesor activo. Clic en "Ver detalle" para el desglose individual.</div>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <input type="month" id="rep-mes" class="filter-input" onchange="renderizarReporteEquipo()">
+                <button class="btn-action btn-excel" onclick="descargarExcelReporteEquipo()">📊 Exportar Reporte (.xlsx)</button>
+              </div>
+            </div>
+            <div id="rep-kpis" style="display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:18px;"></div>
+            <div style="overflow-x:auto; margin-top:18px;" id="rep-tabla"></div>
+            <div id="rep-nota" style="font-size:12px; color:#64748b; font-weight:600; margin-top:10px;"></div>
          </div>
       </div>
 
@@ -1120,13 +1149,14 @@
 
   <!-- MODAL EDITAR ASESOR -->
   <div class="modal-overlay" id="modal-editar-asesor">
-    <div class="modal-box compact">
+    <div class="modal-box compact" style="max-width:720px;">
       <div class="modal-header">
-        <h3 class="modal-title">Editar Datos del Asesor</h3>
+        <h3 class="modal-title">Edición de Registro</h3>
         <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrarModalAsesor()">✕</button>
       </div>
       <div class="modal-content-area">
         <div class="form-grid">
+          <h4 class="form-section-title">Información Personal y Acceso</h4>
           <div class="form-group">
             <label>DNI</label>
             <input type="text" id="ed-dni" readonly style="background:#e2e8f0;">
@@ -1144,6 +1174,12 @@
             <input type="text" id="ed-clave">
           </div>
           <div class="form-group">
+            <label>Rol</label>
+            <select id="ed-rol" disabled style="background:#e2e8f0;">
+              <option value="Asesor">Asesor</option>
+            </select>
+          </div>
+          <div class="form-group">
             <label>Estado</label>
             <select id="ed-estado">
               <option value="Activo">Activo</option>
@@ -1151,6 +1187,25 @@
               <option value="Cesado">Cesado</option>
             </select>
           </div>
+          <div class="form-group">
+            <label>XP (Puntos)</label>
+            <input type="number" id="ed-xp" value="0">
+          </div>
+
+          <h4 class="form-section-title" style="margin-top:14px;">Ingreso y Asignación Operativa</h4>
+          <div class="form-group">
+            <label>Fecha Ingreso</label>
+            <input type="date" id="ed-fingreso">
+          </div>
+          <div class="form-group">
+            <label>Fecha Pase a Supervisor</label>
+            <input type="date" id="ed-fasignacion">
+          </div>
+          <div class="form-group full-width">
+            <label>Supervisor / Líder Asignado</label>
+            <select id="ed-supervisor"></select>
+          </div>
+          <div id="ed-cartera-wrap" class="full-width"></div>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
           <button class="btn-action btn-dark" onclick="cerrarModalAsesor()">Cancelar</button>
@@ -1166,6 +1221,26 @@
     const carteraTokens = s => (s == null ? '' : s).toString().split(/[;|]/).map(x => x.trim().toUpperCase()).filter(Boolean);
     const carteraVisible = (item, usuario) => { const u = carteraTokens(usuario); if (!u.length) return true; const i = carteraTokens(item); return !i.length || i.includes('TODAS') || i.some(c => u.includes(c)); };
     let miCartera = '';
+
+    function carteraSync(boxId, hiddenId) { document.getElementById(hiddenId).value = [...document.querySelectorAll('#' + boxId + ' input[type=checkbox]:checked')].map(c => c.value).join('; '); }
+    function carteraNueva(boxId, hiddenId) {
+      const n = (prompt('Nombre de la nueva cartera:') || '').trim().toUpperCase(); if (!n) return; if (/[;|]/.test(n)) return alert('El nombre no puede llevar ";".');
+      const box = document.getElementById(boxId), ya = [...box.querySelectorAll('input[type=checkbox]')].find(c => c.value === n);
+      if (ya) ya.checked = true; else box.querySelector('.cart-nueva').insertAdjacentHTML('beforebegin', `<label style="display:flex; align-items:center; gap:6px; font-weight:700; font-size:13px; margin:0; cursor:pointer;"><input type="checkbox" value="${n}" checked onchange="carteraSync('${boxId}','${hiddenId}')" style="width:auto;"> ${n}</label>`);
+      carteraSync(boxId, hiddenId);
+    }
+    // Selector de carteras (varias). Vacío = todas.
+    function carteraWidgetHTML(actual, hiddenId, boxId, conocidas) {
+      const sel = carteraTokens(actual), todas = [...new Set((conocidas || []).concat(sel))].sort();
+      return `<div class="form-group full-width"><label style="color:#2563eb;">📂 Cartera(s) <span style="font-weight:600; color:#64748b;">(vacío = todas las carteras)</span></label>
+        <input type="hidden" id="${hiddenId}" value="${sel.join('; ')}">
+        <div id="${boxId}" style="display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:10px; border:1.5px solid #e2e8f0; border-radius:12px; background:#fff;">
+          ${todas.map(c => `<label style="display:flex; align-items:center; gap:6px; font-weight:700; font-size:13px; margin:0; cursor:pointer;"><input type="checkbox" value="${c}" ${sel.includes(c) ? 'checked' : ''} onchange="carteraSync('${boxId}','${hiddenId}')" style="width:auto;"> ${c}</label>`).join('')}
+          <button type="button" class="cart-nueva" onclick="carteraNueva('${boxId}','${hiddenId}')" style="border:1.5px dashed #93c5fd; background:#eff6ff; color:#2563eb; border-radius:999px; padding:4px 12px; font-weight:800; font-size:12px; cursor:pointer;">➕ Nueva cartera</button>
+        </div></div>`;
+    }
+    let todosUsuarios = [];
+    let carterasConocidas = [];
 
     
     let nombreSupervisor = ""; 
@@ -1523,6 +1598,9 @@
         const dataAsis = await resAsis.json();
         
         if (dataUsers.success) {
+            todosUsuarios = dataUsers.data || [];
+            const _c = rows => ((rows && rows.data) || []).flatMap(r => carteraTokens(r.Cartera));
+            carterasConocidas = [...new Set([..._c({data: todosUsuarios}), ..._c(dataMat), ..._c(dataEx)])].sort();
             equipoCompleto = dataUsers.data.filter(d => d.Rol === 'Asesor' && d.Supervisor && d.Supervisor.toUpperCase().includes(nombreSupervisor));
             renderizarTablaEquipo();
         }
@@ -1543,36 +1621,7 @@
             let prom = resultadosGlobal.length > 0 ? resultadosGlobal.reduce((acc,r) => acc + (parseInt(r.Nota)||0), 0) / resultadosGlobal.length : 0;
             document.getElementById('kpi-avg').innerText = prom.toFixed(1) + " pts";
 
-            let mapData = {};
-            resultadosGlobal.forEach(r => {
-                let ex = examenesList.find(e => e.ID === r.ID_Examen); 
-                let nom = ex ? ex.Titulo.substring(0,8) : 'Ex';
-                
-                if (!mapData[nom]) {
-                    mapData[nom] = {s:0, c:0};
-                }
-                
-                mapData[nom].s += parseInt(r.Nota)||0; 
-                mapData[nom].c++;
-            });
-            
-            let lbl = [], dta = []; 
-            Object.keys(mapData).forEach(k => { 
-                lbl.push(k); 
-                dta.push(mapData[k].s / mapData[k].c); 
-            });
-            
-            if (chartInstance) {
-                chartInstance.destroy();
-            }
-            
-            chartInstance = new Chart(document.getElementById('chartTeam').getContext('2d'), { 
-                type: 'bar', 
-                data: { 
-                    labels: lbl, 
-                    datasets: [{ label: 'Promedio Equipo', data: dta, backgroundColor: '#3b82f6', borderRadius: 10 }] 
-                }
-            });
+            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
 
             const tbodyV = document.getElementById('body-evaluaciones'); 
             tbodyV.innerHTML = '';
@@ -1600,6 +1649,316 @@
         if (dataMat.success) {
             renderizarMateriales(dataMat.data.filter(m => m.Estado === 'Activo' && carteraVisible(m.Cartera, miCartera)));
         }
+
+        await cargarCalidadYRanking();
+        renderizarReporteEquipo();
+    }
+
+
+    /* ================= REPORTE DETALLADO DEL EQUIPO ================= */
+    // Fuentes: hoja Calidad (evaluaciones), RankingImagen (Cálculo/Meta/Avance por asesor), RankingAsesores y PerfilAsesor (perfil Alto/Medio/Bajo)
+    let evalsCalidad = [], rankImg = [], rankAses = [], perfilRows = [];
+    let calidadDisponible = false, rankingDisponible = false;
+    const UMBRAL_EXCELENTE = 0.85, UMBRAL_CUMPLE = 0.70; // mismos valores por defecto del panel de Calidad
+
+    const escH = v => (v == null ? '' : v).toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const numOf = v => { const n = parseFloat((v == null ? '' : v).toString().replace(',', '.')); return isNaN(n) ? null : n; };
+    const promedio = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+    const fmt1 = n => n == null ? '—' : (Math.round(n * 10) / 10).toString();
+    const fmtS = n => (n == null || isNaN(n)) ? '—' : 'S/ ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtE = n => (n == null || isNaN(n)) ? '—' : (n < 0 ? '- ' : '') + Math.round(Math.abs(n)).toLocaleString('en-US');
+    const kD = d => (d == null ? '' : d).toString().trim().replace(/^0+/, '');
+    const tokN = t => (t || '').toString().toUpperCase().replace(/\s+/g, ' ').trim().split(' ').sort().join(' ');
+    const idNum = e => parseInt(((e.ID || '') + '').replace(/\D/g, '') || 0);
+    const fechaISOc = f => {
+        const t = (f || '').toString().trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+        const p = t.split(/[\/\-]/);
+        if (p.length !== 3) return '';
+        return `${p[2].length === 2 ? '20' + p[2] : p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+    };
+    const horaRegC = e => { const m = ((e && e['Fecha Registro']) || '').toString().match(/(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+    const califDe = nota => { const r = Math.round((nota / 20) * 1e6) / 1e6; return r >= UMBRAL_EXCELENTE ? 'Excelente' : (r >= UMBRAL_CUMPLE ? 'Cumple' : 'Refuerzo inmediato'); };
+    const COL_CALIF = { 'Excelente': ['#dcfce7', '#15803d'], 'Cumple': ['#fef3c7', '#b45309'], 'Refuerzo inmediato': ['#ffe4e6', '#be123c'] };
+    const pill = (txt, bg, fg) => `<span style="background:${bg}; color:${fg}; padding:4px 10px; border-radius:999px; font-weight:800; font-size:12px; white-space:nowrap;">${txt}</span>`;
+    const badgeNotaC = n => { if (n == null) return '<span style="color:#94a3b8;">—</span>'; const c = COL_CALIF[califDe(n)]; return pill(fmt1(n), c[0], c[1]); };
+    const badgeCalifC = c => { const k = COL_CALIF[c]; return k ? pill(escH(c), k[0], k[1]) : '<span style="color:#94a3b8;">—</span>'; };
+    function estadoRespuesta(e) {
+        const c = (e.Conformidad || '').toString().trim().toLowerCase();
+        if (c) return c.startsWith('no') ? 'no' : 'si';
+        return (e.Observaciones || '').toString().trim() ? 'pendiente' : 'sin';
+    }
+    const badgeResp = e => { const s = estadoRespuesta(e); return s === 'si' ? pill('✅ De acuerdo', '#dcfce7', '#15803d') : s === 'no' ? pill('❌ No de acuerdo', '#ffe4e6', '#be123c') : s === 'pendiente' ? pill('⏳ Pendiente', '#fef3c7', '#b45309') : '<span style="color:#94a3b8;">—</span>'; };
+    const obsCorta = (t, n) => {
+        t = (t || '').toString().replace(/📊 Indicadores:|🎯 Puntos de mejora:|⏰ Tiempo de revisión:/g, ' · ').replace(/\s+/g, ' ').replace(/^ · /, '').trim();
+        return t.length > n ? t.slice(0, n) + '…' : t;
+    };
+    const leerT = t => fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla: t }) }).then(r => r.json()).catch(() => ({ success: false }));
+
+    async function cargarCalidadYRanking() {
+        const [c, ri, ra, pa] = await Promise.all(['Calidad', 'RankingImagen', 'RankingAsesores', 'PerfilAsesor'].map(leerT));
+        const dnis = new Set(equipoCompleto.map(a => kD(a.DNI)));
+        calidadDisponible = !!(c && c.success);
+        evalsCalidad = calidadDisponible ? (c.data || []).filter(e => e.ID && dnis.has(kD(e['DNI Asesor']))).sort((x, y) => idNum(y) - idNum(x)) : [];
+        rankingDisponible = !!(ri && ri.success);
+        rankImg = rankingDisponible ? (ri.data || []).filter(x => x.ID) : [];
+        rankAses = (ra && ra.success && ra.data) || [];
+        perfilRows = (pa && pa.success && pa.data) || [];
+    }
+
+    function perfilDe(a) {
+        const ok = g => { g = (g || '').toString().trim().toUpperCase(); return ['ALTO', 'MEDIO', 'BAJO'].includes(g) ? g : null; };
+        let p = null;
+        rankAses.slice().sort((x, y) => String(x.Periodo).localeCompare(String(y.Periodo))).forEach(r => {
+            const g = ok(r.Grupo); if (!g) return;
+            if ((r.DNI && kD(r.DNI) === kD(a.DNI)) || tokN(r.Asesor) === tokN(a.Nombres)) p = g;
+        });
+        if (!p) { const r = perfilRows.find(x => kD(x.DNI) === kD(a.DNI)); if (r) p = ok(r.Perfil); }
+        return p || '';
+    }
+    const badgePerfilC = p => { const st = { ALTO: ['#dcfce7', '#15803d'], MEDIO: ['#fef3c7', '#b45309'], BAJO: ['#ffe4e6', '#be123c'] }[p]; return st ? pill(p[0] + p.slice(1).toLowerCase(), st[0], st[1]) : ''; };
+
+    // Ranking del supervisor para el periodo (YYYYMM): filas por asesor, agrupadas por sección
+    function rankingPeriodo(ym) {
+        const per = ym.replace('-', ''), yo = tokN(miNombreCompleto);
+        const delPer = rankImg.filter(r => r.Periodo === per);
+        let mine = delPer.filter(r => tokN(r.Supervisor) === yo);
+        if (!mine.length) mine = delPer.filter(r => (r.Supervisor || '').toString().toUpperCase().split(/\s+/).includes(nombreSupervisor));
+        const porAs = {}; let fecha = '';
+        mine.forEach(r => {
+            fecha = r.Fecha || fecha;
+            let f = []; try { f = JSON.parse(r.Datos || '[]'); } catch (_) { }
+            let sec = '';
+            f.forEach(x => {
+                if (x.t === 'sec') { sec = x.n; return; }
+                if (x.t === 'grp') return;
+                (porAs[tokN(x.n)] = porAs[tokN(x.n)] || []).push({ sec, c: numOf(x.c) || 0, m: numOf(x.m) || 0, d: numOf(x.d) || 0 });
+            });
+        });
+        return { porAs, hay: mine.length > 0 };
+    }
+
+    function resumenAsistenciaAsesor(a, ym) {
+        const n = ahoraLima(), hoyIso = `${n.yyyy}-${n.mm}-${n.dd}`;
+        const c = { A: 0, T: 0, F: 0, J: 0, S: 0 }, detalle = [];
+        obtenerDiasLaborablesMes(ym, '').forEach(d => {
+            if (d.iso > hoyIso) return; // los días futuros no cuentan
+            const reg = asistenciaEquipo.find(r => r.DNI == a.DNI && (r.Fecha === d.ddmmyyyy || r.Fecha === d.iso));
+            const e = reg && reg.Estado ? normalizarEstadoAsis(reg.Estado) : '';
+            const k = e === 'A' ? 'A' : e === 'T' ? 'T' : e === 'F' ? 'F' : e === 'Justificado' ? 'J' : 'S';
+            c[k]++;
+            detalle.push({ label: d.label, estado: k, motivo: reg ? (reg.Motivo || '') : '' });
+        });
+        const base = c.A + c.T + c.F;
+        return { ...c, pct: base ? Math.round((c.A + c.T) / base * 100) : null, detalle };
+    }
+
+    function badgePct(p) {
+        if (p == null) return '<span style="color:#94a3b8; font-weight:700;">—</span>';
+        const col = p >= 90 ? ['#dcfce7', '#15803d'] : p >= 75 ? ['#fef9c3', '#854d0e'] : ['#ffe4e6', '#be123c'];
+        return pill(p + '%', col[0], col[1]);
+    }
+    const colorAvance = a => `hsl(${Math.max(0, Math.min(1, a)) * 120},68%,72%)`; // rojo → amarillo → verde (igual que el ranking)
+
+    function datosReporteEquipo() {
+        const ym = document.getElementById('rep-mes').value;
+        const base = equipoCompleto.filter(a => !esInactivo(a));
+        const rk = rankingPeriodo(ym);
+        const filas = base.map(a => {
+            const asis = resumenAsistenciaAsesor(a, ym);
+            const rr = rk.porAs[tokN(a.Nombres)] || [];
+            const c = rr.reduce((t, x) => t + x.c, 0), m = rr.reduce((t, x) => t + x.m, 0), d = rr.reduce((t, x) => t + x.d, 0);
+            const evsAll = evalsCalidad.filter(e => kD(e['DNI Asesor']) === kD(a.DNI)); // más nueva primero
+            const evsMes = evsAll.filter(e => (fechaISOc(e.Fecha) || '').startsWith(ym));
+            const notasMes = evsMes.map(e => numOf(e.Nota)).filter(n => n != null);
+            const notasAll = evsAll.map(e => numOf(e.Nota)).filter(n => n != null);
+            const lim = UMBRAL_CUMPLE * 20, ult = notasAll.length ? notasAll[0] : null, promAll = promedio(notasAll);
+            const exs = resultadosGlobal.filter(r => r.DNI == a.DNI);
+            return {
+                a, perfil: perfilDe(a), asis, exs,
+                rk: { filas: rr, c, m, d, av: rr.length && m > 0 ? c / m : null, tiene: rr.length > 0 },
+                cal: { evsAll, evsMes, promMes: promedio(notasMes), promAll, ult, alerta: ult != null && (ult < lim || promAll < lim),
+                       si: evsMes.filter(e => estadoRespuesta(e) === 'si').length, no: evsMes.filter(e => estadoRespuesta(e) === 'no').length, pend: evsMes.filter(e => estadoRespuesta(e) === 'pendiente').length }
+            };
+        });
+        filas.filter(f => f.rk.av != null).sort((x, y) => (y.rk.av - x.rk.av) || (y.rk.c - x.rk.c)).forEach((f, i) => { f.puesto = i + 1; });
+        filas.sort((x, y) => (x.puesto || 999) - (y.puesto || 999) || (x.a.Nombres || '').localeCompare(y.a.Nombres || ''));
+        return { filas, hayRanking: rk.hay, ym };
+    }
+
+    function renderizarReporteEquipo() {
+        const mes = document.getElementById('rep-mes');
+        if (!mes.value) { const n = ahoraLima(); mes.value = `${n.yyyy}-${n.mm}`; }
+        const { filas, hayRanking, ym } = datosReporteEquipo();
+        const kpis = document.getElementById('rep-kpis'), tabla = document.getElementById('rep-tabla'), nota = document.getElementById('rep-nota');
+
+        if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+        if (!filas.length) {
+            kpis.innerHTML = ''; nota.innerHTML = '';
+            tabla.innerHTML = '<div style="padding:28px; text-align:center; color:#64748b; font-weight:600;">No hay asesores activos para reportar.</div>';
+            return;
+        }
+
+        // KPIs
+        const tot = filas.reduce((t, f) => ({ A: t.A + f.asis.A, T: t.T + f.asis.T, F: t.F + f.asis.F, J: t.J + f.asis.J }), { A: 0, T: 0, F: 0, J: 0 });
+        const baseA = tot.A + tot.T + tot.F, pctEq = baseA ? Math.round((tot.A + tot.T) / baseA * 100) : null;
+        const cSum = filas.reduce((t, f) => t + f.rk.c, 0), mSum = filas.reduce((t, f) => t + f.rk.m, 0);
+        const avEq = mSum > 0 ? cSum / mSum : null;
+        const notasMesEq = filas.flatMap(f => f.cal.evsMes.map(e => numOf(e.Nota)).filter(n => n != null));
+        const enAlerta = filas.filter(f => f.cal.alerta).length;
+        const kpi = (tit, val, sub) => `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:14px 16px;"><div style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:1px;">${tit}</div><div style="font-size:26px; font-weight:800; color:#0891b2; margin-top:4px;">${val}</div><div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;">${sub}</div></div>`;
+        kpis.innerHTML =
+            kpi('AVANCE DEL RANKING', avEq == null ? '—' : Math.round(avEq * 100) + '%', hayRanking ? `${fmtS(cSum)} de ${fmtS(mSum)}` : 'Sin ranking cargado este mes') +
+            kpi('ASISTENCIA DEL EQUIPO', pctEq == null ? '—' : pctEq + '%', `${tot.A} asist. • ${tot.T} tard. • ${tot.F} faltas • ${tot.J} justif.`) +
+            kpi('PROMEDIO CALIDAD (MES)', calidadDisponible ? fmt1(promedio(notasMesEq)) : '—', calidadDisponible ? `${notasMesEq.length} evaluaciones • sobre 20` : 'No se pudo leer Calidad') +
+            kpi('ASESORES EN ALERTA', calidadDisponible ? enAlerta : '—', 'Calidad bajo el mínimo (' + (UMBRAL_CUMPLE * 20) + ')');
+
+        // Tabla
+        const TH = 'text-align:center;';
+        let h = `<table><thead>
+          <tr><th colspan="2"></th>
+            <th colspan="4" style="${TH} background:#fff7ed; color:#c2410c;">🏆 RANKING ${escH(ym)}</th>
+            <th colspan="5" style="${TH} background:#eff6ff; color:#1d4ed8;">📅 ASISTENCIA ${escH(ym)}</th>
+            <th colspan="5" style="${TH} background:#f0fdf4; color:#15803d;">🎧 CALIDAD ${escH(ym)}</th><th></th></tr>
+          <tr><th>#</th><th>Asesor</th>
+            <th style="${TH}">Cálculo</th><th style="${TH}">Meta</th><th style="${TH}">Avance</th><th style="${TH}">Diferencia</th>
+            <th style="${TH}">Asist.</th><th style="${TH}">Tard.</th><th style="${TH}">Faltas</th><th style="${TH}">Justif.</th><th style="${TH}">% Asist.</th>
+            <th style="${TH}">Eval.</th><th style="${TH}">Prom.</th><th style="${TH}">Última</th><th style="${TH}">Acuerdo</th><th style="${TH}">Estado</th><th></th></tr></thead><tbody>`;
+        filas.forEach(f => {
+            const medalla = f.puesto === 1 ? '🥇' : f.puesto === 2 ? '🥈' : f.puesto === 3 ? '🥉' : (f.puesto || '—');
+            const k = f.cal;
+            const celdaAv = f.rk.av != null ? `<td style="text-align:center; font-weight:800; background:${colorAvance(f.rk.av)};">${Math.round(f.rk.av * 100)}%</td>` : '<td style="text-align:center; color:#94a3b8;">—</td>';
+            const dif = f.rk.tiene ? `<td style="text-align:right; font-weight:700; color:${f.rk.d < 0 ? '#be123c' : '#15803d'};">${fmtE(f.rk.d)}</td>` : '<td style="text-align:center; color:#94a3b8;">—</td>';
+            h += `<tr>
+              <td style="font-weight:800;">${medalla}</td>
+              <td><div style="font-weight:800;">${escH(f.a.Nombres)}</div><div style="font-size:11px; color:#64748b; font-family:monospace;">${escH(f.a.DNI)} ${badgePerfilC(f.perfil)}</div></td>
+              <td style="text-align:right;">${f.rk.tiene ? fmtS(f.rk.c) : '—'}</td><td style="text-align:right;">${f.rk.tiene ? fmtS(f.rk.m) : '—'}</td>${celdaAv}${dif}
+              <td style="text-align:center;">${f.asis.A}</td>
+              <td style="text-align:center; color:#854d0e; font-weight:700;">${f.asis.T}</td>
+              <td style="text-align:center; color:#be123c; font-weight:800;">${f.asis.F}</td>
+              <td style="text-align:center; color:#0369a1;">${f.asis.J}</td>
+              <td style="text-align:center;">${badgePct(f.asis.pct)}</td>
+              <td style="text-align:center; font-weight:800;">${calidadDisponible ? k.evsMes.length : '—'}</td>
+              <td style="text-align:center;">${calidadDisponible ? badgeNotaC(k.promMes) : '—'}</td>
+              <td style="text-align:center;">${calidadDisponible ? badgeNotaC(k.ult) : '—'}</td>
+              <td style="text-align:center; font-size:11px; font-weight:700; white-space:nowrap;">${calidadDisponible && k.evsMes.length ? `✅${k.si} ❌${k.no} ⏳${k.pend}` : '—'}</td>
+              <td style="text-align:center;">${!calidadDisponible || !k.evsAll.length ? '<span style="color:#94a3b8; font-size:12px;">Sin evaluar</span>' : (k.alerta ? pill('🚨 Refuerzo', '#ffe4e6', '#be123c') : pill('OK', '#dcfce7', '#15803d'))}</td>
+              <td style="text-align:right;"><button class="btn-action btn-dark" style="padding:6px 12px; font-size:11px;" onclick="verDetalleAsesor('${escH(f.a.DNI)}')">🔎 Ver detalle</button></td>
+            </tr>`;
+        });
+        tabla.innerHTML = h + '</tbody></table>';
+
+        const avisos = [];
+        if (!rankingDisponible) avisos.push('No se pudo leer la hoja RankingImagen.');
+        else if (!hayRanking) avisos.push('Todavía no hay ranking cargado para ' + ym + ' a nombre de tu equipo.');
+        if (!calidadDisponible) avisos.push('No se pudo leer la hoja Calidad.');
+        nota.innerHTML = avisos.length ? '⚠️ ' + avisos.join(' ') : 'Eval. = evaluaciones de Calidad del mes • Prom. = promedio del mes (sobre 20) • Última = última nota histórica • Acuerdo = ✅ de acuerdo / ❌ no de acuerdo / ⏳ pendiente de respuesta del asesor.';
+
+        // Gráfico por asesor (en %)
+        const nom = f => (f.a.Nombres || '').split(' ').slice(0, 2).join(' ');
+        chartInstance = new Chart(document.getElementById('chartTeam').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: filas.map(nom),
+                datasets: [
+                    { label: 'Avance ranking %', data: filas.map(f => f.rk.av == null ? null : Math.round(f.rk.av * 100)), backgroundColor: '#f59e0b', borderRadius: 8 },
+                    { label: '% Asistencia', data: filas.map(f => f.asis.pct), backgroundColor: '#3b82f6', borderRadius: 8 },
+                    { label: 'Calidad % (prom. mes / 20)', data: filas.map(f => f.cal.promMes == null ? null : Math.round(f.cal.promMes / 20 * 100)), backgroundColor: '#22c55e', borderRadius: 8 }
+                ]
+            },
+            options: { scales: { y: { beginAtZero: true, suggestedMax: 100, ticks: { callback: v => v + '%' } } } }
+        });
+    }
+
+    function verDetalleAsesor(dni) {
+        const { filas, ym } = datosReporteEquipo();
+        const f = filas.find(x => x.a.DNI.toString() === dni.toString());
+        if (!f) return;
+        const col = { A: ['#dcfce7', '#15803d', 'Asistió'], T: ['#fef9c3', '#854d0e', 'Tardanza'], F: ['#ffe4e6', '#be123c', 'Falta'], J: ['#e0f2fe', '#0369a1', 'Justificado'], S: ['#f1f5f9', '#64748b', 'Sin registro'] };
+        const mini = (t, v) => `<div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:10px 14px;"><div style="font-size:10px; font-weight:800; color:#64748b; letter-spacing:1px;">${t}</div><div style="font-size:20px; font-weight:800; color:#0891b2;">${v}</div></div>`;
+        const H = t => `<h4 style="margin:18px 0 6px; color:#2563eb; font-weight:800;">${t}</h4>`;
+        const vacio = t => `<div style="color:#64748b; font-size:13px; font-weight:600;">${t}</div>`;
+
+        // Ranking
+        const bloqueRank = f.rk.tiene
+            ? `<div style="overflow-x:auto;"><table><thead><tr><th>Sección</th><th style="text-align:right;">Cálculo</th><th style="text-align:right;">Meta</th><th style="text-align:center;">Avance</th><th style="text-align:right;">Diferencia</th></tr></thead><tbody>` +
+              f.rk.filas.map(x => { const av = x.m > 0 ? x.c / x.m : null; return `<tr><td>${escH(x.sec) || '—'}</td><td style="text-align:right;">${fmtS(x.c)}</td><td style="text-align:right;">${fmtS(x.m)}</td><td style="text-align:center; font-weight:800; ${av != null ? 'background:' + colorAvance(av) + ';' : ''}">${av != null ? Math.round(av * 100) + '%' : '—'}</td><td style="text-align:right; font-weight:700; color:${x.d < 0 ? '#be123c' : '#15803d'};">${fmtE(x.d)}</td></tr>`; }).join('') +
+              '</tbody></table></div>'
+            : vacio('Este asesor no aparece en el ranking cargado para este mes.');
+
+        // Asistencia
+        const chips = f.asis.detalle.length ? f.asis.detalle.map(d =>
+            `<span title="${escH(d.label)} — ${col[d.estado][2]}${d.motivo ? ': ' + escH(d.motivo) : ''}" style="display:inline-block; min-width:62px; text-align:center; padding:5px 8px; margin:3px; border-radius:8px; font-size:11px; font-weight:800; background:${col[d.estado][0]}; color:${col[d.estado][1]};">${escH(d.label)}<br>${d.estado === 'J' ? 'Justif.' : d.estado === 'S' ? '-' : d.estado}</span>`).join('')
+            : vacio('Sin días laborables transcurridos en este mes.');
+
+        // Calidad
+        let bloqueCal;
+        if (!calidadDisponible) bloqueCal = vacio('No se pudo leer la hoja de Calidad.');
+        else if (!f.cal.evsAll.length) bloqueCal = vacio('Este asesor aún no tiene evaluaciones de Calidad.');
+        else {
+            const lista = f.cal.evsMes.length ? f.cal.evsMes : [];
+            bloqueCal = (lista.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Tipo de gestión</th><th style="text-align:center;">Nota</th><th>Calificación</th><th>Evaluó</th><th>Respuesta</th><th>Feedback</th><th>Compromiso del asesor</th></tr></thead><tbody>` +
+                lista.map(e => `<tr><td style="white-space:nowrap;">${escH(e.Fecha)}</td><td>${escH(horaRegC(e)) || '—'}</td><td style="font-size:12px;">${escH(e['Tipo de gestion'])}</td><td style="text-align:center;">${badgeNotaC(numOf(e.Nota))}</td><td>${badgeCalifC(e.Calificacion || (numOf(e.Nota) != null ? califDe(numOf(e.Nota)) : ''))}</td><td>${escH((e.Calidad || '').split(' ')[0])}</td><td>${badgeResp(e)}</td><td style="font-size:12px; max-width:260px;">${escH(obsCorta(e.Observaciones, 220)) || '—'}</td><td style="font-size:12px; max-width:220px;">${escH(obsCorta(e['Compromiso Asesor'], 160)) || '—'}</td></tr>`).join('') +
+                '</tbody></table></div>' : vacio('Sin evaluaciones en este mes.')) +
+                `<div style="margin-top:8px; font-size:12px; color:#64748b; font-weight:700;">Histórico: ${f.cal.evsAll.length} evaluación(es) • promedio ${fmt1(f.cal.promAll)} • última ${fmt1(f.cal.ult)}</div>`;
+        }
+
+        // Exámenes (solo si los hay)
+        const bloqueEx = f.exs.length ? H('Exámenes de capacitación') + `<div style="overflow-x:auto;"><table><thead><tr><th>Examen</th><th>Nota</th><th>Fecha</th><th>Feedback</th></tr></thead><tbody>` +
+            f.exs.slice().reverse().map(r => { const ex = examenesList.find(e => e.ID === r.ID_Examen); return `<tr><td>${escH(ex ? ex.Titulo : r.ID_Examen)}</td><td><span class="badge-activo">${escH(r.Nota)} Pts</span></td><td>${escH(r.Fecha)}</td><td style="max-width:260px;">${escH(r.Feedback || '—')}</td></tr>`; }).join('') + '</tbody></table></div>' : '';
+
+        document.getElementById('modal-caja').className = 'modal-box';
+        document.getElementById('modal-title').innerText = `Detalle de ${f.a.Nombres}`;
+        document.getElementById('modal-feedback').style.display = 'none';
+        document.getElementById('modal-content').innerHTML = `
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px;">
+            ${mini('PUESTO RANKING', f.puesto ? '#' + f.puesto : '—')}${mini('AVANCE', f.rk.av == null ? '—' : Math.round(f.rk.av * 100) + '%')}${mini('% ASISTENCIA', f.asis.pct == null ? '—' : f.asis.pct + '%')}${mini('CALIDAD (MES)', fmt1(f.cal.promMes))}
+          </div>
+          <div style="margin-top:8px;">${badgePerfilC(f.perfil) ? 'Perfil: ' + badgePerfilC(f.perfil) : ''}</div>
+          ${H('🏆 Ranking — ' + escH(ym))}${bloqueRank}
+          ${H('📅 Asistencia — ' + escH(ym))}<div>${chips}</div>
+          ${H('🎧 Evaluaciones de Calidad — ' + escH(ym))}${bloqueCal}
+          ${bloqueEx}`;
+        document.getElementById('modal-general').style.display = 'flex';
+    }
+
+    function descargarExcelReporteEquipo() {
+        const { filas, ym } = datosReporteEquipo();
+        if (!filas.length) return alert('No hay datos para exportar.');
+        const r1 = x => x == null ? '' : Math.round(x * 10) / 10;
+        const resumen = filas.map(f => ({
+            Puesto: f.puesto || '', DNI: f.a.DNI, Asesor: f.a.Nombres, Perfil: f.perfil,
+            'Cálculo (S/)': f.rk.tiene ? f.rk.c : '', 'Meta (S/)': f.rk.tiene ? f.rk.m : '', 'Avance %': f.rk.av == null ? '' : Math.round(f.rk.av * 100), 'Diferencia': f.rk.tiene ? f.rk.d : '',
+            Asistencias: f.asis.A, Tardanzas: f.asis.T, Faltas: f.asis.F, Justificados: f.asis.J, 'Sin registro': f.asis.S, '% Asistencia': f.asis.pct == null ? '' : f.asis.pct,
+            'Eval. Calidad (mes)': calidadDisponible ? f.cal.evsMes.length : '', 'Prom. Calidad (mes)': r1(f.cal.promMes), 'Última nota Calidad': r1(f.cal.ult), 'Prom. histórico Calidad': r1(f.cal.promAll),
+            'De acuerdo': f.cal.si, 'No de acuerdo': f.cal.no, 'Pendientes': f.cal.pend,
+            'Estado Calidad': !f.cal.evsAll.length ? 'Sin evaluar' : (f.cal.alerta ? 'Refuerzo' : 'OK')
+        }));
+        const rank = [];
+        filas.forEach(f => f.rk.filas.forEach(x => rank.push({ Asesor: f.a.Nombres, Sección: x.sec, 'Cálculo (S/)': x.c, 'Meta (S/)': x.m, 'Avance %': x.m > 0 ? Math.round(x.c / x.m * 100) : '', Diferencia: x.d })));
+        const dias = obtenerDiasLaborablesMes(ym, '');
+        const nom = { A: 'A', T: 'T', F: 'F', J: 'Justif.', S: '' };
+        const asisDia = filas.map(f => {
+            const o = { DNI: f.a.DNI, Asesor: f.a.Nombres }, por = {};
+            f.asis.detalle.forEach(d => { por[d.label] = d.estado; });
+            dias.forEach(d => { o[d.label] = por[d.label] ? nom[por[d.label]] : ''; });
+            return o;
+        });
+        const cal = [];
+        filas.forEach(f => f.cal.evsMes.forEach(e => cal.push({
+            Fecha: e.Fecha, Hora: horaRegC(e), Asesor: f.a.Nombres, Tipo: e['Tipo de gestion'] || '', 'Puntaje %': e.Puntaje || '', Nota: numOf(e.Nota) == null ? '' : numOf(e.Nota),
+            Calificación: e.Calificacion || '', 'Evaluó': e.Calidad || '', Respuesta: ({ si: 'De acuerdo', no: 'No de acuerdo', pendiente: 'Pendiente', sin: '' })[estadoRespuesta(e)],
+            Feedback: obsCorta(e.Observaciones, 2000), 'Compromiso asesor': e['Compromiso Asesor'] || '', 'Fecha respuesta': e['Fecha Respuesta'] || ''
+        })));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumen), 'Resumen');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rank.length ? rank : [{ Info: 'Sin ranking cargado para este mes' }]), 'Ranking');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(asisDia), 'Asistencia diaria');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cal.length ? cal : [{ Info: 'Sin evaluaciones de Calidad este mes' }]), 'Calidad');
+        const exs = [];
+        filas.forEach(f => f.exs.forEach(r => { const ex = examenesList.find(e => e.ID === r.ID_Examen); exs.push({ DNI: f.a.DNI, Asesor: f.a.Nombres, Examen: ex ? ex.Titulo : r.ID_Examen, Nota: r.Nota, Fecha: r.Fecha, Feedback: r.Feedback || '' }); }));
+        if (exs.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(exs), 'Exámenes');
+        XLSX.writeFile(wb, `Reporte_Equipo_${nombreSupervisor}_${ym}.xlsx`);
     }
 
     /* ================= EDITAR ASESOR Y CONTRASEÑA ================= */
@@ -1607,11 +1966,41 @@
         const asesor = equipoCompleto.find(a => a.DNI.toString() === dni.toString());
         if (!asesor) return;
 
+        const aInput = v => {
+            if (!v) return '';
+            const p = v.toString().split('/');
+            return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : v;
+        };
+
         document.getElementById('ed-dni').value = asesor.DNI;
         document.getElementById('ed-nombres').value = asesor.Nombres || '';
         document.getElementById('ed-telefono').value = asesor.Telefono || '';
         document.getElementById('ed-clave').value = asesor['Contraseña'] || asesor['Clave'] || '';
         document.getElementById('ed-estado').value = asesor.Estado || 'Activo';
+        document.getElementById('ed-xp').value = asesor.XP || 0;
+        document.getElementById('ed-fingreso').value = aInput(asesor['Fecha Ingreso']);
+        document.getElementById('ed-fasignacion').value = aInput(asesor['Fecha Asignacion']);
+
+        // Supervisor / Líder: mismas opciones que en el admin
+        const activo = u => (u.Estado || 'Activo').toString().trim().toLowerCase() === 'activo';
+        const porRol = roles => [...new Set(todosUsuarios
+            .filter(u => roles.includes((u.Rol || '').toString().trim().toLowerCase()) && activo(u))
+            .map(u => (u.Nombres || '').toString().trim()).filter(Boolean))].sort();
+        const sups = porRol(['supervisor']), lideres = porRol(['lider', 'líder']);
+        let opts = '<option value="">-- En capacitación (Sin asignar) --</option>';
+        if (sups.length) opts += '<optgroup label="Supervisores">' + sups.map(x => `<option value="${x}">${x}</option>`).join('') + '</optgroup>';
+        if (lideres.length) opts += '<optgroup label="Líderes">' + lideres.map(x => `<option value="${x}">${x}</option>`).join('') + '</optgroup>';
+        if (asesor.Supervisor && !sups.includes(asesor.Supervisor) && !lideres.includes(asesor.Supervisor)) {
+            opts += `<option value="${asesor.Supervisor}">${asesor.Supervisor}</option>`;
+        }
+        const selSup = document.getElementById('ed-supervisor');
+        selSup.innerHTML = opts;
+        selSup.value = asesor.Supervisor || '';
+
+        // Cartera(s)
+        document.getElementById('ed-cartera-wrap').innerHTML =
+            carteraWidgetHTML(asesor.Cartera || '', 'ed-cartera', 'ed-cart-box', carterasConocidas);
+
         document.getElementById('modal-editar-asesor').style.display = 'flex';
     }
 
@@ -1628,6 +2017,11 @@
         asesor.Telefono = document.getElementById('ed-telefono').value.trim();
         asesor['Contraseña'] = document.getElementById('ed-clave').value.trim();
         asesor.Estado = document.getElementById('ed-estado').value;
+        asesor.XP = document.getElementById('ed-xp').value;
+        asesor['Fecha Ingreso'] = document.getElementById('ed-fingreso').value;
+        asesor['Fecha Asignacion'] = document.getElementById('ed-fasignacion').value;
+        asesor.Supervisor = document.getElementById('ed-supervisor').value;
+        asesor.Cartera = document.getElementById('ed-cartera').value;
 
         const btn = document.getElementById('btn-guardar-asesor');
         btn.disabled = true;
