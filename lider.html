@@ -1158,7 +1158,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxH3ZO17EGbPMU8EG6tv8pijwRz8o8py9DmyzkOG9Nrx6DPaZn2J-Nv3M0MU7m1GJXd/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzyM3I6HcMcI6IwTjI7o9VEZvXYy4i6cEStZORsoBwoDzBP5EMxqYGjI47oyLyuGiue/exec';
     // ---- Carteras: varias separadas por ";". Un usuario SIN cartera ve todo; un dato SIN cartera (o "TODAS") lo ve cualquiera ----
     const carteraTokens = s => (s == null ? '' : s).toString().split(/[;|]/).map(x => x.trim().toUpperCase()).filter(Boolean);
     const carteraVisible = (item, usuario) => { const u = carteraTokens(usuario); if (!u.length) return true; const i = carteraTokens(item); return !i.length || i.includes('TODAS') || i.some(c => u.includes(c)); };
