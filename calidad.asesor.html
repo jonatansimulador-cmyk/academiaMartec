@@ -776,11 +776,12 @@
       <div class="table-container vista" id="v-mi" style="display:flex;">
         <div class="kpis" id="kpis"></div>
         <div id="alerta"></div>
+        <div id="pendientes"></div>
         <div id="ultimo"></div>
         <h3 style="margin:8px 0 0; font-weight:800;">Evolución de mis notas</h3>
         <div class="bars" id="barras"></div>
         <h3 style="margin:8px 0 0; font-weight:800;">Mis evaluaciones</h3>
-        <table><thead><tr><th>Fecha</th><th>Tipo de gestión</th><th style="text-align:center;">Nota /20</th><th>Calificación</th><th>Evidencias</th><th>Evaluó</th><th style="text-align:right;">Detalle</th></tr></thead>
+        <table><thead><tr><th>Fecha</th><th>Tipo de gestión</th><th style="text-align:center;">Nota /20</th><th>Calificación</th><th>Evidencias</th><th>Evaluó</th><th>Mi respuesta</th><th style="text-align:right;">Detalle</th></tr></thead>
         <tbody id="body-evals"></tbody></table>
       </div>
     </div>
@@ -813,7 +814,7 @@
     const distCalif = evs => Object.keys(COLOR).map(c => barra(c, evs.filter(e => e.Calificacion === c).length, evs.length, COLOR[c])).join('');
     const vacio = (n, t = 'Sin datos.') => `<tr><td colspan="${n}" style="text-align:center; color:#64748b; font-weight:600; padding:24px;">${t}</td></tr>`;
     const cerrar = id => $(id).style.display = 'none';
-    const verEval = id => { const e = EVALS.find(x => x.ID === id) || (window.ALL || []).find(x => x.ID === id); if (e) QC.abrirDetalle(e); };
+    const verEval = id => { const e = EVALS.find(x => x.ID === id) || (window.ALL || []).find(x => x.ID === id); if (e) QC.abrirDetalle(e, null, { responder: true }); };
     function tab(n) {
       document.querySelectorAll('.menu li[id^=tab-]').forEach(l => l.classList.toggle('active', l.id === 'tab-' + n));
       document.querySelectorAll('.vista').forEach(v => v.style.display = v.id === 'v-' + n ? 'flex' : 'none');
@@ -829,15 +830,45 @@
       $('nombre-usuario').innerText = yo ? yo.Nombres : 'Asesor';
       if (!ev.ok) $('aviso').style.display = 'block';
       EVALS = ev.data.filter(e => kDni(e['DNI Asesor']) === kDni(SES.usuario));
+      pintar();
+    };
+
+    function pintar() {
       const st = QC.stats(EVALS), mejor = EVALS.length ? Math.max(...EVALS.map(e => QC.num(e.Nota))) : null;
       $('kpis').innerHTML = kpi('Evaluaciones', st.n) + kpi('Mi promedio', fmt(st.prom), 'sobre 20') + kpi('Última nota', fmt(st.ult), EVALS[0] ? EVALS[0].Calificacion : '') + kpi('Mejor nota', fmt(mejor), 'sobre 20');
       if (st.alerta) $('alerta').innerHTML = `<div class="alert-card"><b>📣 Tienes oportunidades de mejora.</b> ${E(st.motivo)}. Revisa el feedback de tus evaluaciones para reforzar los puntos indicados.</div>`;
       const ob = lastObs(EVALS);
+      const pend = EVALS.filter(e => QC.respEstado(e) === 'pendiente');
+      $('pendientes').innerHTML = pend.length ? `<div class="alert-card" style="background:#fffbeb; border-color:#fde68a;"><b>✍️ Tienes ${pend.length} evaluación(es) por responder.</b> Lee el feedback, escribe tu compromiso de mejora e indica si estás de acuerdo. <button class="btn-action" style="padding:6px 14px; font-size:12px; margin-left:8px;" onclick="verEval('${E(pend[0].ID)}')">Responder ahora</button></div>` : '';
       if (ob) $('ultimo').innerHTML = `<div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:14px; padding:14px 16px;"><b style="color:#1e3a8a;">💬 Último feedback · ${E(EVALS[0].Fecha)}</b><div style="margin-top:6px; white-space:pre-wrap; font-weight:500;">${E(ob)}</div></div>`;
       const rec = EVALS.slice(0, 10).reverse();
       $('barras').innerHTML = rec.length ? rec.map(e => { const n = QC.num(e.Nota); return `<div class="col">${fmt(n)}<div class="b" style="height:${Math.max(4, n / 20 * 100)}%; background:${COLOR[e.Calificacion] || '#94a3b8'};"></div><span>${E((e.Fecha || '').slice(0, 5))}</span></div>`; }).join('') : '<div style="color:#64748b; font-weight:600;">Aún no tienes evaluaciones.</div>';
-      $('body-evals').innerHTML = EVALS.length ? EVALS.map(e => `<tr><td>${E(e.Fecha)}</td><td style="font-size:12px;">${E(e['Tipo de gestion'])}</td><td style="text-align:center;">${QC.badgeNota(QC.num(e.Nota))}</td><td>${QC.badgeCalif(e.Calificacion)}</td><td>🎧 ${QC.urls(e.Audios).length} &nbsp; 🖼️ ${QC.urls(e.Imagenes).length}</td><td>${E((e.Calidad || '').split(' ')[0])}</td><td style="text-align:right;"><button class="btn-action" style="padding:6px 12px; font-size:11px;" onclick="verEval('${E(e.ID)}')">👁️ Ver</button></td></tr>`).join('') : vacio(7, 'Aún no tienes evaluaciones de calidad.');
-    };
+      $('body-evals').innerHTML = EVALS.length ? EVALS.map(e => `<tr><td>${E(e.Fecha)}</td><td style="font-size:12px;">${E(e['Tipo de gestion'])}</td><td style="text-align:center;">${QC.badgeNota(QC.num(e.Nota))}</td><td>${QC.badgeCalif(e.Calificacion)}</td><td>🎧 ${QC.urls(e.Audios).length} &nbsp; 🖼️ ${QC.urls(e.Imagenes).length}</td><td>${E((e.Calidad || '').split(' ')[0])}</td>${QC.tdRespuesta(e)}<td style="text-align:right;"><button class="btn-action" style="padding:6px 12px; font-size:11px;" onclick="verEval('${E(e.ID)}')">👁️ Ver</button></td></tr>`).join('') : vacio(8, 'Aún no tienes evaluaciones de calidad.');
+    }
+
+    // Guarda el compromiso y la conformidad del asesor en la hoja Calidad (reemplaza la fila con el mismo ID)
+    async function responderEvaluacion(id) {
+      const e = EVALS.find(x => x.ID === id); if (!e) return;
+      if (QC.respEstado(e) !== 'pendiente') return QC.toast('Esta evaluación ya fue respondida.');
+      const comp = ($('resp-compromiso').value || '').trim();
+      if (comp.length < 10) { $('resp-compromiso').focus(); return QC.toast('Escribe tu compromiso de mejora (mínimo 10 caracteres).'); }
+      if (!QC._conf) return QC.toast('Indica si estás de acuerdo o no con la evaluación.');
+      if (!confirm(`Vas a enviar tu respuesta: "${QC._conf}". Luego no podrás modificarla.\n\n¿Enviar?`)) return;
+      const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()), g = t => p.find(x => x.type === t).value;
+      const fechaResp = `${g('day')}/${g('month')}/${g('year')} ${g('hour') === '24' ? '00' : g('hour')}:${g('minute')}`;
+      const datos = Object.assign({}, e, { 'Compromiso Asesor': comp, Conformidad: QC._conf, 'Fecha Respuesta': fechaResp });
+      QC.loader('Enviando respuesta...');
+      try {
+        const r = await QC.post({ action: 'guardar_lote', tabla: 'Calidad', datos: [datos] });
+        if (!r.success) throw new Error(r.message || 'El servidor rechazó el guardado.');
+        // confirmar que quedó en la hoja (si faltan las columnas nuevas, el dato se perdería en silencio)
+        const t = await QC.post({ action: 'leer', tabla: 'Calidad' });
+        const fila = (t.data || []).find(x => x.ID === id);
+        if (!fila || !(fila.Conformidad || '').toString().trim()) throw new Error('No se pudo registrar tu respuesta. Avisa al administrador: la hoja "Calidad" necesita las columnas Compromiso Asesor, Conformidad y Fecha Respuesta.');
+        Object.assign(e, { 'Compromiso Asesor': comp, Conformidad: QC._conf, 'Fecha Respuesta': fechaResp });
+        pintar(); QC.abrirDetalle(e, null, { responder: true }); QC.toast('✅ Respuesta registrada');
+      } catch (err) { alert('❌ ' + (err.message || 'No se pudo enviar.')); } finally { QC.loader(null); }
+    }
 
     tab(Object.keys(TITULOS)[0]);
   </script>
