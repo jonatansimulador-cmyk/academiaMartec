@@ -1,6 +1,6 @@
 /* ===== calidad.core.js · utilidades compartidas de las plataformas de Calidad ===== */
 const QC = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbxH3ZO17EGbPMU8EG6tv8pijwRz8o8py9DmyzkOG9Nrx6DPaZn2J-Nv3M0MU7m1GJXd/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbzyM3I6HcMcI6IwTjI7o9VEZvXYy4i6cEStZORsoBwoDzBP5EMxqYGjI47oyLyuGiue/exec',
 
   // Valores por defecto (formato MONITOREO). El admin puede cambiarlos desde calidad.admin.html (hoja CalidadConfig).
   DEFAULT: {
