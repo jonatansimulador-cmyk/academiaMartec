@@ -1001,6 +1001,8 @@
   <div class="modal-overlay" id="modal-detalle"><div class="modal-box"><div class="modal-header"><h3 class="modal-title" id="det-titulo"></h3><button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrar('modal-detalle')">✕</button></div><div class="modal-content-area" id="det-contenido"></div></div></div>
 
   <script>
+    // URL del Apps Script (la misma de los demás paneles); cámbiala aquí cuando cambies de implementación
+    const URL_API = 'https://script.google.com/macros/s/AKfycbxH3ZO17EGbPMU8EG6tv8pijwRz8o8py9DmyzkOG9Nrx6DPaZn2J-Nv3M0MU7m1GJXd/exec';
     const $ = id => document.getElementById(id), E = QC.esc, norm = QC.norm, kDni = QC.kDni;
     const cerrar = id => $(id).style.display = 'none';
     const TITULOS = { cargar: '📤 Cargar ranking', ranking: '🏆 Ranking vigente' };
@@ -1100,7 +1102,7 @@
         const fechaIso = `${n.yyyy}-${n.mm}-${n.dd}`;
 
         try {
-            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla: 'Asistencia' }) });
+            const res = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla: 'Asistencia' }) });
             const data = await res.json();
             if (data.success) {
                 const reg = (data.data || []).find(r => r.DNI == miDNI && (r.Fecha === fechaHoy || r.Fecha === fechaIso) && r.Estado);
@@ -1168,7 +1170,7 @@
         };
 
         try {
-            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar_asistencia', datos: [registro] }) });
+            const res = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ action: 'guardar_asistencia', datos: [registro] }) });
             const data = await res.json();
             if (!data.success) throw new Error(data.message);
 
