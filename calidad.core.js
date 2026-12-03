@@ -19,6 +19,8 @@ const QC = {
     umbrales: { excelente: 0.85, cumple: 0.70 }
   },
   cfg: null,
+  plantillas: {}, // Mapa de todas las plantillas: { DEFAULT: { id, nombre, carteras, calidadDnis, cfg }, ... }
+  plantillaActivaId: 'DEFAULT',
   DEFAULT_PLANO() { return QC.copiarDefault(); },
   cfgDesdeHoja: false,
 
@@ -36,19 +38,6 @@ const QC = {
     if (p.length !== 3) return '';
     return `${p[2].length === 2 ? '20' + p[2] : p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
   },
-  // Fecha y hora exactas en que Calidad registró la evaluación (columna "Fecha Registro", formato dd/mm/aaaa HH:MM)
-  fechaHoraReg(e) {
-    const t = (e && e['Fecha Registro'] != null ? e['Fecha Registro'] : '').toString().trim(), p = n => String(n).padStart(2, '0');
-    if (!t) return { fecha: '', hora: '' };
-    let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[\sT,]+(\d{1,2}):(\d{2})/);
-    if (m) return { fecha: `${p(m[1])}/${p(m[2])}/${m[3]}`, hora: `${p(m[4])}:${m[5]}` };
-    if (/^\d{4}-\d{2}-\d{2}T/.test(t)) { const d = new Date(t); if (!isNaN(d)) return { fecha: `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, hora: `${p(d.getHours())}:${p(d.getMinutes())}` }; }
-    m = t.match(/(\d{1,2}):(\d{2})/);
-    return m ? { fecha: '', hora: `${p(m[1])}:${m[2]}` } : { fecha: '', hora: '' };
-  },
-  horaReg: e => QC.fechaHoraReg(e).hora,
-  tdHora: e => `<td style="white-space:nowrap; font-weight:700; color:#1e3a8a;">${QC.horaReg(e) ? '🕒 ' + QC.horaReg(e) : '<span style="color:#94a3b8;">—</span>'}</td>`,
-  fechaConHora: e => (e ? QC.esc(e.Fecha) + (QC.horaReg(e) ? ' · ' + QC.horaReg(e) : '') : '—'),
   toast(m) {
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
@@ -69,7 +58,7 @@ const QC = {
     return u;
   },
 
-  // ---------- configuración de criterios ----------
+  // ---------- configuración de criterios (Multi-Plantilla) ----------
   copiarDefault() {
     const d = QC.DEFAULT;
     return { bloques: Object.assign({}, d.bloques), items: d.items.map(i => Object.assign({}, i)), tipos: d.tipos.slice(), umbrales: Object.assign({}, d.umbrales) };
@@ -78,31 +67,107 @@ const QC = {
     let r; try { r = await QC.post({ action: 'leer', tabla: 'CalidadConfig' }); } catch (_) { r = { success: false }; }
     return QC.aplicarConfigHoja(r);
   },
+  _parsearGrupoCfg(rows) {
+    const bloques = {}, items = [], tipos = [], umb = {};
+    rows.forEach(x => {
+      const t = (x.Tipo || '').toString().trim().toUpperCase();
+      const cod = (x.Codigo || '').toString().trim().replace(t === 'UMBRAL' ? /^$/ : /^[cb]/i, '');
+      const blq = (x.Bloque || '').toString().trim().replace(/^b/i, '');
+      if (t === 'BLOQUE' && cod) bloques[cod] = (x.Texto || '').toString().trim();
+      else if (t === 'ITEM' && cod) items.push({ codigo: cod, bloque: (blq || cod.split('.')[0]).toString().trim(), texto: (x.Texto || '').toString().trim(), peso: QC.num(x.Valor) / 100, orden: QC.num(x.Orden) });
+      else if (t === 'TIPO' && x.Texto) tipos.push({ texto: x.Texto.toString().trim(), orden: QC.num(x.Orden) });
+      else if (t === 'UMBRAL') umb[cod.toUpperCase()] = QC.num(x.Valor) / 100;
+    });
+    if (!items.length) return null;
+    items.sort((a, b) => a.orden - b.orden);
+    items.forEach(i => { if (!bloques[i.bloque]) bloques[i.bloque] = 'Bloque ' + i.bloque; });
+    return {
+      bloques, items,
+      tipos: tipos.length ? tipos.sort((a, b) => a.orden - b.orden).map(t => t.texto) : QC.DEFAULT.tipos.slice(),
+      umbrales: { excelente: umb.EXCELENTE || 0.85, cumple: umb.CUMPLE || 0.70 }
+    };
+  },
   aplicarConfigHoja(r) {
-    QC.cfg = QC.copiarDefault(); QC.cfgDesdeHoja = false;
+    QC.cfg = QC.copiarDefault();
+    QC.plantillas = {
+      DEFAULT: { id: 'DEFAULT', nombre: 'Plantilla General (Por defecto)', carteras: '', calidadDnis: [], cfg: QC.copiarDefault() }
+    };
+    QC.plantillaActivaId = 'DEFAULT';
+    QC.cfgDesdeHoja = false;
+
     try {
       if (!r || !r.success || !(r.data || []).length) return false;
-      const bloques = {}, items = [], tipos = [], umb = {};
-      r.data.forEach(x => {
+      const rows = r.data.filter(x => (x.Tipo || '').toString().trim().toUpperCase() !== 'CONTROL');
+      const metas = {};
+      const grupos = {};
+
+      // 1. Detectar cabeceras Tipo = PLANTILLA
+      rows.forEach(x => {
         const t = (x.Tipo || '').toString().trim().toUpperCase();
-        const cod = (x.Codigo || '').toString().trim().replace(t === 'UMBRAL' ? /^$/ : /^[cb]/i, '');
-        x.Bloque = (x.Bloque || '').toString().trim().replace(/^b/i, '');
-        if (t === 'BLOQUE' && cod) bloques[cod] = (x.Texto || '').toString().trim();
-        else if (t === 'ITEM' && cod) items.push({ codigo: cod, bloque: (x.Bloque || cod.split('.')[0]).toString().trim(), texto: (x.Texto || '').toString().trim(), peso: QC.num(x.Valor) / 100, orden: QC.num(x.Orden) });
-        else if (t === 'TIPO' && x.Texto) tipos.push({ texto: x.Texto.toString().trim(), orden: QC.num(x.Orden) });
-        else if (t === 'UMBRAL') umb[cod.toUpperCase()] = QC.num(x.Valor) / 100;
+        if (t === 'PLANTILLA') {
+          const pid = (x.Codigo || 'DEFAULT').toString().trim() || 'DEFAULT';
+          metas[pid] = {
+            id: pid,
+            nombre: (x.Texto || pid).toString().trim(),
+            carteras: (x.Bloque || '').toString().trim(),
+            calidadDnis: (x.Valor || '').toString().split(/[;|,]/).map(d => QC.kDni(d)).filter(Boolean),
+            orden: QC.num(x.Orden)
+          };
+        }
       });
-      if (!items.length) return false;
-      items.sort((a, b) => a.orden - b.orden);
-      items.forEach(i => { if (!bloques[i.bloque]) bloques[i.bloque] = 'Bloque ' + i.bloque; });
-      QC.cfg = {
-        bloques, items,
-        tipos: tipos.length ? tipos.sort((a, b) => a.orden - b.orden).map(t => t.texto) : QC.DEFAULT.tipos.slice(),
-        umbrales: { excelente: umb.EXCELENTE || 0.85, cumple: umb.CUMPLE || 0.70 }
-      };
+
+      // 2. Agrupar filas por prefijo de plantilla en ID (ej: "TPL2__BL-1" -> grupo "TPL2", sin "__" -> grupo "DEFAULT")
+      rows.forEach(x => {
+        const t = (x.Tipo || '').toString().trim().toUpperCase();
+        if (t === 'PLANTILLA') return;
+        const idStr = (x.ID || '').toString().trim();
+        const pid = idStr.includes('__') ? idStr.split('__')[0] : 'DEFAULT';
+        (grupos[pid] = grupos[pid] || []).push(x);
+      });
+
+      const nuevasPlantillas = {};
+      const allIds = new Set([...Object.keys(metas), ...Object.keys(grupos)]);
+      if (!allIds.size) allIds.add('DEFAULT');
+
+      allIds.forEach(pid => {
+        const parsed = QC._parsearGrupoCfg(grupos[pid] || []);
+        const meta = metas[pid] || { id: pid, nombre: pid === 'DEFAULT' ? 'Plantilla General (Por defecto)' : pid, carteras: '', calidadDnis: [] };
+        nuevasPlantillas[pid] = {
+          id: pid,
+          nombre: meta.nombre,
+          carteras: meta.carteras,
+          calidadDnis: meta.calidadDnis,
+          cfg: parsed || QC.copiarDefault()
+        };
+      });
+
+      QC.plantillas = nuevasPlantillas;
+      const def = QC.plantillas.DEFAULT || Object.values(QC.plantillas)[0];
+      QC.plantillaActivaId = def.id;
+      QC.cfg = def.cfg;
       QC.cfgDesdeHoja = true;
       return true;
     } catch (_) { return false; }
+  },
+  // Selecciona automáticamente la plantilla asignada al usuario de Calidad (por DNI o por Cartera)
+  seleccionarPlantillaUsuario(usuarioObj) {
+    const lista = Object.values(QC.plantillas);
+    if (!lista.length) return QC.cfg;
+    const dni = QC.kDni(usuarioObj && usuarioObj.DNI);
+    const carteraUsr = (usuarioObj && (usuarioObj.Cartera || usuarioObj.Supervisor || '')) || '';
+
+    // 1. Prioridad: asignación directa por DNI del Calidad
+    let elegida = lista.find(p => p.calidadDnis && p.calidadDnis.includes(dni));
+    // 2. Segunda prioridad: coincidencia por Cartera configurada en la plantilla
+    if (!elegida && carteraUsr) {
+      elegida = lista.find(p => p.carteras && QC.carteraTokens(p.carteras).some(c => QC.carteraTokens(carteraUsr).includes(c)));
+    }
+    // 3. Fallback: plantilla DEFAULT o la primera disponible
+    if (!elegida) elegida = QC.plantillas.DEFAULT || lista[0];
+
+    QC.plantillaActivaId = elegida.id;
+    QC.cfg = elegida.cfg;
+    return elegida;
   },
 
   // ---------- calificación ----------
@@ -114,20 +179,18 @@ const QC = {
   // ---------- lectura de datos ----------
   ordenar: arr => arr.filter(e => e.ID).sort((a, b) => parseInt((b.ID || '').replace(/\D/g, '') || 0) - parseInt((a.ID || '').replace(/\D/g, '') || 0)),
 
-  // Lee varias hojas a la vez. Si el Apps Script tiene la acción 'leer_varios' usa 1 sola llamada; si no, las pide en paralelo.
   async leerVarios(tablas) {
     const ls = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
     const ind = () => Promise.all(tablas.map(t => QC.post({ action: 'leer', tabla: t }).catch(() => ({ success: false }))));
     const varios = () => QC.post({ action: 'leer_varios', tablas }).then(r => (r && r.success && r.data) ? r : null).catch(() => null);
     const deInd = rs => { const o = {}; tablas.forEach((t, i) => o[t] = rs[i]); return o; };
     if (Date.now() - (parseInt(ls('qc_varios_no')) || 0) < 600000) return deInd(await ind());
-    const pInd = ls('qc_varios') === 'ok' ? null : ind(); // si aún no se sabe si existe la acción, se lanzan ambas a la vez
+    const pInd = ls('qc_varios') === 'ok' ? null : ind();
     const r = await varios();
     if (r) { lsSet('qc_varios', 'ok'); const o = {}; tablas.forEach(t => o[t] = r.data[t] ? { success: true, data: r.data[t] } : { success: false }); return o; }
     lsSet('qc_varios', ''); lsSet('qc_varios_no', String(Date.now()));
     return deInd(await (pInd || ind()));
   },
-  // Carga inicial de todas las páginas de Calidad: usuarios, evaluaciones, perfiles y configuración, todo junto
   async cargarDatos() {
     QC.loader('Cargando datos...');
     try {
@@ -140,7 +203,6 @@ const QC = {
       };
     } finally { QC.loader(null); }
   },
-  // La librería de Excel pesa ~1 MB: solo se descarga cuando alguien pulsa "Descargar"
   asegurarExcelJS() {
     return new Promise((ok, no) => {
       if (typeof ExcelJS !== 'undefined') return ok();
@@ -165,12 +227,9 @@ const QC = {
     } catch (_) {}
     return m;
   },
-  // Carteras: varias separadas por ";". Un usuario SIN cartera ve todo; un dato (material, examen, etc.) SIN cartera o con TODAS lo ve cualquiera.
-  carteraTokens: s => (s == null ? '' : s).toString().split(/[;|]/).map(x => x.trim().toUpperCase()).filter(Boolean),
+  carteraTokens: s => (s == null ? '' : s).toString().split(/[;|,]/).map(x => x.trim().toUpperCase()).filter(Boolean),
   carteraVisible(item, usuario) { const u = QC.carteraTokens(usuario); if (!u.length) return true; const i = QC.carteraTokens(item); return !i.length || i.includes('TODAS') || i.some(c => u.includes(c)); },
   tokens: s => QC.norm(s).replace(/\s+/g, ' ').split(' ').filter(Boolean).sort().join(' '),
-  // Perfil Alto/Medio/Bajo de cada asesor: lo define el supervisor (hoja RankingAsesores, periodo más reciente);
-  // si aún no lo definió, se usa el que Calidad había marcado antes (hoja PerfilAsesor).
   perfilCombinado(usuarios, rankRows, perfilRows) {
     const ok = g => { g = (g || '').toString().trim().toUpperCase(); return ['ALTO', 'MEDIO', 'BAJO'].includes(g) ? g : null; };
     const porDni = {}, porNom = {}, antes = {}, out = {};
@@ -184,15 +243,13 @@ const QC = {
     return st ? `<span style="${st}; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800;">${p[0] + p.slice(1).toLowerCase()}</span>` : '<span style="color:#94a3b8; font-size:12px;">—</span>';
   },
 
-  // ---------- respuestas de una evaluación (usa la foto guardada; si es antigua, los 18 ítems originales) ----------
   respuestas(e) {
     let det = null; try { det = JSON.parse(e.Detalle || 'null'); } catch (_) {}
     if (Array.isArray(det) && det.length) return det.map(d => ({ codigo: d[0], texto: d[1], peso: d[2], resp: d[3], bloque: (d[0] + '').split('.')[0], bloqueNombre: d[4] || '', tipCorrecta: d[5] || '' }));
     return QC.DEFAULT.items.map(i => ({ codigo: i.codigo, texto: i.texto, peso: i.peso, resp: e['Item ' + i.codigo] || '', bloque: i.bloque, bloqueNombre: QC.DEFAULT.bloques[i.bloque] }));
   },
 
-  // ---------- estadísticas por asesor ----------
-  stats(evs) { // evs ordenadas de la más reciente a la más antigua
+  stats(evs) {
     const n = evs.length, lim = QC.cfg.umbrales.cumple * 20;
     const prom = n ? evs.reduce((a, e) => a + QC.num(e.Nota), 0) / n : null;
     const ult = n ? QC.num(evs[0].Nota) : null;
@@ -202,7 +259,6 @@ const QC = {
   },
   agrupar(evals) { const m = {}; evals.forEach(e => { (m[QC.kDni(e['DNI Asesor'])] = m[QC.kDni(e['DNI Asesor'])] || []).push(e); }); return m; },
 
-  // ---------- detalle de una evaluación (con audios y capturas) ----------
   detalleHTML(e) {
     const au = QC.urls(e.Audios), im = QC.urls(e.Imagenes), E = QC.esc;
     const caja = t => `<div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px; white-space:pre-wrap; font-weight:500;">${t}</div>`;
@@ -214,7 +270,7 @@ const QC = {
     });
     return `
       <div style="display:flex; flex-wrap:wrap; gap:18px; font-size:13px; font-weight:600; margin-bottom:14px;">
-        <div>📅 ${E(e.Fecha)}</div>${QC.horaReg(e) ? `<div>🕒 Registrada a las ${E(QC.horaReg(e))}</div>` : ''}${e.IDC ? `<div>🔖 IDC: ${E(e.IDC)}</div>` : ''}<div>👤 Sup. ${E(e.Supervisor)}</div>
+        <div>📅 ${E(e.Fecha)}</div>${e.IDC ? `<div>🔖 IDC: ${E(e.IDC)}</div>` : ''}<div>👤 Sup. ${E(e.Supervisor)}</div>
         <div>📋 ${E(e['Tipo de gestion'])}</div>${e['Celular Cliente'] ? `<div>📱 Cliente: ${E(e['Celular Cliente'])}</div>` : ''}<div>🎧 Evaluó: ${E(e.Calidad)}</div></div>
       <div class="resultado" style="justify-content:flex-start; margin:0 0 14px;">
         <div><small>PUNTAJE</small><span class="big">${E(e.Puntaje)}%</span></div>
@@ -232,19 +288,18 @@ const QC = {
     document.getElementById('modal-detalle').style.display = 'flex';
   },
 
-  // ---------- Excel idéntico a la hoja MONITOREO (se adapta a los ítems vigentes) ----------
   async exportarMonitoreo(lista, titulo, archivo, conCalidad) {
     if (!lista.length) return alert('No hay evaluaciones para exportar.');
     try { QC.loader('Preparando Excel...'); await QC.asegurarExcelJS(); } catch (e) { QC.loader(null); return alert(e.message); }
     QC.loader(null);
-    const IT = QC.cfg.items, N = IT.length, FIN = Math.max(393, lista.length + 4); // antes fijo en 393: cortaba en silencio a partir de la evaluación 390
-    const cI = 7, cP = 7 + N, cN = 8 + N, cC = 9 + N, cO = 10 + N, COL_FIN = cO + (conCalidad ? 2 : 0);
+    const IT = QC.cfg.items, N = IT.length, FIN = Math.max(393, lista.length + 4);
+    const cI = 7, cP = 7 + N, cN = 8 + N, cC = 9 + N, cO = 10 + N, COL_FIN = cO + (conCalidad ? 1 : 0);
     const L = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('MONITOREO', { views: [{ showGridLines: false, zoomScale: 85 }] });
     const borde = { style: 'thin', color: { argb: 'FFDCE4F7' } }, bordes = { top: borde, left: borde, bottom: borde, right: borde };
     const rell = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
-    [7.4, 10, 38.9, 14.9, 10, 27.6, ...IT.map(() => 11.5), 13.9, 9, 16.3, 94, ...(conCalidad ? [24, 14] : [])].forEach((w, i) => ws.getColumn(i + 1).width = w);
+    [7.4, 10, 38.9, 14.9, 10, 27.6, ...IT.map(() => 11.5), 13.9, 9, 16.3, 94, ...(conCalidad ? [24] : [])].forEach((w, i) => ws.getColumn(i + 1).width = w);
 
     ws.mergeCells(1, 1, 1, COL_FIN - 1); ws.mergeCells(2, 1, 2, COL_FIN - 1); ws.mergeCells('A4:E4');
     ws.getCell('A1').value = titulo; ws.getCell('A1').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E2761' } };
@@ -254,7 +309,7 @@ const QC = {
     ws.getCell('A2').alignment = { vertical: 'top', wrapText: true };
     ws.getRow(1).height = 21.75; ws.getRow(2).height = 27.6; ws.getRow(3).height = 60;
 
-    const cab = ['Fecha', 'IDC', 'Asesor', 'Celular Cliente', 'Supervisor', 'Tipo de gestion', ...IT.map(i => `${i.codigo} ${i.texto}`), 'Puntaje', 'Nota (0-20)', 'Calificación', 'Observaciones (PDP/TAT)', ...(conCalidad ? ['Evaluado por (Calidad)', 'Hora de registro'] : [])];
+    const cab = ['Fecha', 'IDC', 'Asesor', 'Celular Cliente', 'Supervisor', 'Tipo de gestion', ...IT.map(i => `${i.codigo} ${i.texto}`), 'Puntaje', 'Nota (0-20)', 'Calificación', 'Observaciones (PDP/TAT)', ...(conCalidad ? ['Evaluado por (Calidad)'] : [])];
     cab.forEach((t, i) => { const c = ws.getCell(3, i + 1); c.value = t; c.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = rell('FF1E2761'); c.border = bordes; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
 
     ws.getCell('A4').value = 'PESO DEL ÍTEM →'; ws.getCell('A4').font = { name: 'Arial', size: 8.5, bold: true, italic: true, color: { argb: 'FF141A47' } };
@@ -289,7 +344,7 @@ const QC = {
         ws.getCell(r, 4).value = e['Celular Cliente'] || ''; ws.getCell(r, 5).value = e.Supervisor || ''; ws.getCell(r, 6).value = e['Tipo de gestion'] || '';
         IT.forEach((it, i) => ws.getCell(r, cI + i).value = mapa[it.codigo] || null);
         ws.getCell(r, cO).value = e.Observaciones || '';
-        if (conCalidad) { ws.getCell(r, cO + 1).value = e.Calidad || ''; ws.getCell(r, cO + 2).value = QC.horaReg(e) || ''; }
+        if (conCalidad) ws.getCell(r, cO + 1).value = e.Calidad || '';
       }
     }
     ws.dataValidations.add(`${L(cI)}5:${L(cI + N - 1)}${FIN}`, { type: 'list', allowBlank: true, formulae: ['"SI,NO,NA"'] });
