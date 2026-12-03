@@ -794,7 +794,7 @@
           <button class="btn-action btn-dark" style="padding:8px 14px; font-size:12px;" onclick="['busq-ev','f-desde','f-hasta','f-sup','f-cal'].forEach(i=>$(i).value='');renderEvals()">✕ Limpiar</button>
           <button class="btn-action btn-excel" onclick="exportar()">📥 Descargar Excel</button>
         </div>
-        <table><thead><tr><th>Fecha</th><th>Asesor</th><th style="text-align:center;">Eval. del mes</th><th id="th-sup" style="display:none;">Supervisor</th><th>Tipo de gestión</th><th style="text-align:center;">Nota /20</th><th>Calificación</th><th>Evidencias</th><th>Evaluó</th><th style="text-align:right;">Detalle</th></tr></thead><tbody id="body-ev"></tbody></table>
+        <table><thead><tr><th>Fecha</th><th>Hora</th><th>Asesor</th><th style="text-align:center;">Eval. del mes</th><th id="th-sup" style="display:none;">Supervisor</th><th>Tipo de gestión</th><th style="text-align:center;">Nota /20</th><th>Calificación</th><th>Evidencias</th><th>Evaluó</th><th style="text-align:right;">Detalle</th></tr></thead><tbody id="body-ev"></tbody></table>
       </div>
     </div>
   </div>
@@ -894,7 +894,7 @@
       const f = FILAS.find(x => x.a.DNI.toString() === dni.toString()); if (!f) return;
       $('lis-titulo').innerText = 'Evaluaciones · ' + f.a.Nombres;
       $('lis-contenido').innerHTML = `<div class="kpis" style="margin-bottom:14px;">${kpi('Este mes', delMes(f.evs).length, porCalidad(delMes(f.evs)).replace(/<\/?b>/g, '')) + kpi('Total histórico', f.st.n) + kpi('Promedio', fmt(f.st.prom), 'sobre 20') + kpi('Última', fmt(f.st.ult))}</div>
-        <table><thead><tr><th>Fecha</th><th>Tipo</th><th style="text-align:center;">Nota</th><th>Calificación</th><th>Feedback</th><th></th></tr></thead><tbody>${f.evs.map(e => `<tr><td>${E(e.Fecha)}</td><td style="font-size:12px;">${E(e['Tipo de gestion'])}</td><td style="text-align:center;">${QC.badgeNota(QC.num(e.Nota))}</td><td>${QC.badgeCalif(e.Calificacion)}</td><td style="font-size:12px; max-width:260px;">${E(corto((e.Observaciones || '').trim(), 120)) || '—'}</td><td style="text-align:right;"><button class="btn-action" style="padding:6px 12px; font-size:11px;" onclick="verEval('${E(e.ID)}')">👁️ Ver</button></td></tr>`).join('') || vacio(6, 'Sin evaluaciones.')}</tbody></table>`;
+        <table><thead><tr><th>Fecha</th><th>Hora</th><th>Tipo</th><th style="text-align:center;">Nota</th><th>Calificación</th><th>Feedback</th><th></th></tr></thead><tbody>${f.evs.map(e => `<tr><td>${E(e.Fecha)}</td>${QC.tdHora(e)}<td style="font-size:12px;">${E(e['Tipo de gestion'])}</td><td style="text-align:center;">${QC.badgeNota(QC.num(e.Nota))}</td><td>${QC.badgeCalif(e.Calificacion)}</td><td style="font-size:12px; max-width:260px;">${E(corto((e.Observaciones || '').trim(), 120)) || '—'}</td><td style="text-align:right;"><button class="btn-action" style="padding:6px 12px; font-size:11px;" onclick="verEval('${E(e.ID)}')">👁️ Ver</button></td></tr>`).join('') || vacio(7, 'Sin evaluaciones.')}</tbody></table>`;
       $('modal-lista').style.display = 'flex';
     }
     const evsTab = () => {
@@ -908,7 +908,7 @@
     }
     function renderEvals() {
       const l = evsTab(), supTd = e => ES_BACK ? `<td>${E(e.Supervisor)}</td>` : '';
-      $('body-ev').innerHTML = l.length ? l.map(e => `<tr><td>${E(e.Fecha)}</td><td>${E(e.Asesor)}</td>${cntEval(e)}${supTd(e)}<td style="font-size:12px;">${E(e['Tipo de gestion'])}</td><td style="text-align:center;">${QC.badgeNota(QC.num(e.Nota))}</td><td>${QC.badgeCalif(e.Calificacion)}</td><td>🎧 ${QC.urls(e.Audios).length} &nbsp; 🖼️ ${QC.urls(e.Imagenes).length}</td><td>${E((e.Calidad || '').split(' ')[0])}</td><td style="text-align:right;"><button class="btn-action" style="padding:6px 12px; font-size:11px;" onclick="verEval('${E(e.ID)}')">👁️ Ver</button></td></tr>`).join('') : vacio(ES_BACK ? 10 : 9, 'Sin evaluaciones.');
+      $('body-ev').innerHTML = l.length ? l.map(e => `<tr><td>${E(e.Fecha)}</td>${QC.tdHora(e)}<td>${E(e.Asesor)}</td>${cntEval(e)}${supTd(e)}<td style="font-size:12px;">${E(e['Tipo de gestion'])}</td><td style="text-align:center;">${QC.badgeNota(QC.num(e.Nota))}</td><td>${QC.badgeCalif(e.Calificacion)}</td><td>🎧 ${QC.urls(e.Audios).length} &nbsp; 🖼️ ${QC.urls(e.Imagenes).length}</td><td>${E((e.Calidad || '').split(' ')[0])}</td><td style="text-align:right;"><button class="btn-action" style="padding:6px 12px; font-size:11px;" onclick="verEval('${E(e.ID)}')">👁️ Ver</button></td></tr>`).join('') : vacio(ES_BACK ? 11 : 10, 'Sin evaluaciones.');
     }
     window.verEval = id => { const e = EVALS.find(x => x.ID === id); if (e) QC.abrirDetalle(e); };
 
