@@ -353,13 +353,13 @@ const QC = {
     try { QC.loader('Preparando Excel...'); await QC.asegurarExcelJS(); } catch (e) { QC.loader(null); return alert(e.message); }
     QC.loader(null);
     const IT = QC.cfg.items, N = IT.length, FIN = Math.max(393, lista.length + 4);
-    const cI = 7, cP = 7 + N, cN = 8 + N, cC = 9 + N, cO = 10 + N, COL_FIN = cO + (conCalidad ? 4 : 0);
+    const cI = 7, cP = 7 + N, cN = 8 + N, cC = 9 + N, cO = 10 + N, COL_FIN = cO + (conCalidad ? 2 : 0);
     const L = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('MONITOREO', { views: [{ showGridLines: false, zoomScale: 85 }] });
     const borde = { style: 'thin', color: { argb: 'FFDCE4F7' } }, bordes = { top: borde, left: borde, bottom: borde, right: borde };
     const rell = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
-    [7.4, 10, 38.9, 14.9, 10, 27.6, ...IT.map(() => 11.5), 13.9, 9, 16.3, 94, ...(conCalidad ? [24, 14, 18, 70] : [])].forEach((w, i) => ws.getColumn(i + 1).width = w);
+    [7.4, 10, 38.9, 14.9, 10, 27.6, ...IT.map(() => 11.5), 13.9, 9, 16.3, 94, ...(conCalidad ? [24, 14] : [])].forEach((w, i) => ws.getColumn(i + 1).width = w);
 
     ws.mergeCells(1, 1, 1, COL_FIN - 1); ws.mergeCells(2, 1, 2, COL_FIN - 1); ws.mergeCells('A4:E4');
     ws.getCell('A1').value = titulo; ws.getCell('A1').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E2761' } };
@@ -369,7 +369,7 @@ const QC = {
     ws.getCell('A2').alignment = { vertical: 'top', wrapText: true };
     ws.getRow(1).height = 21.75; ws.getRow(2).height = 27.6; ws.getRow(3).height = 60;
 
-    const cab = ['Fecha', 'IDC', 'Asesor', 'Celular Cliente', 'Supervisor', 'Tipo de gestion', ...IT.map(i => `${i.codigo} ${i.texto}`), 'Puntaje', 'Nota (0-20)', 'Calificación', 'Observaciones (PDP/TAT)', ...(conCalidad ? ['Evaluado por (Calidad)', 'Hora de registro', 'Respuesta del asesor', 'Compromiso de mejora del asesor'] : [])];
+    const cab = ['Fecha', 'IDC', 'Asesor', 'Celular Cliente', 'Supervisor', 'Tipo de gestion', ...IT.map(i => `${i.codigo} ${i.texto}`), 'Puntaje', 'Nota (0-20)', 'Calificación', 'Observaciones (PDP/TAT)', ...(conCalidad ? ['Evaluado por (Calidad)', 'Hora de registro'] : [])];
     cab.forEach((t, i) => { const c = ws.getCell(3, i + 1); c.value = t; c.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = rell('FF1E2761'); c.border = bordes; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
 
     ws.getCell('A4').value = 'PESO DEL ÍTEM →'; ws.getCell('A4').font = { name: 'Arial', size: 8.5, bold: true, italic: true, color: { argb: 'FF141A47' } };
@@ -404,13 +404,41 @@ const QC = {
         ws.getCell(r, 4).value = e['Celular Cliente'] || ''; ws.getCell(r, 5).value = e.Supervisor || ''; ws.getCell(r, 6).value = e['Tipo de gestion'] || '';
         IT.forEach((it, i) => ws.getCell(r, cI + i).value = mapa[it.codigo] || null);
         ws.getCell(r, cO).value = e.Observaciones || '';
-        if (conCalidad) { ws.getCell(r, cO + 1).value = e.Calidad || ''; ws.getCell(r, cO + 2).value = QC.horaReg(e) || ''; ws.getCell(r, cO + 3).value = e.Conformidad || ''; ws.getCell(r, cO + 4).value = e['Compromiso Asesor'] || ''; }
+        if (conCalidad) { ws.getCell(r, cO + 1).value = e.Calidad || ''; ws.getCell(r, cO + 2).value = QC.horaReg(e) || ''; }
       }
     }
     ws.dataValidations.add(`${L(cI)}5:${L(cI + N - 1)}${FIN}`, { type: 'list', allowBlank: true, formulae: ['"SI,NO,NA"'] });
     const regla = (t, fondo, letra) => ({ type: 'cellIs', operator: 'equal', formulae: [`"${t}"`], style: { font: { bold: true, color: { argb: letra } }, fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: fondo } } } });
     ws.addConditionalFormatting({ ref: `${L(cC)}5:${L(cC)}${FIN}`, rules: [regla('Excelente', 'FFE3F3EC', 'FF1E7A5A'), regla('Cumple', 'FFFFF6E4', 'FFB8860B'), regla('Refuerzo inmediato', 'FFFDF0EE', 'FF7A2E3A')] });
     ws.autoFilter = { from: 'A3', to: `${L(COL_FIN)}${FIN}` };
+
+    // ---- Pestaña 2: feedback de Calidad + compromiso y conformidad del asesor (siempre, para todos los roles) ----
+    const w2 = wb.addWorksheet('COMPROMISOS', { views: [{ showGridLines: false, zoomScale: 90, state: 'frozen', ySplit: 3 }] });
+    const cols2 = [['Fecha', 11], ['Hora registro', 10], ['IDC', 13], ['Asesor', 34], ['Supervisor', 20], ['Evaluó (Calidad)', 22], ['Tipo de gestión', 24], ['Nota (0-20)', 9], ['Calificación', 17],
+      ['📊 Indicadores', 42], ['🎯 Puntos de mejora', 42], ['⏰ Tiempo de revisión', 30], ['Respuesta del asesor', 17], ['🤝 Compromiso de mejora del asesor', 60], ['Fecha respuesta', 17]];
+    cols2.forEach(([, w], i) => w2.getColumn(i + 1).width = w);
+    w2.mergeCells(1, 1, 1, cols2.length); w2.mergeCells(2, 1, 2, cols2.length);
+    w2.getCell('A1').value = 'COMPROMISOS DE MEJORA Y CONFORMIDAD DEL ASESOR - ' + titulo.replace(/^.*CALIDAD - /, 'CALIDAD - ');
+    w2.getCell('A1').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E2761' } };
+    w2.getCell('A2').value = 'Feedback entregado por Calidad (indicadores, puntos de mejora y tiempo de revisión) y la respuesta del asesor: si está de acuerdo o no, su compromiso de mejora y cuándo respondió. "Pendiente" = el asesor aún no responde.';
+    w2.getCell('A2').font = { name: 'Arial', size: 9.5, italic: true, color: { argb: 'FF5A6392' } };
+    w2.getCell('A2').alignment = { vertical: 'top', wrapText: true };
+    w2.getRow(1).height = 21.75; w2.getRow(2).height = 27.6; w2.getRow(3).height = 32;
+    cols2.forEach(([t], i) => { const c = w2.getCell(3, i + 1); c.value = t; c.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = rell('FF1E2761'); c.border = bordes; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
+    const ESTADO = { si: ['De acuerdo', 'FFE3F3EC', 'FF1E7A5A'], no: ['No de acuerdo', 'FFFDF0EE', 'FF7A2E3A'], pendiente: ['Pendiente', 'FFFFF6E4', 'FFB8860B'], 'sin-feedback': ['Sin feedback', 'FFEDF2FC', 'FF5A6392'] };
+    lista.forEach((e, k) => {
+      const r = k + 4, o = QC.obsParse(e.Observaciones), est = ESTADO[QC.respEstado(e)];
+      const vals = [parseFecha(e.Fecha), QC.horaReg(e) || '', e.IDC || '', e.Asesor || '', e.Supervisor || '', e.Calidad || '', e['Tipo de gestion'] || '', QC.num(e.Nota), e.Calificacion || '',
+        o.estructurada ? o.ind : (o.texto || ''), o.estructurada ? o.mej : '', o.estructurada ? o.tiempo : '', est[0], e['Compromiso Asesor'] || '', e['Fecha Respuesta'] || ''];
+      vals.forEach((v, i) => {
+        const c = w2.getCell(r, i + 1); c.value = v; c.border = bordes;
+        c.font = { name: 'Arial', size: 8.7, bold: i === 3 || i === 12, color: { argb: i === 12 ? est[2] : 'FF22284F' } };
+        c.alignment = { vertical: 'top', horizontal: [3, 9, 10, 11, 13].includes(i) ? 'left' : 'center', wrapText: true };
+        if (i === 12) c.fill = rell(est[1]);
+      });
+      w2.getCell(r, 1).numFmt = 'dd/mm/yyyy'; w2.getCell(r, 8).numFmt = '0.0';
+    });
+    w2.autoFilter = { from: 'A3', to: `${L(cols2.length)}${Math.max(4, lista.length + 3)}` };
 
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement('a');
