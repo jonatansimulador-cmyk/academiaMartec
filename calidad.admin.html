@@ -802,8 +802,39 @@
           <div style="margin-top:6px; font-weight:500;">Crea una pestaña llamada exactamente <b>CalidadConfig</b>, pega los encabezados en la celda <b>A1</b> y recarga esta página.</div>
           <button class="btn-action" style="margin-top:10px; padding:7px 14px; font-size:12px;" onclick="cfgCopiarEnc()">📋 Copiar encabezados</button>
         </div>
+
+        <!-- SELECTOR Y GESTIÓN DE PLANTILLAS POR CARTERA / CALIDAD -->
+        <div style="background:#eff6ff; border:1.5px solid #93c5fd; border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span style="font-size:11px; font-weight:800; color:#1d4ed8; text-transform:uppercase; letter-spacing:.6px;">📋 Plantilla de Evaluación Activa</span>
+              <div style="font-size:12px; color:#475569; font-weight:600;">Crea plantillas distintas por cartera y asígnalas a los evaluadores de Calidad correspondientes.</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="cfg-tpl-sel" class="filter-input" style="min-width:250px; background:#fff; border-color:#3b82f6;" onchange="cfgCambiarPlantilla(this.value)"></select>
+              <button class="btn-action" onclick="cfgNuevaPlantilla()">➕ Nueva plantilla</button>
+              <button class="btn-action btn-dark" id="btn-del-tpl" onclick="cfgEliminarPlantilla()">🗑 Eliminar plantilla</button>
+            </div>
+          </div>
+
+          <div class="form-grid" style="background:#fff; padding:14px; border-radius:12px; border:1px solid #dbeafe;">
+            <div class="form-group">
+              <label>Nombre de la plantilla / Cartera</label>
+              <input type="text" id="cfg-tpl-nombre" placeholder="Ej. Cartera Castigo BCP / Tarjetas" oninput="cfgSyncMeta()">
+            </div>
+            <div class="form-group">
+              <label>Carteras vinculadas <span style="color:#94a3b8; font-weight:600;">(opcional, separadas por ;)</span></label>
+              <input type="text" id="cfg-tpl-carteras" placeholder="Ej. CASTIGO; TARJETAS; PRESTAMOS" oninput="cfgSyncMeta()">
+            </div>
+            <div class="form-group full-width">
+              <label>🎧 Usuarios de Calidad asignados a esta plantilla <span style="color:#64748b; font-weight:500;">(si no marcas ninguno, aplicará como plantilla general/por defecto)</span></label>
+              <div id="cfg-tpl-cals" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:8px; padding:10px; border:1.5px solid #e2e8f0; border-radius:10px; background:#f8fafc;"></div>
+            </div>
+          </div>
+        </div>
+
         <div id="cfg-vacio" class="warn" style="display:none;">⚠️ La hoja <b>CalidadConfig</b> existe pero <b>no tiene ninguna plantilla guardada</b>, por eso Calidad está viendo el formato MONITOREO por defecto. Arma la plantilla aquí abajo y pulsa <b>Guardar</b>.</div>
-        <div style="font-size:13px; color:#475569; font-weight:600;">Cambia los bloques, ítems y pesos de la evaluación sin programar. Los cambios aplican a las <b>nuevas</b> evaluaciones; las ya guardadas conservan sus criterios y su nota. Si los pesos no suman 100 %, se ajustan proporcionalmente.</div>
+        <div style="font-size:13px; color:#475569; font-weight:600;">Cambia los bloques, ítems y pesos de la plantilla seleccionada sin programar. Los cambios aplican a las <b>nuevas</b> evaluaciones; las ya guardadas conservan sus criterios y su nota. Si los pesos no suman 100 %, se ajustan proporcionalmente.</div>
         <div id="cfg-bloques"></div>
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <button class="btn-action btn-dark" onclick="cfgAddBloque()">➕ Agregar bloque</button>
@@ -821,7 +852,7 @@
         <div class="form-group"><textarea id="cfg-tipos" rows="7"></textarea></div>
         <div style="display:flex; justify-content:flex-end; gap:10px;">
           <button class="btn-action btn-dark" onclick="cfgDefault()">↺ Restaurar valores por defecto</button>
-          <button class="btn-action" onclick="cfgGuardar()">💾 Guardar configuración</button>
+          <button class="btn-action" onclick="cfgGuardar()">💾 Guardar plantilla actual</button>
         </div>
       </div>
     </div>
@@ -866,7 +897,9 @@
       $('f-sup').innerHTML = '<option value="">📁 Todos los supervisores</option>' + sups.map(s => `<option value="${E(s)}">${E(s)}</option>`).join('');
       $('f-cal').innerHTML = '<option value="">🎧 Todo el equipo de Calidad</option>' + CALS.map(c => `<option value="${E(kDni(c.DNI))}">${E(c.Nombres)}</option>`).join('');
       aplicar();
-      cfgDesde(QC.cfg); cfgRender(); if (!D.cfgRes.success) $('cfg-aviso').style.display = 'block'; else if (!QC.cfgDesdeHoja) $('cfg-vacio').style.display = 'block';
+      const primeraTpl = QC.plantillas[TPL_ID] || Object.values(QC.plantillas)[0];
+      TPL_ID = primeraTpl.id;
+      cfgDesde(primeraTpl.cfg, primeraTpl); cfgRender(); if (!D.cfgRes.success) $('cfg-aviso').style.display = 'block'; else if (!QC.cfgDesdeHoja) $('cfg-vacio').style.display = 'block';
       ctlCargar();
     };
 
@@ -948,15 +981,98 @@
       } catch (err) { alert('❌ ' + (err.message || 'No se pudo eliminar.')); } finally { QC.loader(null); }
     }
 
-    let CFG = null;
+    let CFG = null, TPL_ID = 'DEFAULT';
     const r4 = x => Math.round(x * 10000) / 10000;
-    function cfgDesde(c) {
+
+    function cfgPoblarSelectPlantillas() {
+      const lista = Object.values(QC.plantillas);
+      $('cfg-tpl-sel').innerHTML = lista.map(p => `<option value="${E(p.id)}" ${p.id === TPL_ID ? 'selected' : ''}>${E(p.nombre)}${p.id === 'DEFAULT' ? ' ★' : ''}</option>`).join('');
+      $('btn-del-tpl').style.display = TPL_ID === 'DEFAULT' ? 'none' : 'inline-flex';
+    }
+
+    function cfgCambiarPlantilla(id) {
+      if (!QC.plantillas[id]) return;
+      TPL_ID = id;
+      cfgDesde(QC.plantillas[id].cfg, QC.plantillas[id]);
+      cfgRender();
+    }
+
+    function cfgNuevaPlantilla() {
+      const nom = prompt('Nombre de la nueva plantilla (ej. Cartera Castigo / Tarjetas / Convencional):');
+      if (!nom || !nom.trim()) return;
+      const id = 'TPL' + Date.now().toString(36).toUpperCase();
+      QC.plantillas[id] = {
+        id,
+        nombre: nom.trim(),
+        carteras: '',
+        calidadDnis: [],
+        cfg: QC.copiarDefault()
+      };
+      TPL_ID = id;
+      cfgDesde(QC.plantillas[id].cfg, QC.plantillas[id]);
+      cfgRender();
+      QC.toast('✨ Plantilla creada en borrador. Configúrala y pulsa "Guardar plantilla actual".');
+    }
+
+    async function cfgEliminarPlantilla() {
+      if (TPL_ID === 'DEFAULT') return alert('La plantilla General por defecto no se puede eliminar.');
+      const tpl = QC.plantillas[TPL_ID];
+      if (!confirm(`¿Eliminar la plantilla "${tpl.nombre}"? Las evaluaciones ya realizadas con ella no se perderán.`)) return;
+      QC.loader('Eliminando plantilla...');
+      try {
+        const actual = await QC.post({ action: 'leer', tabla: 'CalidadConfig' });
+        if (actual.success) {
+          for (const x of (actual.data || [])) {
+            const idStr = (x.ID || '').toString().trim();
+            if (idStr === 'PL-' + TPL_ID || idStr.startsWith(TPL_ID + '__')) {
+              await QC.post({ action: 'eliminar', tabla: 'CalidadConfig', id: idStr });
+            }
+          }
+        }
+        delete QC.plantillas[TPL_ID];
+        TPL_ID = 'DEFAULT';
+        cfgDesde(QC.plantillas.DEFAULT.cfg, QC.plantillas.DEFAULT);
+        cfgRender();
+        QC.toast('✅ Plantilla eliminada');
+      } catch (e) {
+        alert('❌ ' + (e.message || 'No se pudo eliminar.'));
+      } finally { QC.loader(null); }
+    }
+
+    function cfgSyncMeta() {
+      if (!CFG) return;
+      CFG.nombre = $('cfg-tpl-nombre').value;
+      CFG.carteras = $('cfg-tpl-carteras').value;
+      CFG.calidadDnis = [...document.querySelectorAll('.chk-tpl-cal:checked')].map(c => c.value);
+    }
+
+    function cfgDesde(c, meta) {
+      const m = meta || QC.plantillas[TPL_ID] || { id: TPL_ID, nombre: 'Plantilla General (Por defecto)', carteras: '', calidadDnis: [] };
       CFG = {
+        id: m.id || TPL_ID,
+        nombre: m.nombre || 'Plantilla General (Por defecto)',
+        carteras: m.carteras || '',
+        calidadDnis: Array.isArray(m.calidadDnis) ? m.calidadDnis.slice() : [],
         bloques: Object.keys(c.bloques).sort((a, b) => a - b).map(cod => ({ cod, nombre: c.bloques[cod], items: c.items.filter(i => i.bloque === cod).map(i => ({ codigo: i.codigo, texto: i.texto, peso: r4(i.peso * 100) })) })),
         tipos: c.tipos.join('\n'), exc: Math.round(c.umbrales.excelente * 100), cum: Math.round(c.umbrales.cumple * 100)
       };
     }
+
     function cfgRender() {
+      cfgPoblarSelectPlantillas();
+      $('cfg-tpl-nombre').value = CFG.nombre;
+      $('cfg-tpl-carteras').value = CFG.carteras;
+
+      const calsActivos = CALS.filter(c => norm(c.Estado) !== 'cesado').sort((a, b) => (a.Nombres || '').localeCompare(b.Nombres || ''));
+      $('cfg-tpl-cals').innerHTML = calsActivos.length ? calsActivos.map(c => {
+        const dni = kDni(c.DNI);
+        const chk = CFG.calidadDnis.includes(dni) ? 'checked' : '';
+        const supTxt = c.Supervisor ? ` (${c.Supervisor})` : '';
+        return `<label style="display:flex; align-items:center; gap:8px; font-weight:600; font-size:12px; cursor:pointer; margin:0;">
+          <input type="checkbox" class="chk-tpl-cal" value="${E(dni)}" ${chk} onchange="cfgSyncMeta()"> ${E(c.Nombres)}<span style="color:#64748b; font-size:11px;">${E(supTxt)}</span>
+        </label>`;
+      }).join('') : '<span style="color:#64748b; font-size:12px;">No hay usuarios con rol Calidad activos.</span>';
+
       $('cfg-bloques').innerHTML = CFG.bloques.map((b, i) => `<div class="cfg-bloque">
         <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;"><b style="color:#1e3a8a; white-space:nowrap;">BLOQUE ${b.cod}</b>
           <input class="filter-input" style="flex:1;" value="${E(b.nombre)}" oninput="CFG.bloques[${i}].nombre = this.value">
@@ -977,28 +1093,46 @@
     function cfgDelItem(i, j) { CFG.bloques[i].items.splice(j, 1); cfgRender(); }
     function cfgAddBloque() { const n = Math.max(0, ...CFG.bloques.map(b => parseInt(b.cod))) + 1; CFG.bloques.push({ cod: String(n), nombre: 'NUEVO BLOQUE', items: [{ codigo: `${n}.1`, texto: '', peso: 0 }] }); cfgRender(); }
     function cfgDelBloque(i) { if (confirm('¿Quitar este bloque con todos sus ítems?')) { CFG.bloques.splice(i, 1); cfgRender(); } }
-    function cfgDefault() { if (confirm('Se cargarán los valores originales del formato MONITOREO (aún sin guardar).')) { cfgDesde(QC.DEFAULT_PLANO()); cfgRender(); } }
+    function cfgDefault() { if (confirm('Se cargarán los valores originales del formato MONITOREO en esta plantilla (aún sin guardar).')) { cfgDesde(QC.DEFAULT_PLANO(), CFG); cfgRender(); } }
     async function cfgCopiarEnc() {
       const t = ['ID', 'Tipo', 'Bloque', 'Codigo', 'Texto', 'Valor', 'Orden'].join('\t');
       try { await navigator.clipboard.writeText(t); QC.toast('✅ Encabezados copiados. Pégalos en A1 de la hoja CalidadConfig.'); } catch (_) { prompt('Copia y pega en A1 de CalidadConfig:', t); }
     }
     async function cfgGuardar() {
+      cfgSyncMeta();
+      const nombreTpl = (CFG.nombre || '').trim();
+      if (!nombreTpl) return alert('Indica un nombre para la plantilla.');
       const exc = parseFloat($('cfg-exc').value), cum = parseFloat($('cfg-cum').value);
       const tipos = $('cfg-tipos').value.split('\n').map(t => t.trim()).filter(Boolean), bl = CFG.bloques;
       if (!bl.length || bl.some(b => !b.nombre.trim() || !b.items.length)) return alert('Cada bloque necesita nombre y al menos un ítem.');
       if (bl.some(b => b.items.some(i => !i.texto.trim() || !(i.peso > 0)))) return alert('Todos los ítems necesitan texto y un peso mayor a 0.');
       if (!(cum > 0 && exc > cum && exc <= 100)) return alert('Los porcentajes deben cumplir: 0 < Cumple < Excelente ≤ 100.');
       if (!tipos.length) return alert('Agrega al menos un tipo de gestión.');
-      if (!confirm('Los cambios aplican a las NUEVAS evaluaciones; las ya guardadas conservan sus criterios y su nota.\n\n¿Guardar la configuración?')) return;
-      QC.loader('Guardando configuración...');
+      if (!confirm(`Los cambios en "${nombreTpl}" aplican a las NUEVAS evaluaciones de los Calidad asignados; las ya guardadas conservan sus criterios y su nota.\n\n¿Guardar esta plantilla?`)) return;
+
+      QC.loader('Guardando plantilla...');
       try {
+        const pref = TPL_ID === 'DEFAULT' ? '' : (TPL_ID + '__');
         const rows = []; let o = 0;
-        bl.forEach(b => { // los códigos se guardan con prefijo (b1 / c1.1) para que Google Sheets no los convierta en número o fecha
-          rows.push({ ID: 'BL-' + b.cod, Tipo: 'BLOQUE', Bloque: 'b' + b.cod, Codigo: 'b' + b.cod, Texto: b.nombre.trim(), Valor: '', Orden: Number(b.cod) });
-          b.items.forEach(i => rows.push({ ID: 'IT-' + i.codigo, Tipo: 'ITEM', Bloque: 'b' + b.cod, Codigo: 'c' + i.codigo, Texto: i.texto.trim(), Valor: i.peso, Orden: ++o }));
+
+        // Registro maestro de la plantilla
+        rows.push({
+          ID: 'PL-' + TPL_ID,
+          Tipo: 'PLANTILLA',
+          Bloque: (CFG.carteras || '').trim(),
+          Codigo: TPL_ID,
+          Texto: nombreTpl,
+          Valor: CFG.calidadDnis.join(';'),
+          Orden: TPL_ID === 'DEFAULT' ? 0 : 1
         });
-        tipos.forEach((t, k) => rows.push({ ID: 'TP-' + (k + 1), Tipo: 'TIPO', Bloque: '', Codigo: '', Texto: t, Valor: '', Orden: k + 1 }));
-        rows.push({ ID: 'UM-EXCELENTE', Tipo: 'UMBRAL', Bloque: '', Codigo: 'EXCELENTE', Texto: '', Valor: exc, Orden: 1 }, { ID: 'UM-CUMPLE', Tipo: 'UMBRAL', Bloque: '', Codigo: 'CUMPLE', Texto: '', Valor: cum, Orden: 2 });
+
+        bl.forEach(b => {
+          rows.push({ ID: pref + 'BL-' + b.cod, Tipo: 'BLOQUE', Bloque: 'b' + b.cod, Codigo: 'b' + b.cod, Texto: b.nombre.trim(), Valor: '', Orden: Number(b.cod) });
+          b.items.forEach(i => rows.push({ ID: pref + 'IT-' + i.codigo, Tipo: 'ITEM', Bloque: 'b' + b.cod, Codigo: 'c' + i.codigo, Texto: i.texto.trim(), Valor: i.peso, Orden: ++o }));
+        });
+        tipos.forEach((t, k) => rows.push({ ID: pref + 'TP-' + (k + 1), Tipo: 'TIPO', Bloque: '', Codigo: '', Texto: t, Valor: '', Orden: k + 1 }));
+        rows.push({ ID: pref + 'UM-EXCELENTE', Tipo: 'UMBRAL', Bloque: '', Codigo: 'EXCELENTE', Texto: '', Valor: exc, Orden: 1 }, { ID: pref + 'UM-CUMPLE', Tipo: 'UMBRAL', Bloque: '', Codigo: 'CUMPLE', Texto: '', Valor: cum, Orden: 2 });
+
         const actual = await QC.post({ action: 'leer', tabla: 'CalidadConfig' });
         if (!actual.success) { $('cfg-aviso').style.display = 'block'; throw new Error('Falta la hoja "CalidadConfig" en el Excel de Google.'); }
         const idsHoja = async () => { const t = await QC.post({ action: 'leer', tabla: 'CalidadConfig' }); if (!t.success) throw new Error('No se pudo releer la hoja CalidadConfig para confirmar el guardado.'); return { filas: t.data || [], ids: new Set((t.data || []).map(x => (x.ID || '').toString().trim()).filter(Boolean)) }; };
@@ -1011,17 +1145,26 @@
           let hecho = 0;
           for (const x of faltan) { QC.loader(`Completando plantilla ${++hecho}/${faltan.length}...`); const g = await QC.post({ action: 'guardar', tabla: 'CalidadConfig', datos: x }); if (!g.success) throw new Error(g.message || ('No se pudo agregar la fila ' + x.ID)); }
           leido = await idsHoja(); faltan = rows.filter(x => !leido.ids.has(x.ID));
-          if (faltan.length) throw new Error(`La plantilla NO quedó registrada en la hoja CalidadConfig (faltan ${faltan.length} filas, ej. ${faltan[0].ID}). Se conservó la plantilla anterior. Revisa que la hoja tenga en la fila 1 los encabezados: ID, Tipo, Bloque, Codigo, Texto, Valor, Orden.`);
+          if (faltan.length) throw new Error(`La plantilla NO quedó registrada en la hoja CalidadConfig (faltan ${faltan.length} filas, ej. ${faltan[0].ID}). Revisa que la hoja tenga en la fila 1 los encabezados: ID, Tipo, Bloque, Codigo, Texto, Valor, Orden.`);
         }
-        // 3) Solo con la plantilla nueva confirmada se borran las filas viejas que ya no se usan
+        // 3) Solo con la plantilla confirmada se limpian los ítems sobrantes de ESTA misma plantilla (sin tocar otras plantillas ni CONTROL)
         QC.loader('Limpiando filas anteriores...');
         const nuevos = new Set(rows.map(x => x.ID)); let noBorradas = 0;
-        for (const x of leido.filas) if (x.ID && !nuevos.has((x.ID || '').toString().trim()) && (x.Tipo || '').toString().trim().toUpperCase() !== 'CONTROL') { const d = await QC.post({ action: 'eliminar', tabla: 'CalidadConfig', id: x.ID }); if (!d.success) noBorradas++; }
+        for (const x of leido.filas) {
+          const idStr = (x.ID || '').toString().trim();
+          if (!idStr || nuevos.has(idStr)) continue;
+          const tipoStr = (x.Tipo || '').toString().trim().toUpperCase();
+          if (tipoStr === 'CONTROL' || tipoStr === 'PLANTILLA') continue;
+          const esDeEstaTpl = TPL_ID === 'DEFAULT' ? !idStr.includes('__') : idStr.startsWith(TPL_ID + '__');
+          if (esDeEstaTpl) { const d = await QC.post({ action: 'eliminar', tabla: 'CalidadConfig', id: idStr }); if (!d.success) noBorradas++; }
+        }
         // 4) Releer y comprobar lo que Calidad va a cargar
-        await QC.cargarConfig(); cfgDesde(QC.cfg); cfgRender(); $('cfg-vacio').style.display = 'none';
-        const esperados = bl.reduce((n, b) => n + b.items.length, 0);
-        if (!QC.cfgDesdeHoja || QC.cfg.items.length !== esperados) throw new Error(`Se guardó, pero al releer la hoja salen ${QC.cfgDesdeHoja ? QC.cfg.items.length : 0} ítems y la plantilla tiene ${esperados}. Revisa en CalidadConfig que no haya filas duplicadas o antiguas.`);
-        QC.toast(noBorradas ? `✅ Plantilla guardada (${noBorradas} filas antiguas no se pudieron borrar; revísalas en la hoja)` : '✅ Plantilla guardada y confirmada en la hoja');
+        await QC.cargarConfig();
+        const tplG = QC.plantillas[TPL_ID], esperados = bl.reduce((n, b) => n + b.items.length, 0);
+        if (!tplG) throw new Error('Se escribió en la hoja, pero al releerla la plantilla no aparece. Revisa las filas de CalidadConfig.');
+        cfgDesde(tplG.cfg, tplG); cfgRender(); $('cfg-vacio').style.display = 'none';
+        if (tplG.cfg.items.length !== esperados) throw new Error(`Se guardó, pero al releer la hoja salen ${tplG.cfg.items.length} ítems y la plantilla tiene ${esperados}. Revisa en CalidadConfig que no haya filas duplicadas o antiguas.`);
+        QC.toast('✅ Plantilla "' + nombreTpl + '" guardada');
       } catch (e) { alert('❌ ' + (e.message || 'No se pudo guardar.')); } finally { QC.loader(null); }
     }
 
