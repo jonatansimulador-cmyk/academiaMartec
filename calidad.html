@@ -989,7 +989,22 @@
           <div><small>CALIFICACIÓN</small><span id="r-calif" class="badge-gris">En curso</span></div>
         </div>
 
-        <div class="form-group" style="margin-top:16px;"><label>Observaciones / Feedback (PDP/TAT)</label><textarea id="ev-obs" rows="4" placeholder="Observaciones y retroalimentación para el asesor..."></textarea></div>
+        <div class="form-group" style="margin-top:16px; background:#f8fafc; border:1.5px solid #dbeafe; border-radius:14px; padding:14px;">
+          <label>Observaciones / Feedback (PDP/TAT) <span style="color:#be123c;">* los 3 campos son obligatorios</span></label>
+          <div style="font-size:12px; font-weight:800; color:#1e3a8a; margin-top:8px;">📊 Indicadores</div>
+          <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:4px;">Resultados o aspectos evaluados durante el desempeño.</div>
+          <textarea id="ev-obs-ind" rows="3" placeholder="Escribe los indicadores / resultados evaluados..."></textarea>
+          <div style="font-size:12px; font-weight:800; color:#1e3a8a; margin-top:10px;">🎯 Puntos de mejora</div>
+          <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:4px;">Aspectos que necesitan ser reforzados o corregidos.</div>
+          <textarea id="ev-obs-mej" rows="3" placeholder="Escribe los aspectos a reforzar o corregir..."></textarea>
+          <div style="font-size:12px; font-weight:800; color:#1e3a8a; margin-top:10px;">⏰ Tiempo de revisión</div>
+          <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:4px;">Plazo establecido para revisar los avances y verificar el cumplimiento de los compromisos.</div>
+          <div style="display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap;">
+            <div style="flex:0 0 190px;"><div style="font-size:11px; color:#64748b; font-weight:700; margin-bottom:3px;">📅 Día de revisión</div><input type="date" id="ev-obs-fecha" style="width:100%; box-sizing:border-box;"></div>
+            <div style="flex:1; min-width:220px;"><div style="font-size:11px; color:#64748b; font-weight:700; margin-bottom:3px;">Detalle</div><textarea id="ev-obs-tiempo" rows="2" placeholder="Detalle de la revisión: qué se verificará, compromisos a revisar..."></textarea></div>
+          </div>
+          <div style="margin-top:10px; font-size:12px; font-weight:700; color:#15803d;">✅ Objetivo: Promover la mejora continua y asegurar el cumplimiento de los objetivos establecidos.</div>
+        </div>
 
         <h4 style="margin:18px 0 8px; font-weight:800;">Evidencias</h4>
         <div class="form-grid">
@@ -1041,7 +1056,7 @@
           </div>
         </div>
         <table>
-          <thead><tr><th>Fecha</th><th>IDC</th><th>Asesor</th><th>Supervisor</th><th>Tipo de gestión</th><th style="text-align:center;">Nota /20</th><th>Calificación</th><th>Evidencias</th><th style="text-align:right;">Acciones</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>IDC</th><th>Asesor</th><th>Supervisor</th><th>Tipo de gestión</th><th style="text-align:center;">Nota /20</th><th>Calificación</th><th>Evidencias</th><th>Respuesta asesor</th><th style="text-align:right;">Acciones</th></tr></thead>
           <tbody id="body-historial"></tbody>
         </table>
       </div>
@@ -1342,7 +1357,7 @@
 
     /* ---------- Perfil del asesor: lo define el supervisor (solo lectura aquí) ---------- */
     const kDni = d => (d || '').toString().trim().replace(/^0+/, '');
-    const encabezados = () => ['ID', 'Fecha', 'IDC', 'DNI Asesor', 'Asesor', 'Supervisor', 'Tipo de gestion', 'Puntaje', 'Nota', 'Calificacion', 'Observaciones', 'DNI Calidad', 'Calidad', 'Audios', 'Imagenes', 'Fecha Registro', 'Celular Cliente', 'Detalle'];
+    const encabezados = () => ['ID', 'Fecha', 'IDC', 'DNI Asesor', 'Asesor', 'Supervisor', 'Tipo de gestion', 'Puntaje', 'Nota', 'Calificacion', 'Observaciones', 'DNI Calidad', 'Calidad', 'Audios', 'Imagenes', 'Fecha Registro', 'Celular Cliente', 'Detalle', 'Compromiso Asesor', 'Conformidad', 'Fecha Respuesta'];
 
     async function copiarEncabezados() {
       const txt = encabezados().join('\t'); // al pegar en A1, Google Sheets los reparte uno por celda
@@ -1503,7 +1518,7 @@
       document.getElementById('ev-idc').value = '';
       document.getElementById('ev-tipo').value = '';
       document.getElementById('ev-cel').value = '';
-      document.getElementById('ev-obs').value = '';
+      ponerObs('');
       document.getElementById('ev-fecha').value = new Date().toISOString().slice(0, 10);
       document.querySelectorAll('#ev-items input').forEach(i => i.checked = false);
       mostrarSupervisor(); audios = []; imagenes = []; renderizarArchivos(); calcular();
@@ -1522,6 +1537,26 @@
       return item.url;
     }
 
+    // Feedback estructurado y obligatorio: Indicadores + Puntos de mejora + Tiempo de revisión
+    function ponerObs(t) {
+      const o = QC.obsParse(t), set = (id, v) => document.getElementById(id).value = v || '';
+      const tiempo = tx => { // "dd/mm/aaaa · detalle" -> calendario + detalle (feedback antiguo: todo va al detalle)
+        const m = (tx || '').match(/^(\d{2})\/(\d{2})\/(\d{4})\s*·\s*([\s\S]*)$/);
+        set('ev-obs-fecha', m ? `${m[3]}-${m[2]}-${m[1]}` : ''); set('ev-obs-tiempo', m ? m[4] : tx);
+      };
+      if (!t) { set('ev-obs-ind'); set('ev-obs-mej'); set('ev-obs-fecha'); set('ev-obs-tiempo'); }
+      else if (o.estructurada) { set('ev-obs-ind', o.ind); set('ev-obs-mej', o.mej); tiempo(o.tiempo); }
+      else { set('ev-obs-ind', o.texto); set('ev-obs-mej'); set('ev-obs-fecha'); set('ev-obs-tiempo'); }
+    }
+    function leerObs() {
+      const campos = [['ev-obs-ind', 'Indicadores'], ['ev-obs-mej', 'Puntos de mejora'], ['ev-obs-fecha', 'Tiempo de revisión (día en el calendario)'], ['ev-obs-tiempo', 'Tiempo de revisión (detalle)']];
+      for (const [id, nom] of campos) {
+        const el = document.getElementById(id);
+        if (!el.value.trim()) { el.focus(); toast(`Completa "${nom}": es obligatorio.`); return null; }
+      }
+      return QC.obsCompose({ ind: document.getElementById('ev-obs-ind').value, mej: document.getElementById('ev-obs-mej').value, tiempo: `${document.getElementById('ev-obs-fecha').value.split('-').reverse().join('/')} · ${document.getElementById('ev-obs-tiempo').value.trim()}` });
+    }
+
     async function guardarEvaluacion() {
       if (guardando) return;
       const asesor = asesores.find(a => a.DNI.toString() === document.getElementById('ev-asesor').value);
@@ -1537,6 +1572,7 @@
       const tipC = (idxT >= 0 && r.resp[idxT] === 'NO') ? document.getElementById('ev-tip').value : '';
       if (idxT >= 0 && r.resp[idxT] === 'NO' && !tipC) return toast('Indica la tipificación correcta (el ítem Tipificación está en NO).');
 
+      const obsTxt = leerObs(); if (!obsTxt) return;
       if (!hojaOk) await cargarEvaluaciones();
       if (!hojaOk) return alert('Falta la hoja "Calidad" en el Excel de Google.\n\nCrea una pestaña con ese nombre y pega los encabezados (botón "Copiar encabezados" del aviso naranja). Tu evaluación no se ha perdido: sigue en pantalla.');
 
@@ -1557,9 +1593,10 @@
           'Tipo de gestion': document.getElementById('ev-tipo').value,
           'Celular Cliente': document.getElementById('ev-cel').value.trim(),
           Puntaje: Math.round(r.p * 1000) / 10, Nota: r.nota, Calificacion: r.cal,
-          Observaciones: document.getElementById('ev-obs').value.trim(),
+          Observaciones: obsTxt,
           'DNI Calidad': perfil.DNI, Calidad: perfil.Nombres,
           Audios: audios.map(a => a.url).join(' | '), Imagenes: imagenes.map(a => a.url).join(' | '),
+          'Compromiso Asesor': orig ? (orig['Compromiso Asesor'] || '') : '', Conformidad: orig ? (orig.Conformidad || '') : '', 'Fecha Respuesta': orig ? (orig['Fecha Respuesta'] || '') : '', // al editar se conserva la respuesta del asesor
           'Fecha Registro': orig && orig['Fecha Registro'] ? orig['Fecha Registro'] : `${pad(ahora.getDate())}/${pad(ahora.getMonth() + 1)}/${ahora.getFullYear()} ${pad(ahora.getHours())}:${pad(ahora.getMinutes())}`
         };
         ITEMS.forEach(([id], i) => datos['Item ' + id] = r.resp[i]); // compatibilidad con hojas antiguas
@@ -1607,7 +1644,8 @@
       document.getElementById('ev-fecha').value = fechaISO(e.Fecha);
       document.getElementById('ev-idc').value = e.IDC || '';
       document.getElementById('ev-cel').value = (e['Celular Cliente'] || '').toString().replace(/\D/g, '');
-      document.getElementById('ev-obs').value = e.Observaciones || '';
+      ponerObs(e.Observaciones || '');
+      if ((e.Observaciones || '').trim() && !QC.obsParse(e.Observaciones).estructurada) toast('Esta evaluación tiene un feedback antiguo: reorganízalo en Indicadores, Puntos de mejora y Tiempo de revisión.');
       const a = asesores.find(x => kDni(x.DNI) === kDni(e['DNI Asesor']));
       document.getElementById('ev-asesor').value = a ? a.DNI : '';
       mostrarSupervisor();
@@ -1697,9 +1735,9 @@
       document.getElementById('body-historial').innerHTML = lista.length ? lista.map(e => `<tr>
         <td>${esc(e.Fecha)}</td><td>${esc(e.IDC)}</td><td>${esc(e.Asesor)}</td><td>${esc(e.Supervisor)}</td><td style="font-size:12px;">${esc(e['Tipo de gestion'])}</td>
         <td style="text-align:center;">${badgeNota(num(e.Nota))}</td><td><span class="${clsCalif(e.Calificacion)}">${esc(e.Calificacion)}</span></td>
-        <td>🎧 ${urls(e.Audios).length} &nbsp; 🖼️ ${urls(e.Imagenes).length}</td>
+        <td>🎧 ${urls(e.Audios).length} &nbsp; 🖼️ ${urls(e.Imagenes).length}</td>${QC.tdRespuesta(e)}
         <td style="text-align:right; white-space:nowrap;">${kDni(e['DNI Calidad']) === kDni(perfil.DNI) ? `<button class="btn-action" style="padding:6px 12px; font-size:11px;" onclick="editarEvaluacion('${esc(e.ID)}')">✏️ Editar</button> ` : ''}<button class="btn-action btn-dark" style="padding:6px 12px; font-size:11px;" onclick="verDetalle('${esc(e.ID)}')">👁️ Ver</button></td></tr>`).join('')
-        : '<tr><td colspan="9" style="text-align:center; color:#64748b; font-weight:600; padding:24px;">Sin evaluaciones.</td></tr>';
+        : '<tr><td colspan="10" style="text-align:center; color:#64748b; font-weight:600; padding:24px;">Sin evaluaciones.</td></tr>';
     }
 
     function verDetalle(id) {
