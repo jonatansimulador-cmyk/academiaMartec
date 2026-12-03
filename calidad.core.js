@@ -51,6 +51,51 @@ const QC = {
   horaReg: e => QC.fechaHoraReg(e).hora,
   tdHora: e => `<td style="white-space:nowrap; font-weight:700; color:#1e3a8a;">${QC.horaReg(e) ? '🕒 ' + QC.horaReg(e) : '<span style="color:#94a3b8;">—</span>'}</td>`,
   fechaConHora: e => (e ? QC.esc(e.Fecha) + (QC.horaReg(e) ? ' · ' + QC.horaReg(e) : '') : '—'),
+  // ---------- Feedback estructurado (Calidad) y respuesta del asesor ----------
+  OBJETIVO_FB: 'Promover la mejora continua y asegurar el cumplimiento de los objetivos establecidos.',
+  obsCompose: o => `📊 Indicadores: ${o.ind.trim()}\n🎯 Puntos de mejora: ${o.mej.trim()}\n⏰ Tiempo de revisión: ${o.tiempo.trim()}`,
+  obsParse(t) {
+    t = (t == null ? '' : t).toString().trim();
+    const m = t.match(/^📊 Indicadores:\s*([\s\S]*?)\s*\n🎯 Puntos de mejora:\s*([\s\S]*?)\s*\n⏰ Tiempo de revisión:\s*([\s\S]*)$/);
+    return m ? { estructurada: true, ind: m[1].trim(), mej: m[2].trim(), tiempo: m[3].trim() } : { estructurada: false, texto: t };
+  },
+  // pendiente = tiene feedback y el asesor aún no responde; sin-feedback = no hay observaciones
+  respEstado(e) {
+    const c = QC.norm(e && e.Conformidad);
+    if (c) return c.startsWith('no') ? 'no' : 'si';
+    return ((e && e.Observaciones) || '').toString().trim() ? 'pendiente' : 'sin-feedback';
+  },
+  badgeResp(e) {
+    const s = QC.respEstado(e);
+    return s === 'si' ? '<span class="badge-activo">✅ De acuerdo</span>' : s === 'no' ? '<span class="badge-falta">❌ No de acuerdo</span>' : s === 'pendiente' ? '<span class="badge-medio">⏳ Pendiente</span>' : '<span style="color:#94a3b8;">—</span>';
+  },
+  tdRespuesta: e => `<td style="white-space:nowrap;">${QC.badgeResp(e)}</td>`,
+  elegirConf(v) {
+    QC._conf = v;
+    const si = document.getElementById('btn-conf-si'), no = document.getElementById('btn-conf-no');
+    if (si) si.style.cssText = v === 'De acuerdo' ? 'background:#16a34a; color:#fff;' : 'background:#e2e8f0; color:#334155;';
+    if (no) no.style.cssText = v === 'No de acuerdo' ? 'background:#dc2626; color:#fff;' : 'background:#e2e8f0; color:#334155;';
+  },
+  bloqueRespuesta(e, responder) {
+    const s = QC.respEstado(e), E = QC.esc, caja = 'background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px; white-space:pre-wrap; font-weight:500;';
+    if (s === 'sin-feedback') return '';
+    if (s !== 'pendiente') return `<h4 style="margin:18px 0 6px;">🤝 Compromiso de mejora del asesor</h4>
+      <div style="${caja}">${E(e['Compromiso Asesor']) || '-'}</div>
+      <div style="margin-top:8px; font-size:13px; font-weight:700;">${QC.badgeResp(e)}${e['Fecha Respuesta'] ? ` &nbsp; 📅 Respondió el ${E(e['Fecha Respuesta'])}` : ''}</div>`;
+    if (!responder) return '<div style="margin-top:18px; background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:12px; font-weight:700; color:#92400e;">⏳ El asesor aún no responde esta evaluación (compromiso de mejora y conformidad).</div>';
+    QC._conf = '';
+    return `<div style="margin-top:18px; background:#f0f9ff; border:1.5px solid #7dd3fc; border-radius:14px; padding:16px;">
+      <h4 style="margin:0 0 4px;">🤝 Compromiso de mejora <span style="color:#be123c; font-size:12px;">* obligatorio</span></h4>
+      <div style="font-size:12px; color:#475569; font-weight:600; margin-bottom:8px;">Acciones concretas que se realizarán para mejorar los resultados.</div>
+      <textarea id="resp-compromiso" rows="4" style="width:100%; box-sizing:border-box; padding:10px; border:1.5px solid #cbd5e1; border-radius:10px; font-family:inherit; font-size:14px;" placeholder="Escribe aquí tu compromiso de mejora..."></textarea>
+      <div style="font-size:12px; font-weight:800; color:#1e3a8a; margin:12px 0 6px;">¿Estás de acuerdo con la evaluación? <span style="color:#be123c;">*</span></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" id="btn-conf-si" class="btn-action" style="background:#e2e8f0; color:#334155;" onclick="QC.elegirConf('De acuerdo')">✅ Estoy de acuerdo</button>
+        <button type="button" id="btn-conf-no" class="btn-action" style="background:#e2e8f0; color:#334155;" onclick="QC.elegirConf('No de acuerdo')">❌ No estoy de acuerdo</button>
+      </div>
+      <div style="text-align:right; margin-top:14px;"><button type="button" class="btn-action" onclick="responderEvaluacion('${E(e.ID)}')">📨 Enviar mi respuesta</button></div>
+      <div style="font-size:11px; color:#64748b; font-weight:600; margin-top:6px;">Una vez enviada, tu respuesta queda registrada y no se puede modificar.</div></div>`;
+  },
   toast(m) {
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
@@ -273,7 +318,7 @@ const QC = {
   },
   agrupar(evals) { const m = {}; evals.forEach(e => { (m[QC.kDni(e['DNI Asesor'])] = m[QC.kDni(e['DNI Asesor'])] || []).push(e); }); return m; },
 
-  detalleHTML(e) {
+  detalleHTML(e, opts) {
     const au = QC.urls(e.Audios), im = QC.urls(e.Imagenes), E = QC.esc;
     const caja = t => `<div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px; white-space:pre-wrap; font-weight:500;">${t}</div>`;
     let bl = '', filas = '';
@@ -291,14 +336,15 @@ const QC = {
         <div><small>NOTA (0-20)</small><span class="big">${E(e.Nota)}</span></div>
         <div><small>CALIFICACIÓN</small>${QC.badgeCalif(e.Calificacion)}</div></div>
       <table><thead><tr><th>Ítem</th><th>Detalle</th><th style="text-align:center;">Resultado</th></tr></thead><tbody>${filas}</tbody></table>
-      <h4 style="margin:18px 0 6px;">Observaciones / Feedback</h4>${caja(E(e.Observaciones) || '-')}
+      <h4 style="margin:18px 0 6px;">Observaciones / Feedback</h4>${(() => { const o = QC.obsParse(e.Observaciones); return o.estructurada ? `${caja('<b>📊 Indicadores</b>\n' + E(o.ind))}<div style="height:8px;"></div>${caja('<b>🎯 Puntos de mejora</b>\n' + E(o.mej))}<div style="height:8px;"></div>${caja('<b>⏰ Tiempo de revisión</b>\n' + E(o.tiempo))}<div style="margin-top:8px; font-size:12px; font-weight:700; color:#15803d;">✅ Objetivo: ${E(QC.OBJETIVO_FB)}</div>` : caja(E(o.texto) || '-'); })()}
+      ${QC.bloqueRespuesta(e, opts && opts.responder)}
       ${e.Feedback ? `<h4 style="margin:18px 0 6px;">Feedback (registro anterior)</h4>${caja(E(e.Feedback))}` : ''}
       ${au.length ? '<h4 style="margin:18px 0 6px;">🎧 Audios</h4>' + au.map((u, i) => `<div style="margin-bottom:6px; font-size:12px; font-weight:700;">Audio ${i + 1}</div><audio controls preload="none" src="${E(u)}" style="width:100%; margin-bottom:10px;"></audio>`).join('') : ''}
       ${im.length ? '<h4 style="margin:18px 0 6px;">🖼️ Capturas</h4><div class="img-grid">' + im.map(u => `<a href="${E(u)}" target="_blank"><img src="${E(u)}" loading="lazy"></a>`).join('') + '</div>' : ''}`;
   },
-  abrirDetalle(e, titulo) {
+  abrirDetalle(e, titulo, opts) {
     document.getElementById('det-titulo').innerText = titulo || ('Evaluación - ' + e.Asesor);
-    document.getElementById('det-contenido').innerHTML = QC.detalleHTML(e);
+    document.getElementById('det-contenido').innerHTML = QC.detalleHTML(e, opts);
     document.getElementById('modal-detalle').style.display = 'flex';
   },
 
@@ -307,13 +353,13 @@ const QC = {
     try { QC.loader('Preparando Excel...'); await QC.asegurarExcelJS(); } catch (e) { QC.loader(null); return alert(e.message); }
     QC.loader(null);
     const IT = QC.cfg.items, N = IT.length, FIN = Math.max(393, lista.length + 4);
-    const cI = 7, cP = 7 + N, cN = 8 + N, cC = 9 + N, cO = 10 + N, COL_FIN = cO + (conCalidad ? 2 : 0);
+    const cI = 7, cP = 7 + N, cN = 8 + N, cC = 9 + N, cO = 10 + N, COL_FIN = cO + (conCalidad ? 4 : 0);
     const L = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('MONITOREO', { views: [{ showGridLines: false, zoomScale: 85 }] });
     const borde = { style: 'thin', color: { argb: 'FFDCE4F7' } }, bordes = { top: borde, left: borde, bottom: borde, right: borde };
     const rell = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
-    [7.4, 10, 38.9, 14.9, 10, 27.6, ...IT.map(() => 11.5), 13.9, 9, 16.3, 94, ...(conCalidad ? [24, 14] : [])].forEach((w, i) => ws.getColumn(i + 1).width = w);
+    [7.4, 10, 38.9, 14.9, 10, 27.6, ...IT.map(() => 11.5), 13.9, 9, 16.3, 94, ...(conCalidad ? [24, 14, 18, 70] : [])].forEach((w, i) => ws.getColumn(i + 1).width = w);
 
     ws.mergeCells(1, 1, 1, COL_FIN - 1); ws.mergeCells(2, 1, 2, COL_FIN - 1); ws.mergeCells('A4:E4');
     ws.getCell('A1').value = titulo; ws.getCell('A1').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E2761' } };
@@ -323,7 +369,7 @@ const QC = {
     ws.getCell('A2').alignment = { vertical: 'top', wrapText: true };
     ws.getRow(1).height = 21.75; ws.getRow(2).height = 27.6; ws.getRow(3).height = 60;
 
-    const cab = ['Fecha', 'IDC', 'Asesor', 'Celular Cliente', 'Supervisor', 'Tipo de gestion', ...IT.map(i => `${i.codigo} ${i.texto}`), 'Puntaje', 'Nota (0-20)', 'Calificación', 'Observaciones (PDP/TAT)', ...(conCalidad ? ['Evaluado por (Calidad)', 'Hora de registro'] : [])];
+    const cab = ['Fecha', 'IDC', 'Asesor', 'Celular Cliente', 'Supervisor', 'Tipo de gestion', ...IT.map(i => `${i.codigo} ${i.texto}`), 'Puntaje', 'Nota (0-20)', 'Calificación', 'Observaciones (PDP/TAT)', ...(conCalidad ? ['Evaluado por (Calidad)', 'Hora de registro', 'Respuesta del asesor', 'Compromiso de mejora del asesor'] : [])];
     cab.forEach((t, i) => { const c = ws.getCell(3, i + 1); c.value = t; c.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = rell('FF1E2761'); c.border = bordes; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
 
     ws.getCell('A4').value = 'PESO DEL ÍTEM →'; ws.getCell('A4').font = { name: 'Arial', size: 8.5, bold: true, italic: true, color: { argb: 'FF141A47' } };
@@ -358,7 +404,7 @@ const QC = {
         ws.getCell(r, 4).value = e['Celular Cliente'] || ''; ws.getCell(r, 5).value = e.Supervisor || ''; ws.getCell(r, 6).value = e['Tipo de gestion'] || '';
         IT.forEach((it, i) => ws.getCell(r, cI + i).value = mapa[it.codigo] || null);
         ws.getCell(r, cO).value = e.Observaciones || '';
-        if (conCalidad) { ws.getCell(r, cO + 1).value = e.Calidad || ''; ws.getCell(r, cO + 2).value = QC.horaReg(e) || ''; }
+        if (conCalidad) { ws.getCell(r, cO + 1).value = e.Calidad || ''; ws.getCell(r, cO + 2).value = QC.horaReg(e) || ''; ws.getCell(r, cO + 3).value = e.Conformidad || ''; ws.getCell(r, cO + 4).value = e['Compromiso Asesor'] || ''; }
       }
     }
     ws.dataValidations.add(`${L(cI)}5:${L(cI + N - 1)}${FIN}`, { type: 'list', allowBlank: true, formulae: ['"SI,NO,NA"'] });
