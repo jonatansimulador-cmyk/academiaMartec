@@ -1143,6 +1143,40 @@
     @keyframes fxScan { 0% { top: -20%; } 100% { top: 110%; } }
     @keyframes fxPulse { 0%, 100% { box-shadow: 0 0 25px rgba(34, 211, 238, 0.6), inset 0 0 20px rgba(34, 211, 238, 0.25); } 50% { box-shadow: 0 0 45px rgba(34, 211, 238, 0.95), inset 0 0 28px rgba(34, 211, 238, 0.4); } }
     @keyframes fxPulseChip { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); } 50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); } }
+    /* ===== BCP: Grabación de contrato y Plantilla de observaciones ===== */
+    .menu { overflow-y: auto; min-height: 0; }
+    #vista-grabacion, #vista-plantillas { display: none; }
+    .bcp-tipos { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .bcp-tipo { padding: 12px 18px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #fff; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 13px; color: #475569; cursor: pointer; }
+    .bcp-tipo.activo { background: #00857c; border-color: #00857c; color: #fff; }
+    .speech { display: none; max-width: 1100px; color: #111827; font-size: 16px; line-height: 1.6; }
+    .speech.activo { display: block; }
+    .speech h2 { margin: 0; font-size: 28px; font-weight: 900; }
+    .speech .sp-sub { display: inline-block; background: #00857c; color: #fff; font-weight: 800; padding: 5px 18px; border-radius: 10px; margin: 8px 0 16px; }
+    .sp-caja { background: #fff; border: 2px solid #00857c; border-radius: 16px; padding: 20px 24px; }
+    .sp-caja p { margin: 0 0 12px; }
+    .sp-caja ul { margin: 0 0 12px; padding-left: 22px; }
+    .sp-caja li::marker { color: #00857c; }
+    .sp-dato { background: #fef3c7; border-radius: 4px; padding: 0 4px; font-weight: 700; }
+    .sp-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+    .sp-bloque { background: #fff; border: 2px solid #00857c; border-radius: 16px; overflow: hidden; }
+    .sp-bloque h3 { margin: 0; background: #00857c; color: #fff; text-align: center; padding: 10px; font-size: 17px; }
+    .sp-item { padding: 14px 20px; }
+    .sp-item + .sp-item { border-top: 1.5px solid #99d5d0; }
+    .sp-item h4 { margin: 0 0 4px; color: #00857c; font-size: 17px; }
+    .sp-item p { margin: 0; }
+    .pl-wrap { max-width: 900px; }
+    .pl-label { display: block; font-weight: 800; font-size: 13px; margin-bottom: 6px; }
+    .pl-select, .pl-texto { width: 100%; font-family: 'Outfit', sans-serif; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #fff; color: #0f172a; }
+    .pl-select { padding: 13px 14px; font-size: 15px; font-weight: 700; margin-bottom: 18px; }
+    .pl-texto { padding: 16px; font-size: 15px; line-height: 1.55; min-height: 340px; resize: vertical; }
+    .pl-acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    .pl-btn { padding: 12px 22px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #fff; font-family: 'Outfit', sans-serif; font-weight: 800; cursor: pointer; color: #475569; }
+    .pl-btn.principal { background: var(--primary-grad); border-color: transparent; color: #fff; }
+    .pl-msg { font-weight: 700; font-size: 13px; color: #047857; }
+    .pl-ejemplo { margin-top: 20px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; }
+    .pl-ejemplo summary { cursor: pointer; font-weight: 800; }
+    .pl-ejemplo pre { white-space: pre-wrap; font-family: 'Outfit', sans-serif; margin: 10px 0 0; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -1166,6 +1200,8 @@
       <li id="tab-examen" onclick="switchTab('Examen')">📝 Rendir Evaluación</li>
       <li id="tab-historial" onclick="switchTab('Historial')">📊 Mis Calificaciones</li>
       <li id="tab-asistencia" onclick="switchTab('Asistencia')">📅 Mi Asistencia</li>
+      <li id="tab-grabacion" class="solo-bcp" style="display:none;" onclick="switchTab('Grabacion')">🎙️ Grabación de Contrato</li>
+      <li id="tab-plantillas" class="solo-bcp" style="display:none;" onclick="switchTab('Plantillas')">📋 Plantilla de Observaciones</li>
       <li onclick="window.location.href='calidad.asesor.html'">🎧 Mi Calidad</li>
       <li onclick="window.location.href='ranking.html'">🏆 Ranking</li>
       <li class="menu-logout" onclick="window.location.href='index.html'">🚪 Cerrar Sesión</li>
@@ -1235,6 +1271,86 @@
            </thead>
            <tbody id="body-asistencia-asesor"></tbody>
          </table>
+      </div>
+
+      <!-- VISTA GRABACIÓN DE CONTRATO (solo cartera BCP) -->
+      <div id="vista-grabacion">
+        <div class="bcp-tipos">
+          <button type="button" class="bcp-tipo activo" data-speech="total" onclick="verSpeech('total')">Pago total de campaña o en cuotas</button>
+          <button type="button" class="bcp-tipo" data-speech="excepcion" onclick="verSpeech('excepcion')">Pago por excepciones (MAX1 o MAX2)</button>
+        </div>
+        <article class="speech activo" id="speech-total">
+          <h2>SPEECH DE ACUERDO DE PAGO</h2>
+          <div class="sp-sub">PAGO TOTAL DE CAMPAÑA O PAGO EN CUOTAS</div>
+          <div class="sp-caja">
+            <p><b>Sr. <span class="sp-dato">[Nombre del representante legal]</span>:</b></p>
+            <p>Por motivos de seguridad para usted y para el banco, se procede con la grabación de la presente comunicación de audio, realizada en fecha <span class="sp-dato">[día/mes/año]</span>.</p>
+            <p>Según nuestros registros, usted mantiene una deuda total de S/ <span class="sp-dato">[monto]</span>, con <span class="sp-dato">[número]</span> días de mora. Luego de la evaluación correspondiente, se ha considerado una propuesta de cancelación por el monto de S/ <span class="sp-dato">[monto acordado]</span>, con fecha de pago <span class="sp-dato">[fecha]</span>.</p>
+            <p><b>Para poder ingresar la solicitud de autorización, es indispensable que nos indique lo siguiente:</b></p>
+            <ul>
+              <li>¿Cuál fue el motivo del no pago?</li>
+              <li>¿Cómo obtendrá el dinero para la cancelación bajo esta propuesta de descuento?</li>
+              <li>Hora límite de pago: <span class="sp-dato">[hora]</span></li>
+            </ul>
+          </div>
+          <div class="sp-dos">
+            <div class="sp-bloque">
+              <h3>CONSECUENCIAS Y BENEFICIOS</h3>
+              <div class="sp-item"><h4>Consecuencia:</h4><p>En caso de no realizar el pago en la fecha indicada, la propuesta será anulada automáticamente, sin posibilidad de emitir una nueva propuesta posteriormente.</p></div>
+              <div class="sp-item"><h4>Beneficios:</h4><p>Recuerde que la Carta de No Adeudo se obtiene entre 7 a 14 días hábiles o, si lo prefiere, la puede consultar por <b>Banca Móvil BCP al 3119898</b> desde el 7.º día hábil.</p><p>Asimismo, podrá reactivar su <b>YAPE y su cuenta de ahorro BCP sólo cuando tenga su carta de no adeudo.</b></p></div>
+            </div>
+            <div class="sp-bloque">
+              <h3>CANALES DE PAGO</h3>
+              <div class="sp-item"><p>📍 El pago puede realizarse en cualquier agencia del BCP a nivel nacional.</p></div>
+              <div class="sp-item"><p>📱 En el caso de la tarjeta VISA, también puede ser por aplicativo BCP a terceros o desde cuenta propia de otras financieras (BBVA, Interbank, Banco de la Nación, Santander).</p></div>
+            </div>
+          </div>
+        </article>
+        <article class="speech" id="speech-excepcion">
+          <h2>SPEECH DE ACUERDO DE PAGO</h2>
+          <div class="sp-sub">PAGO POR EXCEPCIONES - MAX1 O MAX2</div>
+          <div class="sp-caja">
+            <p><b>Sr. <span class="sp-dato">[Nombre del titular o del Representante Legal]</span>:</b></p>
+            <p>Por motivos de seguridad para usted y para el banco, se procede con la grabación de audio, realizada en fecha <span class="sp-dato">[día/mes/año]</span>.</p>
+            <p>Según nuestros registros, usted mantiene una deuda total de S/ <span class="sp-dato">[monto]</span>, con <span class="sp-dato">[número]</span> días de mora. Luego de la evaluación correspondiente, por excepción, se ha considerado una propuesta de cancelación por el monto de S/ <span class="sp-dato">[monto acordado]</span>, con fecha de pago <span class="sp-dato">[fecha]</span>.</p>
+            <p><b>Para poder generar el informe y elevar la solicitud de autorización por excepción, es indispensable que nos brinde la siguiente información:</b></p>
+            <ul>
+              <li><b>¿Por qué se dejó de cumplir con el pago?</b></li>
+              <li><b>¿Cómo se vieron afectados sus ingresos?</b></li>
+              <li><b>¿Situación actual? ¿Cuáles son sus ingresos actuales?</b></li>
+              <li><b>¿De qué manera obtendrá el dinero para cancelar bajo esta propuesta de descuento?</b></li>
+            </ul>
+            <p>Una vez que la propuesta sea aprobada, usted podrá proceder con la realización del pago.</p>
+          </div>
+          <div class="sp-dos">
+            <div class="sp-bloque">
+              <h3>CONSECUENCIAS Y BENEFICIOS</h3>
+              <div class="sp-item"><h4>Consecuencia:</h4><p>En caso de no realizar el pago en la fecha indicada, la propuesta será anulada automáticamente, sin posibilidad de emitir una nueva propuesta posteriormente.</p></div>
+              <div class="sp-item"><h4>Beneficios:</h4><p>La Carta de No Adeudo se obtiene entre <b>7 a 14 días</b> hábiles, o si lo prefiere, la puede consultar por <b>Banca Móvil BCP al 3119898</b> desde el 7.º día hábil.</p><p>Asimismo, podrá reactivar su <b>YAPE y su cuenta de ahorro BCP sólo cuando tenga su carta de no adeudo.</b></p></div>
+            </div>
+            <div class="sp-bloque">
+              <h3>CANALES DE PAGO</h3>
+              <div class="sp-item"><p>📍 El pago puede realizarse en cualquier agencia del BCP a nivel nacional.</p></div>
+              <div class="sp-item"><p>📱 En el caso de la tarjeta VISA, también puede ser por aplicativo BCP a terceros o desde cuenta propia de otras financieras (BBVA, Interbank, Banco de la Nación, Santander).</p></div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- VISTA PLANTILLA DE OBSERVACIONES (solo cartera BCP) -->
+      <div id="vista-plantillas">
+        <div class="table-container pl-wrap" style="display:block;">
+          <label class="pl-label" for="pl-select">Elige la plantilla</label>
+          <select id="pl-select" class="pl-select" onchange="mostrarPlantilla()"></select>
+          <label class="pl-label" for="pl-texto">Completa los datos y copia</label>
+          <textarea id="pl-texto" class="pl-texto" spellcheck="true" oninput="guardarBorradorPlantilla()"></textarea>
+          <div class="pl-acciones">
+            <button type="button" class="pl-btn principal" onclick="copiarPlantilla()">📄 Copiar</button>
+            <button type="button" class="pl-btn" onclick="limpiarPlantilla()">🧹 Limpiar</button>
+            <span class="pl-msg" id="pl-msg" role="status"></span>
+          </div>
+          <details class="pl-ejemplo" id="pl-ejemplo"><summary>Ver ejemplo de llenado</summary><pre id="pl-ejemplo-texto"></pre></details>
+        </div>
       </div>
 
       <!-- VISTA INGRESO A EVALUACIÓN -->
@@ -1434,6 +1550,121 @@
         setInterval(tickJornada, 1000);
     };
 
+    // ---- Solo cartera BCP: Grabación de contrato y Plantilla de observaciones ----
+    const tieneCarteraBCP = cartera => carteraTokens(cartera).some(c => c.includes('BCP'));
+    const PLANTILLAS_BCP = [
+     {
+      "grupo": "📌 Tipificación correcta",
+      "nombre": "1. Posible PDP (posible negociación)",
+      "texto": "DT:\nDSCTO:\nFecha de vigencia:\nMotivo de no pago:\nSituación actual:\nFecha y hora de llamada:\nInformación adicional:",
+      "ejemplo": "DT: 10.000\nDSCTO: 1000 (Max 1)\nFecha de vigencia: 02/12\nMotivo de no pago: por enfermedad\nSituación actual: esta trabajando\nFecha y hora de llamada: 02/12 5pm\nInformación adicional:"
+     },
+     {
+      "grupo": "📌 Tipificación correcta",
+      "nombre": "2. Volver a llamar",
+      "texto": "DT:\nDSCTO:\nHora de llamada:\nObservación:",
+      "ejemplo": "Observación: (trabajando, manejando, reunión)"
+     },
+     {
+      "grupo": "📌 Tipificación correcta",
+      "nombre": "3. Tratamiento (no puede pagar, se brindó opciones de pago)",
+      "texto": "DT:\nDSCTO:\nFecha de vigencia:\nMotivo de no pago:\nSituación actual:\nObservación adicional:\nBúsqueda:",
+      "ejemplo": "Búsqueda: (si trabaja, su negocio está activo en la SUNAT)"
+     },
+     {
+      "grupo": "📌 Registro de promesa de pago",
+      "nombre": "1. PDP Campaña (descuento regular, pago en mes)",
+      "texto": "PDP CAMPAÑA - (DSCTO REGULAR PAGO EN MES)\n\nProducto:\nMonto de deuda total: S/\nMonto de la propuesta: S/\nMotivo de no pago:\nProcedencia de fondos:\nAgencia de pago:\nObservación:",
+      "ejemplo": "Producto: (cliente tiene varios productos)\nMonto de deuda total: S/ 1,104.64\nMonto de la propuesta: S/ 500.00\nMotivo de no pago: Dejó de laborar.\nProcedencia de fondos: Actualmente labora en una financiera, desempeñándose como personal de seguridad.",
+      "nota": "Realizar la grabación de audio según el speech (pestaña Grabación de Contrato)."
+     },
+     {
+      "grupo": "📌 Registro de promesa de pago",
+      "nombre": "2. Acuerdo de pago por excepción",
+      "texto": "REGISTRO DE ACUERDO DE PAGO - EXCEPCIÓN\nGrabación de llamada:\nProducto:\nMonto de deuda: S/\nMonto de la propuesta: S/\nHora de pago:\nObservación:\n\nSustento de la excepción\n\n1. ¿Por qué dejó de cumplir con el pago del crédito?\n\n\n2. ¿Cómo fueron afectados sus ingresos a raíz de no pagar la deuda?\n\n\n3. ¿Cuáles son sus ingresos actualmente?\n\n\n4. ¿Cómo obtendrá el dinero para cancelar?\n",
+      "ejemplo": "REGISTRO DE ACUERDO DE PAGO - EXCEPCIÓN\nGrabación de llamada:\nProducto:\nMonto de deuda: S/ 25,482.01\nMonto de la propuesta: S/ 2,550.00\nHora de pago:\nObservación:\n\nSustento de la excepción\n\n1. ¿Por qué dejó de cumplir con el pago del crédito?\nTT indica que dejó de pagar debido a que su hijo nació con una enfermedad congénita, situación que generó gastos y dificultades familiares.\n\n2. ¿Cómo fueron afectados sus ingresos a raíz de no pagar la deuda?\nTT indica que la situación de salud de su hijo afectó significativamente su situación económica y emocional, generando dificultades para cumplir con sus obligaciones.\n\n3. ¿Cuáles son sus ingresos actualmente?\nActualmente trabaja realizando labores en el campo.\n\n4. ¿Cómo obtendrá el dinero para cancelar?\nTT indica que cuenta con una parte del dinero y que un familiar le prestará la diferencia. Manifiesta su interés en realizar el pago. Señala que efectuará la cancelación mañana a las 4:00 p. m. Se le informa que, en caso de no realizar el pago en la fecha acordada, el descuento será anulado.",
+      "nota": "Realizar la grabación de audio según el speech (pestaña Grabación de Contrato)."
+     },
+     {
+      "grupo": "📌 Seguimiento de PDP",
+      "nombre": "✅ Confirmado / Validado",
+      "texto": "✅ CONFIRMADO / VALIDADO\nCRM:\nSituación actual:\nHora de pago:",
+      "ejemplo": ""
+     },
+     {
+      "grupo": "📌 Seguimiento de PDP",
+      "nombre": "🟡 No confirmado – Vigente",
+      "texto": "🟡 NO CONFIRMADO – VIGENTE\nCRM:\nSituación actual:\nHora de llamada:",
+      "ejemplo": ""
+     },
+     {
+      "grupo": "📌 Seguimiento de PDP",
+      "nombre": "🟡 NOC: Seguimiento de PDP",
+      "texto": "🟡 NOC: Seguimiento de PDP\nNúmero de llamado: 3 intentos\nObservación:\nEnvío de SMS / WhatsApp:",
+      "ejemplo": ""
+     },
+     {
+      "grupo": "📌 Confirmación de pago",
+      "nombre": "Cliente reporta su voucher de pago",
+      "texto": "CONFIRMACIÓN DE PAGO\nMonto de pago:\nFecha de pago:\nTipo de pago: Cancelación / Cuota\nN.° de cuota:\nObservación: Se indica el procedimiento de CNA.",
+      "ejemplo": ""
+     }
+    ];
+    const borradoresPlantilla = {};
+
+    function aplicarMenuBCP() {
+        const ver = tieneCarteraBCP(miCartera);
+        document.querySelectorAll('.menu li.solo-bcp').forEach(li => li.style.display = ver ? '' : 'none');
+    }
+
+    function verSpeech(tipo) {
+        document.querySelectorAll('.speech').forEach(s => s.classList.toggle('activo', s.id === 'speech-' + tipo));
+        document.querySelectorAll('.bcp-tipo').forEach(b => b.classList.toggle('activo', b.dataset.speech === tipo));
+    }
+
+    function iniciarPlantillas() {
+        const sel = document.getElementById('pl-select');
+        if (sel.options.length) return;
+        let grupo = null;
+        PLANTILLAS_BCP.forEach((p, i) => {
+            if (!grupo || grupo.label !== p.grupo) {
+                grupo = document.createElement('optgroup');
+                grupo.label = p.grupo;
+                sel.appendChild(grupo);
+            }
+            grupo.appendChild(new Option(p.nombre, i));
+        });
+        mostrarPlantilla();
+    }
+
+    function mostrarPlantilla() {
+        const i = document.getElementById('pl-select').value;
+        const p = PLANTILLAS_BCP[i];
+        document.getElementById('pl-texto').value = borradoresPlantilla[i] ?? p.texto;
+        document.getElementById('pl-msg').innerText = p.nota || '';
+        const ej = document.getElementById('pl-ejemplo');
+        ej.open = false;
+        ej.style.display = p.ejemplo ? '' : 'none';
+        document.getElementById('pl-ejemplo-texto').textContent = p.ejemplo;
+    }
+
+    function guardarBorradorPlantilla() {
+        borradoresPlantilla[document.getElementById('pl-select').value] = document.getElementById('pl-texto').value;
+    }
+
+    function limpiarPlantilla() {
+        delete borradoresPlantilla[document.getElementById('pl-select').value];
+        mostrarPlantilla();
+    }
+
+    async function copiarPlantilla() {
+        const t = document.getElementById('pl-texto');
+        let ok = true;
+        try { await navigator.clipboard.writeText(t.value); }
+        catch (e) { t.select(); ok = document.execCommand('copy'); }
+        document.getElementById('pl-msg').innerText = ok ? '✔ Copiado' : 'No se pudo copiar: selecciona el texto y usa Ctrl+C';
+    }
+
     function switchTab(tab) {
         document.querySelectorAll('.menu li').forEach(el => el.classList.remove('active'));
         document.getElementById('tab-' + tab.toLowerCase()).classList.add('active');
@@ -1442,13 +1673,18 @@
         document.getElementById('vista-examen').style.display = tab === 'Examen' ? 'block' : 'none';
         document.getElementById('vista-historial').style.display = tab === 'Historial' ? 'block' : 'none';
         document.getElementById('vista-asistencia').style.display = tab === 'Asistencia' ? 'block' : 'none';
+        document.getElementById('vista-grabacion').style.display = tab === 'Grabacion' ? 'block' : 'none';
+        document.getElementById('vista-plantillas').style.display = tab === 'Plantillas' ? 'block' : 'none';
+        if (tab === 'Plantillas') iniciarPlantillas();
         if (tab === 'Asistencia') renderizarMiAsistencia();
         
         let titulos = { 
             'Material': 'Centro de Capacitación', 
             'Examen': 'Rendir Evaluación', 
             'Historial': 'Mis Calificaciones y Avance',
-            'Asistencia': 'Mi Asistencia'
+            'Asistencia': 'Mi Asistencia',
+            'Grabacion': 'Grabación de Contrato',
+            'Plantillas': 'Plantilla de Observaciones'
         };
         document.getElementById('titulo-seccion').innerText = titulos[tab];
     }
@@ -1924,6 +2160,7 @@
         if (dU.success && dniActual) {
             perfilBD = dU.data.find(u => (u.DNI || '').toString().trim() === dniActual);
             miCartera = (perfilBD && perfilBD.Cartera) || '';
+            aplicarMenuBCP();
             if (perfilBD) {
                 document.getElementById('nombre-asesor').innerText = (perfilBD.Nombres || '').split(' ')[0] || dniActual;
                 let xp = parseInt(perfilBD.XP) || 0;
