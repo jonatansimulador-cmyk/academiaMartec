@@ -1145,7 +1145,15 @@
     @keyframes fxPulseChip { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); } 50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); } }
     /* ===== BCP: Grabación de contrato y Plantilla de observaciones ===== */
     .menu { overflow-y: auto; min-height: 0; }
-    #vista-grabacion, #vista-plantillas, #vista-banca { display: none; }
+    #vista-grabacion, #vista-plantillas, #vista-banca, #vista-wsp, #vista-speech { display: none; }
+    .menu li { padding-top: 10px; padding-bottom: 10px; margin-bottom: 4px; }
+    .gu { max-width: 1000px; }
+    .gu h2 { color: #fff; background: #17365d; padding: 10px 18px; border-radius: 10px; font-size: 17px; margin: 22px 0 12px; }
+    .gu h2:first-child { margin-top: 0; }
+    .gu-caja { background: #fff; border: 1px solid #e2e8f0; border-left: 5px solid #2e74b5; border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; line-height: 1.6; font-size: 16px; }
+    .gu-caja h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; color: #64748b; }
+    .gu-caja p, .gu-caja ul { margin: 0; }
+    .gu-caja ul { padding-left: 20px; }
     .bm-img { display: block; width: 100%; height: auto; border: 1px solid #e2e8f0; border-radius: 12px; margin-top: 16px; }
     .bcp-tipos { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
     .bcp-tipo { padding: 12px 18px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #fff; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 13px; color: #475569; cursor: pointer; }
@@ -1204,6 +1212,8 @@
       <li id="tab-grabacion" class="solo-bcp" style="display:none;" onclick="switchTab('Grabacion')">🎙️ Grabación de Contrato</li>
       <li id="tab-plantillas" class="solo-bcp" style="display:none;" onclick="switchTab('Plantillas')">📋 Plantilla de Observaciones</li>
       <li id="tab-banca" class="solo-bcp" style="display:none;" onclick="switchTab('Banca')">📱 Pago Banca Móvil</li>
+      <li id="tab-wsp" class="solo-bcp" style="display:none;" onclick="switchTab('Wsp')">💬 Gestión WSP</li>
+      <li id="tab-speech" class="solo-bcp" style="display:none;" onclick="switchTab('Speech')">🗣️ Speech</li>
       <li onclick="window.location.href='calidad.asesor.html'">🎧 Mi Calidad</li>
       <li onclick="window.location.href='ranking.html'">🏆 Ranking</li>
       <li class="menu-logout" onclick="window.location.href='index.html'">🚪 Cerrar Sesión</li>
@@ -1372,6 +1382,46 @@
           </div>
           <img id="bm-img" class="bm-img" alt="">
         </div>
+      </div>
+
+      <!-- VISTA GESTIÓN WSP (solo cartera BCP) -->
+      <div id="vista-wsp">
+        <div class="table-container pl-wrap" style="display:block;">
+          <label class="pl-label" for="wsp-select">¿Qué necesitas?</label>
+          <select id="wsp-select" class="pl-select" onchange="mostrarWsp()"></select>
+          <textarea id="wsp-texto" class="pl-texto" aria-label="Texto seleccionado"></textarea>
+          <div class="pl-acciones">
+            <button type="button" class="pl-btn principal" onclick="copiarWsp()">📄 Copiar</button>
+            <a id="wsp-link" class="pl-btn" style="text-decoration:none;" target="_blank" rel="noopener">🔗 Abrir página</a>
+            <span class="pl-msg" id="wsp-msg" role="status"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTA SPEECH (solo cartera BCP) -->
+      <div id="vista-speech" class="gu">
+        <h2>01 Apertura</h2>
+          <div class="gu-caja"><h3>Preguntar por el titular</h3><p>Me comunico con el Sr. <span class="sp-dato">[nombres y apellidos del titular]</span>.</p></div>
+          <div class="gu-caja"><h3>Empresa</h3><p>Nos comunicamos del estudio Martec, por encargo de BCP.</p></div>
+          <div class="gu-caja"><h3>Presentación</h3><p>Le saluda <span class="sp-dato sp-asesor">[tu nombre y apellido]</span>.</p></div>
+          <div class="gu-caja"><h3>Primer contacto</h3><p>Producto: <span class="sp-dato">[tarjeta de crédito o crédito efectivo]</span> · Deuda total: S/ <span class="sp-dato">[monto]</span> · Días de atraso: <span class="sp-dato">[días]</span></p></div>
+          <div class="gu-caja"><h3>Contacto reiterado: beneficio</h3><p>Validamos que ya hemos tenido conversaciones con usted referente a su cuenta, tenemos un beneficio para usted el día de hoy.</p></div>
+          <div class="gu-caja"><h3>Contacto reiterado: alternativas</h3><p>Validamos que ya hemos tenido conversaciones con usted referente a su cuenta, queremos ayudarle a buscar una solución y darle alternativas de pago.</p></div>
+        <h2>02 Indagación</h2>
+          <div class="gu-caja"><h3>Motivo de no pago</h3><ul><li>¿Coméntenos por qué dejó de cancelar?</li><li>¿Cuál fue el motivo de su atraso?</li><li>¿A qué se debió su atraso?</li></ul></div>
+          <div class="gu-caja"><h3>Situación económica actual</h3><ul><li>¿Hoy en día usted se encuentra laborando?</li><li>¿Cómo viene solventando sus ingresos?</li><li>¿Alguien lo viene apoyando?</li><li>¿Qué fuente de ingresos está utilizando?</li></ul></div>
+          <div class="gu-caja"><h3>Sustento de pago</h3><ul><li>¿De dónde proviene el dinero?</li><li>¿La procedencia de fondos es de préstamos, ahorros, sueldo, etc.?</li><li>¿Por qué no busca apoyo de familiares o realiza alguna actividad?</li><li>¿Puede solicitar un adelanto de sueldo a su jefe?</li></ul></div>
+        <h2>03 Negociación</h2>
+          <div class="gu-caja"><h3>Urgencia de pago</h3><ul><li>No deje pasar las horas, ya que usted ha sido seleccionado con este descuento exclusivo por el día de hoy.</li><li>Si usted me dice "voy a ver" o "voy a pensarlo", el banco anula el descuento sin poder revocarlo.</li><li>Recuerde que las condiciones varían constantemente y no juegan a favor de usted; hoy es la oportunidad de cancelar la deuda.</li><li>Este beneficio es de ejecución inmediata. Si no paga hoy, regresa al cobro de su deuda total.</li></ul></div>
+          <div class="gu-caja"><h3>Facilidades de pago escalonada</h3><p>Ofrecer en este orden: DT → CR → MAX1 → MAX2.</p></div>
+          <div class="gu-caja"><h3>1. DT (Deuda total)</h3><p>Sr. <span class="sp-dato">[nombre del titular]</span>, a la fecha su deuda total es de S/ <span class="sp-dato">[deuda total]</span>. Lo ideal es que pueda cancelarla para regularizar su situación. ¿Cuenta hoy con ese monto?</p></div>
+          <div class="gu-caja"><h3>2. CR (Monto con descuento)</h3><p>Entiendo. Para ayudarlo, tiene una campaña con descuento: en lugar de S/ <span class="sp-dato">[deuda total]</span>, puede cancelar su deuda con S/ <span class="sp-dato">[monto con descuento]</span>, pagando hasta el <span class="sp-dato">[fecha]</span>. ¿Podemos confirmar su pago?</p></div>
+          <div class="gu-caja"><h3>3. MAX1 (Pago por excepción)</h3><p>Comprendo su situación. Por excepción, puedo elevar una solicitud para que cancele su deuda con S/ <span class="sp-dato">[monto MAX1]</span>. Está sujeta a aprobación. ¿Con este monto podría realizar el pago el <span class="sp-dato">[fecha]</span>?</p></div>
+          <div class="gu-caja"><h3>4. MAX2 (Pago por excepción)</h3><p>Queremos que pueda solucionarlo. Como última alternativa por excepción, puedo solicitar que cancele con S/ <span class="sp-dato">[monto MAX2]</span>, también sujeto a aprobación. ¿Se compromete a pagarlo el <span class="sp-dato">[fecha]</span>?</p></div>
+          <div class="gu-caja"><h3>Otras alternativas de pago</h3><p>Busquemos una solución: abone hoy el 40% o el 50% y el restante lo pactamos para la siguiente fecha. Queremos ayudarlo a solucionar su deuda. ¿Con cuánto podría empezar hoy?</p></div>
+          <div class="gu-caja"><h3>Manejo de objeciones</h3><ul><li>La falta de liquidez es transitoria, pero su reporte negativo en Infocorp permanece activo bloqueando su crecimiento.</li><li>El desempleo es temporal, pero mantener una deuda castigada le destruye el perfil en los filtros de contratación laboral.</li><li>Mi función no es agendar llamadas, sino brindarle una solución. Si cortamos la comunicación, el banco procederá al cobro total de su deuda, anulando el beneficio de forma inmediata.</li><li>El banco no trabaja sobre intenciones y este descuento excepcional es evaluado por alta gerencia; no deje pasar más tiempo, de lo contrario el sistema anulará el beneficio inmediatamente.</li></ul></div>
+          <div class="gu-caja"><h3>Consecuencias</h3><ul><li>Su nombre seguirá reportado en el sistema financiero.</li><li>Si mañana más tarde solicita algún crédito hipotecario o vehicular, no podrá acceder a él, por el simple hecho de no solucionar su deuda con BCP.</li><li>Hoy en día, las empresas formales revisan Infocorp antes de contratar.</li><li>Si mañana sufre una emergencia médica o familiar, ninguna entidad le otorgará un préstamo de auxilio.</li><li>El seguir aplazando la cancelación de su deuda le impide alquilar inmuebles formales o financiar proyectos.</li></ul></div>
+          <div class="gu-caja"><h3>Beneficios</h3><ul><li>Limpiar su nombre del sistema financiero le permitirá reinsertarse nuevamente en el sistema bancario, bajo evaluación.</li><li>Obtendrá su Carta de No Adeudo en un plazo de 7 a 14 días hábiles.</li><li>Podrá acceder nuevamente al aplicativo de Yape o solicitar una cuenta de ahorros BCP.</li><li>Tendrá nuevamente su tranquilidad financiera.</li></ul></div>
       </div>
 
       <!-- VISTA INGRESO A EVALUACIÓN -->
@@ -1595,39 +1645,39 @@
      {
       "grupo": "📌 Registro de promesa de pago",
       "nombre": "1. PDP Campaña (descuento regular, pago en mes)",
-      "texto": "PDP CAMPAÑA - (DSCTO REGULAR PAGO EN MES)\n\nProducto:\nMonto de deuda total: S/\nMonto de la propuesta: S/\nMotivo de no pago:\nProcedencia de fondos:\nAgencia de pago:\nObservación:",
+      "texto": "Producto:\nMonto de deuda total: S/\nMonto de la propuesta: S/\nMotivo de no pago:\nProcedencia de fondos:\nAgencia de pago:\nObservación:",
       "ejemplo": "Producto: (cliente tiene varios productos)\nMonto de deuda total: S/ 1,104.64\nMonto de la propuesta: S/ 500.00\nMotivo de no pago: Dejó de laborar.\nProcedencia de fondos: Actualmente labora en una financiera, desempeñándose como personal de seguridad.",
       "nota": "Realizar la grabación de audio según el speech (pestaña Grabación de Contrato)."
      },
      {
       "grupo": "📌 Registro de promesa de pago",
       "nombre": "2. Acuerdo de pago por excepción",
-      "texto": "REGISTRO DE ACUERDO DE PAGO - EXCEPCIÓN\nGrabación de llamada:\nProducto:\nMonto de deuda: S/\nMonto de la propuesta: S/\nHora de pago:\nObservación:\n\nSustento de la excepción\n\n1. ¿Por qué dejó de cumplir con el pago del crédito?\n\n\n2. ¿Cómo fueron afectados sus ingresos a raíz de no pagar la deuda?\n\n\n3. ¿Cuáles son sus ingresos actualmente?\n\n\n4. ¿Cómo obtendrá el dinero para cancelar?\n",
-      "ejemplo": "REGISTRO DE ACUERDO DE PAGO - EXCEPCIÓN\nGrabación de llamada:\nProducto:\nMonto de deuda: S/ 25,482.01\nMonto de la propuesta: S/ 2,550.00\nHora de pago:\nObservación:\n\nSustento de la excepción\n\n1. ¿Por qué dejó de cumplir con el pago del crédito?\nTT indica que dejó de pagar debido a que su hijo nació con una enfermedad congénita, situación que generó gastos y dificultades familiares.\n\n2. ¿Cómo fueron afectados sus ingresos a raíz de no pagar la deuda?\nTT indica que la situación de salud de su hijo afectó significativamente su situación económica y emocional, generando dificultades para cumplir con sus obligaciones.\n\n3. ¿Cuáles son sus ingresos actualmente?\nActualmente trabaja realizando labores en el campo.\n\n4. ¿Cómo obtendrá el dinero para cancelar?\nTT indica que cuenta con una parte del dinero y que un familiar le prestará la diferencia. Manifiesta su interés en realizar el pago. Señala que efectuará la cancelación mañana a las 4:00 p. m. Se le informa que, en caso de no realizar el pago en la fecha acordada, el descuento será anulado.",
+      "texto": "Producto:\nMonto de deuda: S/\nMonto de la propuesta: S/\nHora de pago:\nObservación:\n\nSustento de la excepción\n\n1. ¿Por qué dejó de cumplir con el pago del crédito?\n\n\n2. ¿Cómo fueron afectados sus ingresos a raíz de no pagar la deuda?\n\n\n3. ¿Cuáles son sus ingresos actualmente?\n\n\n4. ¿Cómo obtendrá el dinero para cancelar?",
+      "ejemplo": "Producto:\nMonto de deuda: S/ 25,482.01\nMonto de la propuesta: S/ 2,550.00\nHora de pago:\nObservación:\n\nSustento de la excepción\n\n1. ¿Por qué dejó de cumplir con el pago del crédito?\nTT indica que dejó de pagar debido a que su hijo nació con una enfermedad congénita, situación que generó gastos y dificultades familiares.\n\n2. ¿Cómo fueron afectados sus ingresos a raíz de no pagar la deuda?\nTT indica que la situación de salud de su hijo afectó significativamente su situación económica y emocional, generando dificultades para cumplir con sus obligaciones.\n\n3. ¿Cuáles son sus ingresos actualmente?\nActualmente trabaja realizando labores en el campo.\n\n4. ¿Cómo obtendrá el dinero para cancelar?\nTT indica que cuenta con una parte del dinero y que un familiar le prestará la diferencia. Manifiesta su interés en realizar el pago. Señala que efectuará la cancelación mañana a las 4:00 p. m. Se le informa que, en caso de no realizar el pago en la fecha acordada, el descuento será anulado.",
       "nota": "Realizar la grabación de audio según el speech (pestaña Grabación de Contrato)."
      },
      {
       "grupo": "📌 Seguimiento de PDP",
       "nombre": "✅ Confirmado / Validado",
-      "texto": "✅ CONFIRMADO / VALIDADO\nCRM:\nSituación actual:\nHora de pago:",
+      "texto": "Situación actual:\nHora de pago:",
       "ejemplo": ""
      },
      {
       "grupo": "📌 Seguimiento de PDP",
       "nombre": "🟡 No confirmado – Vigente",
-      "texto": "🟡 NO CONFIRMADO – VIGENTE\nCRM:\nSituación actual:\nHora de llamada:",
+      "texto": "Situación actual:\nHora de llamada:",
       "ejemplo": ""
      },
      {
       "grupo": "📌 Seguimiento de PDP",
       "nombre": "🟡 NOC: Seguimiento de PDP",
-      "texto": "🟡 NOC: Seguimiento de PDP\nNúmero de llamado: 3 intentos\nObservación:\nEnvío de SMS / WhatsApp:",
+      "texto": "Número de llamado: 3 intentos\nObservación:\nEnvío de SMS / WhatsApp:",
       "ejemplo": ""
      },
      {
       "grupo": "📌 Confirmación de pago",
       "nombre": "Cliente reporta su voucher de pago",
-      "texto": "CONFIRMACIÓN DE PAGO\nMonto de pago:\nFecha de pago:\nTipo de pago: Cancelación / Cuota\nN.° de cuota:\nObservación: Se indica el procedimiento de CNA.",
+      "texto": "Monto de pago:\nFecha de pago:\nTipo de pago: Cancelación / Cuota\nN.° de cuota:\nObservación: Se indica el procedimiento de CNA.",
       "ejemplo": ""
      }
     ];
@@ -1722,6 +1772,108 @@
         a.click();
     }
 
+    // ---- Gestión WSP (contenido del Excel "Material de WSP") y Speech ----
+    const MATERIAL_WSP = [
+     {
+      "grupo": "Mensajes de WhatsApp",
+      "nombre": "Saludo",
+      "texto": "Estimado(a) DNI\nLe saluda {ASESOR}. Nos comunicamos por encargo del área de Solución del BCP para invitarlo(a) a un proceso de conciliación y ofrecerle alternativas de pago flexibles.\n\n📌 Gran Campaña Extraordinaria de Descuento\n📌 Carta de No Adeudo gratuita\n💸💳 Nuevas oportunidades y cancelación total de su deuda\n📵 Evite gestiones de cobranza\n⚖️ Evite instancias legales u otros procesos\n\n📱Comuníquese con nosotros para brindarle asesoría personalizada. Beneficio válido por 24 horas"
+     },
+     {
+      "grupo": "Mensajes de WhatsApp",
+      "nombre": "Carta de no adeudo",
+      "texto": "Una vez que haya cancelado la totalidad del acuerdo podrá gestionar su Carta de No Adeudo en cualquiera de nuestras agencias dentro de un plazo de 7 a 14 días hábiles o también puede solicitarla llamando a Banca Telefónica al (01) 311-9898.\n\nSi tiene consultas sobre la propuesta de pago, puede ponerse en contacto llamando al (+51 971 340 631) o por correo al (lider.op2@martec.la), en el horario de lunes a viernes de 8:00 a.m a 6p.m."
+     },
+     {
+      "grupo": "Mensajes de WhatsApp",
+      "nombre": "Declaración vía audio WSP",
+      "texto": "Yo,CLIENTE identificada con DNI XXXXXX, por medio de la presente, dejo constancia de que mantengo una deuda con el Banco de Crédito del Perú (BCP) correspondiente al producto:\n\nPRODUCTO con deuda de XXX SOLES/USD\n\nSe me han otorgado facilidades de pago, estableciendo un monto de XXX Soles para la cancelación total de las deudas, con fecha de pago programada para el\n\nFECHA PAGO\n\nAcreditando el motivo de la deuda reporto mi situacion en referencia:\n\n¿Por qué dejó de cumplir con el pago del crédito?\n¿Cómo fueron afectados sus ingresos a raíz de no pagar la deuda?\n¿Cuáles son sus ingresos actualmente?\n¿Cómo obtendrá el dinero para cancelar?\n\nMe comprometo firmemente a cumplir con el monto y la fecha establecidos, conforme a lo coordinado con la entidad financiera."
+     },
+     {
+      "grupo": "Mensajes de WhatsApp",
+      "nombre": "Recordatorio de pago",
+      "texto": "💳 Estimado/a.  DNI xxxxx--NOMBRE\n Tiene un acuerdo de pago vigente con Banco Crédito de Perú BCP.\n📅 Fecha de pago:\n🏦*Puede realizar el pago en cualquier agencia a nivel nacional\n🕘 En el horario de 9:00 a. m. a 5:00 p. m\n⚠️ En caso de incumplimiento, se procederá con el cobro total de la deuda, incluyendo gastos judiciales, conforme a los medios probatorios que respaldan las facilidades de pago previamente otorgada.\n\nAtentamente,\nÁrea de Cobranzas -BCP-MARTEC."
+     },
+     {
+      "grupo": "Mensajes de WhatsApp",
+      "nombre": "Pagos de tarjeta",
+      "texto": "Pasos a seguir para abono a tarjeta (no transferencia) desde BBVA, Scotiabank, Interbank o BCP de tercero sin deuda:\n\n1 . En la seccion Operaciones ir a la opción \"pago de tarjeta\"\n2. seleccionar tipo de moneda: soles(mn) ó dólares(me)\n3. digitar el numero de cuenta de la tarjeta\n4. ingresar el importe correspondiente del documento/acuerdo.\n5. Compartir el pago y enviarlo por este medio"
+     },
+     {
+      "grupo": "Mensajes de WhatsApp",
+      "nombre": "Acuerdo de pago menor a 1000 soles",
+      "texto": "Estimado, DNI XXXXX-NOMBRE\n\nDe acuerdo con lo conversado, le enviamos el acuerdo de pago para regularizar su Deuda de con Banco de Crédito.\nPuede realizar el pago en cualquier agencia a nivel nacional de Banco Crédito del Perú.\n\n✔️ Nro cta: xxxx\n✔️  Deuda total: xxxx\n✔️ Monto de Cancelacion : xxxx\n        Fecha de pago :\n\n🕘 puede realizar el pago en nuestras agencias autoriza nivel nacional.\nEn los horarios de 09:00 am hasta las 11:00 am.\n⚠️ En caso no realizar el pago en la fecha indicada se anulará automáticamente la propuesta (sin opción a solicitar una nueva propuesta en adelante).\nSaludos Cordiales."
+     },
+     {
+      "grupo": "Búsqueda de número por operador",
+      "nombre": "Claro",
+      "texto": "https://www.claro.com.pe/consulta-de-numero/",
+      "link": true
+     },
+     {
+      "grupo": "Búsqueda de número por operador",
+      "nombre": "Movistar",
+      "texto": "https://www.movistar.com.pe/movil/postpago/conoce-tus-numeros-moviles",
+      "link": true
+     },
+     {
+      "grupo": "Búsqueda de número por operador",
+      "nombre": "Bitel",
+      "texto": "https://bitel.com.pe/asistencia/consulta-linea",
+      "link": true
+     },
+     {
+      "grupo": "Búsqueda de número por operador",
+      "nombre": "Entel",
+      "texto": "https://www.entel.pe/consulta-en-linea/",
+      "link": true
+     }
+    ];
+
+    function iniciarWsp() {
+        const sel = document.getElementById('wsp-select');
+        if (sel.options.length) return;
+        let grupo = null;
+        MATERIAL_WSP.forEach((m, i) => {
+            if (!grupo || grupo.label !== m.grupo) {
+                grupo = document.createElement('optgroup');
+                grupo.label = m.grupo;
+                sel.appendChild(grupo);
+            }
+            grupo.appendChild(new Option(m.nombre, i));
+        });
+        mostrarWsp();
+    }
+
+    function mostrarWsp() {
+        const m = MATERIAL_WSP[document.getElementById('wsp-select').value];
+        const t = document.getElementById('wsp-texto');
+        t.value = m.texto.replace('{ASESOR}', () => nombreAsesor() || '[tu nombre y apellido]');
+        t.style.minHeight = m.link ? '70px' : '340px';
+        t.style.height = '';
+        const a = document.getElementById('wsp-link');
+        a.style.display = m.link ? '' : 'none';
+        if (m.link) a.href = m.texto;
+        document.getElementById('wsp-msg').innerText = '';
+    }
+
+    async function copiarWsp() {
+        const t = document.getElementById('wsp-texto');
+        let ok = true;
+        try { await navigator.clipboard.writeText(t.value); }
+        catch (e) { t.select(); ok = document.execCommand('copy'); }
+        document.getElementById('wsp-msg').innerText = ok ? '✔ Copiado' : 'No se pudo copiar: selecciona el texto y usa Ctrl+C';
+    }
+
+    function nombreAsesor() {
+        return perfilBD ? [perfilBD.Nombres, perfilBD.Apellidos].filter(Boolean).join(' ').trim() : '';
+    }
+
+    function nombrarAsesorEnSpeech() {
+        const nombre = nombreAsesor();
+        if (nombre) document.querySelector('.sp-asesor').textContent = nombre;
+    }
+
     function switchTab(tab) {
         document.querySelectorAll('.menu li').forEach(el => el.classList.remove('active'));
         document.getElementById('tab-' + tab.toLowerCase()).classList.add('active');
@@ -1735,6 +1887,10 @@
         if (tab === 'Plantillas') iniciarPlantillas();
         document.getElementById('vista-banca').style.display = tab === 'Banca' ? 'block' : 'none';
         if (tab === 'Banca') mostrarBanco();
+        document.getElementById('vista-wsp').style.display = tab === 'Wsp' ? 'block' : 'none';
+        document.getElementById('vista-speech').style.display = tab === 'Speech' ? 'block' : 'none';
+        if (tab === 'Wsp') iniciarWsp();
+        if (tab === 'Speech') nombrarAsesorEnSpeech();
         if (tab === 'Asistencia') renderizarMiAsistencia();
         
         let titulos = { 
@@ -1744,7 +1900,9 @@
             'Asistencia': 'Mi Asistencia',
             'Grabacion': 'Grabación de Contrato',
             'Plantillas': 'Plantilla de Observaciones',
-            'Banca': 'Pago Banca Móvil'
+            'Banca': 'Pago Banca Móvil',
+            'Wsp': 'Gestión WSP',
+            'Speech': 'Speech'
         };
         document.getElementById('titulo-seccion').innerText = titulos[tab];
     }
