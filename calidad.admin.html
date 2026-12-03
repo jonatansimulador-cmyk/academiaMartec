@@ -794,7 +794,7 @@
       <div class="table-container vista" id="v-evals">
         <div class="filtros"><input type="text" id="f-busq" class="filter-input" placeholder="🔍 Buscar asesor..." onkeyup="renderEvals()">
           <button class="btn-action btn-excel" onclick="exportar()">📥 Descargar Excel</button></div>
-        <table><thead><tr><th>Fecha</th><th>Asesor</th><th>Supervisor</th><th>Tipo de gestión</th><th style="text-align:center;">Nota /20</th><th>Calificación</th><th>Evidencias</th><th>Evaluó</th><th style="text-align:right;">Acciones</th></tr></thead><tbody id="body-ev"></tbody></table>
+        <table><thead><tr><th>Fecha</th><th>Hora</th><th>Asesor</th><th>Supervisor</th><th>Tipo de gestión</th><th style="text-align:center;">Nota /20</th><th>Calificación</th><th>Evidencias</th><th>Evaluó</th><th style="text-align:right;">Acciones</th></tr></thead><tbody id="body-ev"></tbody></table>
       </div>
       <div class="table-container vista" id="v-config">
         <div id="cfg-aviso" class="warn" style="display:none;">
@@ -917,7 +917,7 @@
         const hechos = new Set(evs.map(e => kDni(e['DNI Asesor'])));
         const pend = asig.filter(a => !hechos.has(kDni(a.DNI))).length;
         const conAudio = evs.filter(e => QC.urls(e.Audios).length).length;
-        return `<tr><td><b>${E(c.Nombres)}</b><br><small style="color:#64748b;">${E(c.DNI)}${norm(c.Estado) === 'activo' ? '' : ' · ' + E(c.Estado)}</small></td><td style="font-size:12px;">${sups.map(E).join('<br>') || '—'}</td><td style="text-align:center;">${asig.length}</td><td style="text-align:center;">${evs.length}</td><td style="text-align:center;">${hechos.size}</td><td style="text-align:center;">${pend ? `<span class="badge-medio">${pend}</span>` : '<span class="badge-activo">0</span>'}</td><td style="text-align:center;">${evs.length ? QC.badgeNota(promedio(evs)) : '—'}</td><td style="text-align:center;">${evs.length ? Math.round(conAudio / evs.length * 100) + '%' : '—'}</td><td>${E(evs[0] ? evs[0].Fecha : '—')}</td></tr>`;
+        return `<tr><td><b>${E(c.Nombres)}</b><br><small style="color:#64748b;">${E(c.DNI)}${norm(c.Estado) === 'activo' ? '' : ' · ' + E(c.Estado)}</small></td><td style="font-size:12px;">${sups.map(E).join('<br>') || '—'}</td><td style="text-align:center;">${asig.length}</td><td style="text-align:center;">${evs.length}</td><td style="text-align:center;">${hechos.size}</td><td style="text-align:center;">${pend ? `<span class="badge-medio">${pend}</span>` : '<span class="badge-activo">0</span>'}</td><td style="text-align:center;">${evs.length ? QC.badgeNota(promedio(evs)) : '—'}</td><td style="text-align:center;">${evs.length ? Math.round(conAudio / evs.length * 100) + '%' : '—'}</td><td>${QC.fechaConHora(evs[0])}</td></tr>`;
       }).join('') || vacio(9, 'No hay usuarios de Calidad creados.');
     }
     function renderAlertas() {
@@ -927,7 +927,7 @@
     const evsTab = () => { const q = norm($('f-busq').value); return EVALS.filter(e => !q || norm(e.Asesor).includes(q)); };
     function renderEvals() {
       const l = evsTab();
-      $('body-ev').innerHTML = l.length ? l.map(e => `<tr><td>${E(e.Fecha)}</td><td>${E(e.Asesor)}</td><td>${E(e.Supervisor)}</td><td style="font-size:12px;">${E(e['Tipo de gestion'])}</td><td style="text-align:center;">${QC.badgeNota(QC.num(e.Nota))}</td><td>${QC.badgeCalif(e.Calificacion)}</td><td>🎧 ${QC.urls(e.Audios).length} &nbsp; 🖼️ ${QC.urls(e.Imagenes).length}</td><td>${E((e.Calidad || '').split(' ')[0])}</td><td style="text-align:right; white-space:nowrap;"><button class="btn-action" style="padding:6px 12px; font-size:11px;" onclick="verEval('${E(e.ID)}')">👁️ Ver</button>${ADMIN ? ` <button class="btn-action btn-dark" style="padding:6px 10px; font-size:11px;" onclick="eliminarEval('${E(e.ID)}')">🗑</button>` : ''}</td></tr>`).join('') : vacio(9, 'Sin evaluaciones con estos filtros.');
+      $('body-ev').innerHTML = l.length ? l.map(e => `<tr><td>${E(e.Fecha)}</td>${QC.tdHora(e)}<td>${E(e.Asesor)}</td><td>${E(e.Supervisor)}</td><td style="font-size:12px;">${E(e['Tipo de gestion'])}</td><td style="text-align:center;">${QC.badgeNota(QC.num(e.Nota))}</td><td>${QC.badgeCalif(e.Calificacion)}</td><td>🎧 ${QC.urls(e.Audios).length} &nbsp; 🖼️ ${QC.urls(e.Imagenes).length}</td><td>${E((e.Calidad || '').split(' ')[0])}</td><td style="text-align:right; white-space:nowrap;"><button class="btn-action" style="padding:6px 12px; font-size:11px;" onclick="verEval('${E(e.ID)}')">👁️ Ver</button>${ADMIN ? ` <button class="btn-action btn-dark" style="padding:6px 10px; font-size:11px;" onclick="eliminarEval('${E(e.ID)}')">🗑</button>` : ''}</td></tr>`).join('') : vacio(10, 'Sin evaluaciones con estos filtros.');
     }
     async function exportar() {
       const sup = $('f-sup').value;
