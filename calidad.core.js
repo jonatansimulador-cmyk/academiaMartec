@@ -36,6 +36,19 @@ const QC = {
     if (p.length !== 3) return '';
     return `${p[2].length === 2 ? '20' + p[2] : p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
   },
+  // Fecha y hora exactas en que Calidad registró la evaluación (columna "Fecha Registro", formato dd/mm/aaaa HH:MM)
+  fechaHoraReg(e) {
+    const t = (e && e['Fecha Registro'] != null ? e['Fecha Registro'] : '').toString().trim(), p = n => String(n).padStart(2, '0');
+    if (!t) return { fecha: '', hora: '' };
+    let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[\sT,]+(\d{1,2}):(\d{2})/);
+    if (m) return { fecha: `${p(m[1])}/${p(m[2])}/${m[3]}`, hora: `${p(m[4])}:${m[5]}` };
+    if (/^\d{4}-\d{2}-\d{2}T/.test(t)) { const d = new Date(t); if (!isNaN(d)) return { fecha: `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, hora: `${p(d.getHours())}:${p(d.getMinutes())}` }; }
+    m = t.match(/(\d{1,2}):(\d{2})/);
+    return m ? { fecha: '', hora: `${p(m[1])}:${m[2]}` } : { fecha: '', hora: '' };
+  },
+  horaReg: e => QC.fechaHoraReg(e).hora,
+  tdHora: e => `<td style="white-space:nowrap; font-weight:700; color:#1e3a8a;">${QC.horaReg(e) ? '🕒 ' + QC.horaReg(e) : '<span style="color:#94a3b8;">—</span>'}</td>`,
+  fechaConHora: e => (e ? QC.esc(e.Fecha) + (QC.horaReg(e) ? ' · ' + QC.horaReg(e) : '') : '—'),
   toast(m) {
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
@@ -201,7 +214,7 @@ const QC = {
     });
     return `
       <div style="display:flex; flex-wrap:wrap; gap:18px; font-size:13px; font-weight:600; margin-bottom:14px;">
-        <div>📅 ${E(e.Fecha)}</div>${e.IDC ? `<div>🔖 IDC: ${E(e.IDC)}</div>` : ''}<div>👤 Sup. ${E(e.Supervisor)}</div>
+        <div>📅 ${E(e.Fecha)}</div>${QC.horaReg(e) ? `<div>🕒 Registrada a las ${E(QC.horaReg(e))}</div>` : ''}${e.IDC ? `<div>🔖 IDC: ${E(e.IDC)}</div>` : ''}<div>👤 Sup. ${E(e.Supervisor)}</div>
         <div>📋 ${E(e['Tipo de gestion'])}</div>${e['Celular Cliente'] ? `<div>📱 Cliente: ${E(e['Celular Cliente'])}</div>` : ''}<div>🎧 Evaluó: ${E(e.Calidad)}</div></div>
       <div class="resultado" style="justify-content:flex-start; margin:0 0 14px;">
         <div><small>PUNTAJE</small><span class="big">${E(e.Puntaje)}%</span></div>
@@ -225,13 +238,13 @@ const QC = {
     try { QC.loader('Preparando Excel...'); await QC.asegurarExcelJS(); } catch (e) { QC.loader(null); return alert(e.message); }
     QC.loader(null);
     const IT = QC.cfg.items, N = IT.length, FIN = Math.max(393, lista.length + 4); // antes fijo en 393: cortaba en silencio a partir de la evaluación 390
-    const cI = 7, cP = 7 + N, cN = 8 + N, cC = 9 + N, cO = 10 + N, COL_FIN = cO + (conCalidad ? 1 : 0);
+    const cI = 7, cP = 7 + N, cN = 8 + N, cC = 9 + N, cO = 10 + N, COL_FIN = cO + (conCalidad ? 2 : 0);
     const L = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('MONITOREO', { views: [{ showGridLines: false, zoomScale: 85 }] });
     const borde = { style: 'thin', color: { argb: 'FFDCE4F7' } }, bordes = { top: borde, left: borde, bottom: borde, right: borde };
     const rell = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
-    [7.4, 10, 38.9, 14.9, 10, 27.6, ...IT.map(() => 11.5), 13.9, 9, 16.3, 94, ...(conCalidad ? [24] : [])].forEach((w, i) => ws.getColumn(i + 1).width = w);
+    [7.4, 10, 38.9, 14.9, 10, 27.6, ...IT.map(() => 11.5), 13.9, 9, 16.3, 94, ...(conCalidad ? [24, 14] : [])].forEach((w, i) => ws.getColumn(i + 1).width = w);
 
     ws.mergeCells(1, 1, 1, COL_FIN - 1); ws.mergeCells(2, 1, 2, COL_FIN - 1); ws.mergeCells('A4:E4');
     ws.getCell('A1').value = titulo; ws.getCell('A1').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E2761' } };
@@ -241,7 +254,7 @@ const QC = {
     ws.getCell('A2').alignment = { vertical: 'top', wrapText: true };
     ws.getRow(1).height = 21.75; ws.getRow(2).height = 27.6; ws.getRow(3).height = 60;
 
-    const cab = ['Fecha', 'IDC', 'Asesor', 'Celular Cliente', 'Supervisor', 'Tipo de gestion', ...IT.map(i => `${i.codigo} ${i.texto}`), 'Puntaje', 'Nota (0-20)', 'Calificación', 'Observaciones (PDP/TAT)', ...(conCalidad ? ['Evaluado por (Calidad)'] : [])];
+    const cab = ['Fecha', 'IDC', 'Asesor', 'Celular Cliente', 'Supervisor', 'Tipo de gestion', ...IT.map(i => `${i.codigo} ${i.texto}`), 'Puntaje', 'Nota (0-20)', 'Calificación', 'Observaciones (PDP/TAT)', ...(conCalidad ? ['Evaluado por (Calidad)', 'Hora de registro'] : [])];
     cab.forEach((t, i) => { const c = ws.getCell(3, i + 1); c.value = t; c.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = rell('FF1E2761'); c.border = bordes; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
 
     ws.getCell('A4').value = 'PESO DEL ÍTEM →'; ws.getCell('A4').font = { name: 'Arial', size: 8.5, bold: true, italic: true, color: { argb: 'FF141A47' } };
@@ -276,7 +289,7 @@ const QC = {
         ws.getCell(r, 4).value = e['Celular Cliente'] || ''; ws.getCell(r, 5).value = e.Supervisor || ''; ws.getCell(r, 6).value = e['Tipo de gestion'] || '';
         IT.forEach((it, i) => ws.getCell(r, cI + i).value = mapa[it.codigo] || null);
         ws.getCell(r, cO).value = e.Observaciones || '';
-        if (conCalidad) ws.getCell(r, cO + 1).value = e.Calidad || '';
+        if (conCalidad) { ws.getCell(r, cO + 1).value = e.Calidad || ''; ws.getCell(r, cO + 2).value = QC.horaReg(e) || ''; }
       }
     }
     ws.dataValidations.add(`${L(cI)}5:${L(cI + N - 1)}${FIN}`, { type: 'list', allowBlank: true, formulae: ['"SI,NO,NA"'] });
