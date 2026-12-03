@@ -1014,6 +1014,29 @@
             <canvas id="chartTeam" height="80"></canvas>
          </div>
 
+         <div style="display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:22px;">
+            <div class="dash-card" style="margin:0;">
+              <h3 style="margin:0; font-size:15px; font-weight:800;">Ranking: Cálculo vs Meta</h3>
+              <div style="font-size:11px; color:#64748b; font-weight:600; margin:2px 0 10px;">Por asesor, en soles, del mes seleccionado.</div>
+              <div style="position:relative; height:260px;"><canvas id="ch-meta"></canvas></div>
+            </div>
+            <div class="dash-card" style="margin:0;">
+              <h3 style="margin:0; font-size:15px; font-weight:800;">Asistencia por día</h3>
+              <div style="font-size:11px; color:#64748b; font-weight:600; margin:2px 0 10px;">Cuántos asesores asistieron, llegaron tarde, faltaron o justificaron cada día.</div>
+              <div style="position:relative; height:260px;"><canvas id="ch-asis"></canvas></div>
+            </div>
+            <div class="dash-card" style="margin:0;">
+              <h3 style="margin:0; font-size:15px; font-weight:800;">Calificaciones de Calidad</h3>
+              <div style="font-size:11px; color:#64748b; font-weight:600; margin:2px 0 10px;">Distribución de las evaluaciones del mes.</div>
+              <div style="position:relative; height:260px;"><canvas id="ch-calif"></canvas></div>
+            </div>
+            <div class="dash-card" style="margin:0;">
+              <h3 style="margin:0; font-size:15px; font-weight:800;">Evolución de Calidad</h3>
+              <div style="font-size:11px; color:#64748b; font-weight:600; margin:2px 0 10px;">Nota promedio del equipo por día (línea) y cantidad de evaluaciones (barras).</div>
+              <div style="position:relative; height:260px;"><canvas id="ch-evol"></canvas></div>
+            </div>
+         </div>
+
          <div class="dash-card" style="margin-top:22px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
               <div>
@@ -1794,6 +1817,7 @@
 
         if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
         if (!filas.length) {
+            destruirGraficosExtra();
             kpis.innerHTML = ''; nota.innerHTML = '';
             tabla.innerHTML = '<div style="padding:28px; text-align:center; color:#64748b; font-weight:600;">No hay asesores activos para reportar.</div>';
             return;
@@ -1866,7 +1890,118 @@
                     { label: 'Calidad % (prom. mes / 20)', data: filas.map(f => f.cal.promMes == null ? null : Math.round(f.cal.promMes / 20 * 100)), backgroundColor: '#22c55e', borderRadius: 8 }
                 ]
             },
-            options: { scales: { y: { beginAtZero: true, suggestedMax: 100, ticks: { callback: v => v + '%' } } } }
+            plugins: [pluginEtiquetas],
+            options: {
+                layout: { padding: { top: 22 } },
+                scales: { y: { beginAtZero: true, suggestedMax: 100, ticks: { callback: v => v + '%' } } },
+                plugins: { etiquetas: { formatter: v => v + '%' }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y}%` } } }
+            }
+        });
+        renderizarGraficosExtra(filas, ym);
+    }
+
+
+
+    /* ===== Plugin propio: escribe el valor sobre/dentro de barras, puntos y sectores ===== */
+    const pluginEtiquetas = {
+        id: 'etiquetas',
+        afterDatasetsDraw(chart, args, o) {
+            if (!o || !o.formatter) return;
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.font = `800 ${o.size || 11}px Outfit, sans-serif`;
+            ctx.textAlign = 'center';
+            chart.data.datasets.forEach((ds, di) => {
+                if (o.datasets && !o.datasets.includes(di)) return;
+                const meta = chart.getDatasetMeta(di);
+                if (meta.hidden) return;
+                meta.data.forEach((el, i) => {
+                    const v = ds.data[i];
+                    if (v == null || (o.omitirCero && !v)) return;
+                    const txt = o.formatter(v, ds, i, chart);
+                    if (txt == null || txt === '') return;
+                    let x = el.x, y;
+                    if (o.centro) {                       // dona: centro del sector
+                        const pos = el.tooltipPosition(); x = pos.x; y = pos.y;
+                        ctx.textBaseline = 'middle'; ctx.fillStyle = o.color || '#fff';
+                    } else if (o.dentro) {                // barras apiladas: dentro del segmento
+                        if (Math.abs(el.base - el.y) < 14) return;
+                        y = (el.y + el.base) / 2; ctx.textBaseline = 'middle'; ctx.fillStyle = o.color || '#0f172a';
+                    } else {                              // encima de la barra / punto
+                        y = el.y - 5; ctx.textBaseline = 'bottom'; ctx.fillStyle = o.color || '#0f172a';
+                    }
+                    ctx.fillText(txt, x, y);
+                });
+            });
+            ctx.restore();
+        }
+    };
+
+    /* ===== Gráficos adicionales del reporte ===== */
+    let chartsExtra = {};
+    function destruirGraficosExtra() { Object.values(chartsExtra).forEach(c => c && c.destroy()); chartsExtra = {}; }
+    function renderizarGraficosExtra(filas, ym) {
+        destruirGraficosExtra();
+        const ctx = id => document.getElementById(id).getContext('2d');
+        const nom = f => (f.a.Nombres || '').split(' ').slice(0, 2).join(' ');
+
+        // 1) Cálculo vs Meta por asesor
+        const conRank = filas.filter(f => f.rk.tiene);
+        chartsExtra.meta = new Chart(ctx('ch-meta'), {
+            type: 'bar',
+            data: { labels: conRank.map(nom), datasets: [
+                { label: 'Cálculo (S/)', data: conRank.map(f => Math.round(f.rk.c * 100) / 100), backgroundColor: '#f59e0b', borderRadius: 6 },
+                { label: 'Meta (S/)', data: conRank.map(f => Math.round(f.rk.m * 100) / 100), backgroundColor: '#94a3b8', borderRadius: 6 }
+            ] },
+            plugins: [pluginEtiquetas],
+            options: { maintainAspectRatio: false, layout: { padding: { top: 22 } },
+                scales: { y: { beginAtZero: true, ticks: { callback: v => 'S/ ' + Number(v).toLocaleString('en-US') } } },
+                plugins: { etiquetas: { size: 9, formatter: v => Math.round(v).toLocaleString('en-US') } } }
+        });
+
+        // 2) Asistencia por día (apilado)
+        const base = filas.length ? filas[0].asis.detalle : [];
+        const cuenta = k => base.map((d, i) => filas.filter(f => f.asis.detalle[i] && f.asis.detalle[i].estado === k).length);
+        chartsExtra.asis = new Chart(ctx('ch-asis'), {
+            type: 'bar',
+            data: { labels: base.map(d => d.label), datasets: [
+                { label: 'Asistió', data: cuenta('A'), backgroundColor: '#22c55e' },
+                { label: 'Tardanza', data: cuenta('T'), backgroundColor: '#facc15' },
+                { label: 'Falta', data: cuenta('F'), backgroundColor: '#f43f5e' },
+                { label: 'Justificado', data: cuenta('J'), backgroundColor: '#38bdf8' },
+                { label: 'Sin registro', data: cuenta('S'), backgroundColor: '#e2e8f0' }
+            ] },
+            plugins: [pluginEtiquetas],
+            options: { maintainAspectRatio: false,
+                scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+                plugins: { etiquetas: { dentro: true, omitirCero: true, size: 10, formatter: v => v } } }
+        });
+
+        // 3) Distribución de calificaciones de Calidad (mes)
+        const evs = filas.flatMap(f => f.cal.evsMes).filter(e => numOf(e.Nota) != null);
+        const dist = ['Excelente', 'Cumple', 'Refuerzo inmediato'].map(c => evs.filter(e => califDe(numOf(e.Nota)) === c).length);
+        chartsExtra.calif = new Chart(ctx('ch-calif'), {
+            type: 'doughnut',
+            data: { labels: ['Excelente', 'Cumple', 'Refuerzo inmediato'].map((c, i) => `${c}: ${dist[i]}${evs.length ? ' (' + Math.round(dist[i] / evs.length * 100) + '%)' : ''}`), datasets: [{ data: dist, backgroundColor: ['#22c55e', '#f59e0b', '#f43f5e'] }] },
+            plugins: [pluginEtiquetas],
+            options: { maintainAspectRatio: false, plugins: {
+                legend: { position: 'bottom' }, title: { display: !evs.length, text: 'Sin evaluaciones de Calidad este mes' },
+                etiquetas: { centro: true, omitirCero: true, size: 13, formatter: v => evs.length ? Math.round(v / evs.length * 100) + '%' : '' } } }
+        });
+
+        // 4) Evolución de Calidad por día
+        const porDia = {};
+        evs.forEach(e => { const k = fechaISOc(e.Fecha); if (k) (porDia[k] = porDia[k] || []).push(numOf(e.Nota)); });
+        const dias = Object.keys(porDia).sort();
+        chartsExtra.evol = new Chart(ctx('ch-evol'), {
+            data: { labels: dias.map(d => d.slice(8) + '/' + d.slice(5, 7)), datasets: [
+                { type: 'bar', label: 'N° evaluaciones', data: dias.map(d => porDia[d].length), backgroundColor: 'rgba(148,163,184,.45)', yAxisID: 'y1', borderRadius: 6 },
+                { type: 'line', label: 'Nota promedio', data: dias.map(d => Math.round(promedio(porDia[d]) * 10) / 10), borderColor: '#2563eb', backgroundColor: '#2563eb', tension: .3, yAxisID: 'y' }
+            ] },
+            plugins: [pluginEtiquetas],
+            options: { maintainAspectRatio: false, layout: { padding: { top: 18 } }, plugins: { etiquetas: { datasets: [1], size: 10, color: '#1d4ed8', formatter: v => v } }, scales: {
+                y: { beginAtZero: true, max: 20, title: { display: true, text: 'Nota (0-20)' } },
+                y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: true, text: 'Evaluaciones' } } } }
         });
     }
 
