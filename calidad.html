@@ -1138,6 +1138,9 @@
 
         document.getElementById('nombre-calidad').innerText = 'Calidad ' + ((perfil.Nombres || '').split(' ')[0] || '').toUpperCase();
         miDNI = sesion.usuario.toString();
+        // Plantilla de evaluación que el admin asignó a este usuario de Calidad (por DNI o cartera); si no tiene, la general
+        const tpl = QC.seleccionarPlantillaUsuario(perfil); aplicarConfig(); construirItems(); calcular();
+        if (tpl && tpl.id !== 'DEFAULT') document.getElementById('nombre-calidad').innerText += ' · ' + tpl.nombre;
         miNombreCompleto = perfil.Nombres || '';
         verificarAsistenciaPropia();
         supsAsignados = (perfil.Supervisor || '').split(/[;|]/).map(s => s.trim()).filter(Boolean);
