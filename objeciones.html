@@ -56,6 +56,8 @@
         @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
         @keyframes shakeBubble { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 40%{transform:translateX(5px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
         .bot-shout { animation: shakeBubble 0.35s 5; }
+        @keyframes turnFlash { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,0.85); } 100% { box-shadow: 0 0 0 26px rgba(74,222,128,0); } }
+        .turn-flash .user-bubble { animation: turnFlash 0.9s 3; border-color: #4ade80; }
     </style>
 </head>
 <body class="h-screen flex flex-col p-4 overflow-hidden">
@@ -220,7 +222,7 @@
                 isPaused = true;
                 if(synth.speaking) synth.pause();
                 if(botAudio && !botAudio.paused) botAudio.pause();
-                if(recognition) recognition.stop();
+                resetRespuesta(); if(recognition) recognition.stop();
                 
                 btn.innerHTML = '<i class="fas fa-play mr-2"></i> CONTINUAR';
                 btn.className = "bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition shadow-lg flex items-center";
@@ -260,7 +262,7 @@
                 } else if (!synth.speaking) {
                     try { recognition.start(); } catch(e) {}
                     status.className = "text-sm font-mono text-green-400 flex items-center gap-2 status-listening bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
-                    status.innerHTML = `<i class="fas fa-microphone"></i> TU TURNO (LEE EL GUION)`;
+                    status.innerHTML = `<i class="fas fa-microphone"></i> ¡TU TURNO! HABLA AHORA (LEE EL GUION)`; avisarTurno();
                 }
             }
         }
@@ -270,7 +272,7 @@
             
             isTransitioning = false;
             pendingTransition = false;
-            if(recognition) recognition.stop();
+            resetRespuesta(); if(recognition) recognition.stop();
 
             document.querySelectorAll('.obj-list-item').forEach(el => el.classList.remove('active'));
             document.getElementById(`item-${index}`).classList.add('active');
@@ -385,7 +387,7 @@
                 document.getElementById('userArea').classList.remove('hidden');
 
                 status.className = "text-sm font-mono text-green-400 flex items-center gap-2 status-listening bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
-                status.innerHTML = `<i class="fas fa-microphone"></i> TU TURNO (LEE EL GUION)`;
+                status.innerHTML = `<i class="fas fa-microphone"></i> ¡TU TURNO! HABLA AHORA (LEE EL GUION)`; avisarTurno();
 
                 try { recognition.start(); } catch(e) {}
             };
@@ -430,50 +432,80 @@
             if(currentIndex >= 0 && !isPaused) playBotAudio(objectionsDB[currentIndex].q, objectionsDB[currentIndex].e);
         }
 
+        // --- Respuesta del asesor: tolera pausas y avisa cuando es su turno ---
+        let answerBuffer = '';
+        let silenceTimer = null;
+        const SILENCE_MS = 3000; // silencio continuo (sin hablar) antes de pasar al siguiente
+
+        function resetRespuesta() {
+            answerBuffer = '';
+            if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+        }
+
+        let beepCtx = null;
+        function avisarTurno() {
+            try {
+                beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
+                if (beepCtx.state === 'suspended') beepCtx.resume();
+                [[880, 0], [1175, 0.17]].forEach(([f, t]) => {
+                    const o = beepCtx.createOscillator(), g = beepCtx.createGain(), t0 = beepCtx.currentTime + t;
+                    o.type = 'sine'; o.frequency.value = f;
+                    g.gain.setValueAtTime(0.0001, t0);
+                    g.gain.exponentialRampToValueAtTime(0.4, t0 + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
+                    o.connect(g); g.connect(beepCtx.destination);
+                    o.start(t0); o.stop(t0 + 0.17);
+                });
+            } catch (e) {}
+            const ua = document.getElementById('userArea');
+            if (ua) { ua.classList.remove('turn-flash'); void ua.offsetWidth; ua.classList.add('turn-flash'); }
+            const hint = document.getElementById('micHint');
+            if (hint) hint.innerHTML = "<span class='text-green-400 font-bold'><i class='fas fa-microphone'></i> ¡Habla ahora!</span>";
+        }
+
         function initRecognition() {
             const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
             if(!Speech) return;
             
             recognition = new Speech();
             recognition.lang = 'es-PE';
-            recognition.continuous = false;
+            recognition.continuous = true;
             recognition.interimResults = true;
 
             recognition.onresult = (event) => {
-                if(isTransitioning || isPaused) return;
+                if (isTransitioning || isPaused) return;
 
-                let transcript = '';
-                let isFinal = false;
-
+                let sigueHablando = false;
                 for (let i = event.resultIndex; i < event.results.length; ++i) {
                     if (event.results[i].isFinal) {
-                        transcript = event.results[i][0].transcript;
-                        isFinal = true;
+                        const t = event.results[i][0].transcript;
+                        answerBuffer += t + ' ';
+                    } else {
+                        sigueHablando = true;
                     }
                 }
 
-                // Auto-Avance al detectar lectura (>10 caracteres)
-                if (isFinal && transcript.trim().length > 10) {
-                    isTransitioning = true;
-                    recognition.stop(); 
+                // Cualquier sonido nuevo reinicia la espera: una pausa corta no corta tu respuesta
+                if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
 
-                    const hint = document.getElementById('micHint');
-                    hint.innerHTML = `<span class='text-green-400 font-bold'><i class="fas fa-check-circle mr-1"></i> ¡Excelente manejo! Avanzando...</span>`;
-                    
-                    document.getElementById('statusIndicator').className = "text-sm font-mono text-blue-400 flex items-center gap-2 bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
-                    document.getElementById('statusIndicator').innerHTML = `<i class="fas fa-spinner fa-spin"></i> PROCESANDO...`;
-
-                    // Espera 2s para que termine de leer tranquilo
-                    setTimeout(() => {
-                        if(!isPaused) {
-                            nextObjection();
-                        } else {
-                            pendingTransition = true;
-                        }
-                    }, 2000);
-                    
-                } else if (!isFinal) {
+                if (sigueHablando) {
                     document.getElementById('micHint').innerHTML = "<span class='text-yellow-400'><i class='fas fa-assistive-listening-systems'></i> Escuchando...</span>";
+                    return;
+                }
+
+                if (answerBuffer.trim().length > 10) {
+                    document.getElementById('micHint').innerHTML = "<span class='text-green-400'><i class='fas fa-check'></i> Te escucho... pasaré al siguiente si terminas de hablar</span>";
+                    silenceTimer = setTimeout(() => {
+                        if (isTransitioning || isPaused) return;
+                        isTransitioning = true;
+                        try { recognition.stop(); } catch (e) {}
+                        document.getElementById('micHint').innerHTML = "<span class='text-green-400 font-bold'><i class='fas fa-check-circle mr-1'></i> ¡Listo! Avanzando...</span>";
+                        document.getElementById('statusIndicator').className = "text-sm font-mono text-blue-400 flex items-center gap-2 bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
+                        document.getElementById('statusIndicator').innerHTML = `<i class="fas fa-spinner fa-spin"></i> PROCESANDO...`;
+                        setTimeout(() => {
+                    if (!isPaused) { nextObjection(); } else { pendingTransition = true; }
+                        }, 1000);
+                    }, SILENCE_MS);
                 }
             };
             
