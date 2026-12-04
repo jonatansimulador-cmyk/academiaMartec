@@ -317,10 +317,13 @@
         let speechToken = 0;      // invalida audios anteriores (repetir, cambiar de caso, etc.)
         let resumeSpeech = null;  // continuación pendiente si se pausó entre tramos
         let botVoice = null;
+        const USAR_VOZ_PERSUASION = true; // misma voz del navegador que Persuasión (es-US, velocidad 1.1)
+        const USAR_AUDIOS_MP3 = false;    // true = usar audio/obj_XX.mp3 si existen (generar_audios.py)
         let botAudio = null;      // audio mp3 humano (carpeta audio/) si existe
 
         // Elige una voz en español: mejor local (Microsoft) y masculina; las voces "Google" ignoran tono y volumen
         function pickVoice() {
+            if (USAR_VOZ_PERSUASION) { botVoice = null; return; }
             const vs = synth.getVoices().filter(v => /^es/i.test(v.lang));
             if (!vs.length) return;
             const male = /raul|raúl|pablo|jorge|diego|carlos|juan|andres|andrés|alvaro|álvaro|pedro|miguel|male/i;
@@ -401,7 +404,7 @@
                 const utter = new SpeechSynthesisUtterance(c.text);
                 utter.lang = botVoice ? botVoice.lang : 'es-US';
                 if (botVoice) utter.voice = botVoice;
-                utter.rate = c.rate; utter.pitch = c.pitch; utter.volume = c.vol;
+                utter.rate = c.rate * 1.1; utter.pitch = c.pitch; utter.volume = c.vol;
                 window.currentBotUtterance = utter; // evita que Chrome lo borre a la mitad
 
                 let done = false;
@@ -417,6 +420,7 @@
 
             // 1) Si existe audio/obj_XX.mp3 se reproduce ese audio (voz humana/neural). 2) Si no, voz del navegador.
             const startTTS = () => speakChunk(0);
+            if (!USAR_AUDIOS_MP3) { startTTS(); return; }
             const src = `audio/obj_${String(currentIndex + 1).padStart(2, '0')}.mp3`;
             const a = new Audio(src);
             a.volume = 1;
