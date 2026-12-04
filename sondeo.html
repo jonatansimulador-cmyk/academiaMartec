@@ -294,7 +294,7 @@
 
             // Voz del Coach para contexto
             const preUtter = new SpeechSynthesisUtterance("El cliente dice.");
-            preUtter.lang = 'es-MX'; preUtter.rate = 1.2;
+            preUtter.lang = 'es-MX'; preUtter.rate = 0.95; preUtter.pitch = 0.9;
 
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'es-US'; utter.rate = 1.1;
