@@ -1444,7 +1444,9 @@
           const a = m > 0 ? tot / m : null, p1 = R2(tot - m), p8 = R2(tot - 0.8 * m);
           const al = v.alc ? (v.alc.pct ? v.alc.v : v.alc.v / 100) : null;
           if (al != null && a != null && Math.abs(al - a) > 0.015) w.push(`Alcance leído ${Math.round(al * 100)}% vs calculado ${Math.round(a * 100)}%: revisa total y meta.`);
-          if ((g('p1') != null && Math.abs(Math.abs(g('p1')) - Math.abs(p1)) > 1.5) || (g('p8') != null && Math.abs(Math.abs(g('p8')) - Math.abs(p8)) > 1.5)) w.push('Los pendientes leídos no coinciden con el cálculo (Total − Meta); se usó el cálculo.');
+          // el Pendiente al 100% lleva una barra roja encima y a veces se lee mal: solo se avisa si ninguno de los dos pendientes cuadra
+          const leidos = [['p1', p1], ['p8', p8]].filter(([k]) => g(k) != null);
+          if (leidos.length && leidos.every(([k, c]) => Math.abs(Math.abs(g(k)) - Math.abs(c)) > 1.5)) w.push('Los pendientes leídos no coinciden con el cálculo (Total − Meta); se usó el cálculo.');
           const f = { t: 'cp', n: r.n, m, ec: g('ec') || 0, cc: g('cc') || 0, ep: g('ep') || 0, tj: g('tj') || 0, tot, a, p1, p8 };
           if (w.length) f.w = w.join(' ');
           return f;
@@ -1557,7 +1559,16 @@
         const P = await preparar(imgBlob);
         const w = await Tesseract.createWorker('spa', 1, { logger: m => { if (m.status) $('ocr-estado').innerText = 'Leyendo imagen… ' + (m.status === 'recognizing text' ? Math.round(m.progress * 100) + '%' : ''); } });
         await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
-        const r1 = await w.recognize(P.gris, {}, { blocks: true, text: true }), pw = palabrasDe(r1.data), eleg = $('sel-sup').value, vz = LECTOR.esVanzul(pw);
+        const eleg = $('sel-sup').value;
+        // Cartera INTERBANK (tabla verde con TIMMING): primero se limpian colores y cuadrícula para que no se peguen los nombres ni se mezclen los montos
+        if (/INTERBAN/.test(CART)) {
+          const ri = await w.recognize(await prepararBinaria(imgBlob), {}, { blocks: true, text: true }), pi = palabrasDe(ri.data);
+          if (LECTOR.esCartera(pi)) {
+            const gi = LECTOR.construirCartera({ words: pi, elegido: eleg, dePersonas: supDeAsesores });
+            if (gi.length) { await w.terminate(); grupos = gi; mostrarLectura(); return; }
+          }
+        }
+        const r1 = await w.recognize(P.gris, {}, { blocks: true, text: true }), pw = palabrasDe(r1.data), vz = LECTOR.esVanzul(pw);
         let r2 = null, pwv = [];
         if (vz) { $('ocr-estado').innerText = 'Ranking por bancos detectado. Leyendo con más detalle…'; const r3 = await w.recognize(await prepararBinaria(imgBlob), {}, { blocks: true, text: true }); pwv = palabrasDe(r3.data); }
         else r2 = await w.recognize(P.naranja, {}, { blocks: true, text: true });
@@ -1567,13 +1578,17 @@
         grupos = vz ? LECTOR.construirVanzul({ words: pwv, cols: LECTOR.colsBancos(pw), elegido: eleg, dePersonas: supDeAsesores })
           : cart ? nuevo() : viejo();                            // por bancos (Vanzul), de cartera (tabla verde) o los de siempre (celeste/naranja)
         if (!grupos.length && !vz) grupos = cart ? viejo() : nuevo();   // si el primero no leyó nada, prueba el otro
-        const nAs = grupos.reduce((s, g) => s + g.filas.filter(f => f.t === 'ase' || f.t === 'cp' || f.t === 'vz').length, 0);
-        if (!grupos.length) { $('ocr-estado').innerText = '⚠️ No pude leer filas en esa imagen. Prueba con una captura más grande y nítida.'; return; }
-        const av = grupos.reduce((s, g) => s + g.filas.filter(f => f.w).length, 0);
-        $('ocr-estado').innerText = `✅ Se leyeron ${nAs} asesores de ${grupos.length} supervisor(es)${av ? ` · ${av} fila(s) con aviso para revisar` : ''}. Compáralo con la imagen antes de guardar.`;
-        $('revision').style.display = 'flex'; renderRevision();
+        mostrarLectura();
       } catch (e) { $('ocr-estado').innerText = '❌ ' + e.message; }
       finally { estadoSup(); }
+    }
+
+    function mostrarLectura() {
+      if (!grupos.length) { $('ocr-estado').innerText = '⚠️ No pude leer filas en esa imagen. Prueba con una captura más grande y nítida.'; return; }
+      const nAs = grupos.reduce((s, g) => s + g.filas.filter(f => f.t === 'ase' || f.t === 'cp' || f.t === 'vz').length, 0);
+      const av = grupos.reduce((s, g) => s + g.filas.filter(f => f.w).length, 0);
+      $('ocr-estado').innerText = `✅ Se leyeron ${nAs} asesores de ${grupos.length} supervisor(es)${av ? ` · ${av} fila(s) con aviso para revisar` : ''}. Compáralo con la imagen antes de guardar.`;
+      $('revision').style.display = 'flex'; renderRevision();
     }
 
     // ---------- revisión editable (un bloque por supervisor detectado) ----------
