@@ -913,6 +913,13 @@
     .bars { display:flex; align-items:flex-end; gap:10px; height:170px; padding-top:10px; margin-bottom:14px; }
     .bars .col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; font-size:11px; font-weight:800; color:#475569; }
     .bars .b { width:100%; max-width:48px; border-radius:8px 8px 0 0; margin:3px 0; }
+    /* ===== ENTRENAMIENTO IA ===== */
+    #vista-entrenamiento { display:none; height:100%; flex-direction:column; gap:10px; }
+    .main-content.modo-entrenamiento { padding:12px 12px 90px; }
+    .entrena-barra { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; }
+    #mic-estado { margin-right:auto; font-size:12px; font-weight:800; }
+    .entrena-barra button { padding:8px 14px; border:1.5px solid #e2e8f0; border-radius:10px; background:#ffffff; font-family:'Outfit',sans-serif; font-weight:700; font-size:12px; cursor:pointer; }
+    #frame-entrenamiento { flex:1; width:100%; min-height:600px; border:0; border-radius:16px; background:#0f172a; }
   </style>
 </head>
 <body>
@@ -932,6 +939,7 @@
       <li id="tab-evaluar" onclick="switchTab('Evaluar')">🎧 Nueva Evaluación</li>
       <li id="tab-historial" onclick="switchTab('Historial')">🗂️ Historial</li>
       <li id="tab-evolutivo" onclick="switchTab('Evolutivo')">📈 Evolutivo semanal</li>
+      <li id="tab-entrenamiento" onclick="switchTab('Entrenamiento')">🤖 ENTRENAMIENTO IA</li>
       <li class="menu-logout" onclick="localStorage.removeItem('martec_user'); window.location.href='index.html'">🚪 Cerrar Sesión</li>
     </ul>
   </div>
@@ -950,6 +958,18 @@
         <div>⚠️ No se encontró la hoja <b>Calidad</b> en el Excel de Google, por eso aún no se pueden guardar evaluaciones.</div>
         <div style="margin-top:6px; font-weight:500;">Crea una pestaña llamada exactamente <b>Calidad</b>, haz clic en la celda <b>A1</b>, pega los encabezados y recarga esta página.</div>
         <button class="btn-action" style="margin-top:10px; padding:7px 14px; font-size:12px;" onclick="copiarEncabezados()">📋 Copiar encabezados</button>
+      </div>
+
+      <!-- VISTA ENTRENAMIENTO IA -->
+      <div id="vista-entrenamiento">
+        <div class="entrena-barra">
+          <span id="mic-estado" role="status"></span>
+          <button type="button" onclick="pedirMicrofono()">🎤 Activar micrófono</button>
+          <button type="button" onclick="abrirEntrenamientoAparte()">↗ Abrir en otra pestaña</button>
+          <button type="button" onclick="abrirEntrenamiento(true)">🏠 Inicio del portal</button>
+          <button type="button" onclick="document.getElementById('frame-entrenamiento').requestFullscreen()">⛶ Pantalla completa</button>
+        </div>
+        <iframe id="frame-entrenamiento" title="Entrenamiento IA" allow="microphone *; autoplay *; fullscreen *"></iframe>
       </div>
 
       <!-- MIS ASESORES -->
@@ -1365,11 +1385,65 @@
       catch (_) { prompt('Copia este texto (Ctrl+C) y pégalo en A1 de la hoja Calidad:', txt); }
     }
 
+    // ================= ENTRENAMIENTO IA =================
+    // Banco para el entrenamiento: BCP si la cartera incluye BCP; si no, la primera cartera
+    function bancoDeCartera() {
+        const lista = ((perfil && perfil.Cartera) || '').toString().split(/[;|]/).map(x => x.trim()).filter(Boolean);
+        if (lista.some(c => c.toUpperCase().includes('BCP'))) return 'BCP';
+        return lista[0] || 'BCP';
+    }
+
+    // Deja primer nombre + primer apellido y banco para que speech.html los use en el guion
+    function guardarPerfilEntrenamiento() {
+        const n = (miNombreCompleto || '').toString().trim().split(/\s+/).filter(Boolean);
+        const nom = n[0] || '';
+        const ape = n.length >= 4 ? n[2] : (n.length >= 2 ? n[1] : '');
+        const bonito = [nom, ape].filter(Boolean).join(' ').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+        try { localStorage.setItem('martec_entrenamiento', JSON.stringify({ nombre: bonito, banco: bancoDeCartera() })); } catch (e) {}
+    }
+
+    // Carga el portal al entrar y lo descarga al salir (así se apagan el micrófono y la voz)
+    function abrirEntrenamiento(activo) {
+        const frame = document.getElementById('frame-entrenamiento');
+        if (activo) { guardarPerfilEntrenamiento(); frame.src = 'capacitacion.html'; return; }
+        if (!frame.getAttribute('src')) return;
+        try { frame.contentWindow.speechSynthesis.cancel(); } catch (e) {}
+        frame.removeAttribute('src');
+        frame.src = 'about:blank';
+    }
+
+    // Pide el permiso del micrófono desde el panel y muestra el resultado
+    async function pedirMicrofono() {
+        const estado = document.getElementById('mic-estado');
+        const mostrar = (texto, color) => { estado.textContent = texto; estado.style.color = color; };
+        mostrar('🎤 Esperando permiso del micrófono...', '#b45309');
+        try {
+            const audio = await navigator.mediaDevices.getUserMedia({ audio: true });
+            audio.getTracks().forEach(t => t.stop());
+            mostrar('✅ Micrófono permitido', '#15803d');
+        } catch (e) {
+            mostrar(e.name === 'NotFoundError'
+                ? '⚠️ No se detecta ningún micrófono conectado'
+                : '⛔ Micrófono bloqueado: habilítalo en el ícono junto a la dirección y recarga la página', '#e11d48');
+        }
+    }
+
+    // Abre el portal fuera del panel
+    function abrirEntrenamientoAparte() {
+        abrirEntrenamiento(false);
+        guardarPerfilEntrenamiento();
+        window.open('capacitacion.html', '_blank');
+    }
+
     function switchTab(tab) {
       document.querySelectorAll('.menu li').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + tab.toLowerCase()).classList.add('active');
-      const tits = { Asesores: 'Mis Asesores', Evaluar: editandoId ? 'Editar Evaluación de Calidad' : 'Nueva Evaluación de Calidad', Historial: 'Historial de Evaluaciones', Evolutivo: 'Evolutivo semanal por asesor' };
+      const tits = { Asesores: 'Mis Asesores', Evaluar: editandoId ? 'Editar Evaluación de Calidad' : 'Nueva Evaluación de Calidad', Historial: 'Historial de Evaluaciones', Evolutivo: 'Evolutivo semanal por asesor', Entrenamiento: 'ENTRENAMIENTO IA' };
       document.getElementById('titulo-seccion').innerText = tits[tab];
+      document.getElementById('vista-entrenamiento').style.display = tab === 'Entrenamiento' ? 'flex' : 'none';
+      document.querySelector('.main-content').classList.toggle('modo-entrenamiento', tab === 'Entrenamiento');
+      abrirEntrenamiento(tab === 'Entrenamiento');
+      if (tab === 'Entrenamiento') pedirMicrofono();
       document.getElementById('flotante').style.display = tab === 'Evaluar' ? 'flex' : 'none';
       ['asesores', 'evaluar', 'historial', 'evolutivo'].forEach(v => document.getElementById('vista-' + v).style.display = (tab.toLowerCase() === v) ? 'flex' : 'none');
       if (tab === 'Evolutivo') renderizarEvolutivo();
