@@ -1588,6 +1588,11 @@
       USERS.map(u => u.Nombres).concat(previos).forEach(n => { const b = solo(n); if (!b) return; const x = dist(a, b) / Math.max(a.length, b.length); if (x < min) { min = x; mejor = nz(n); } });
       return min <= 0.2 ? mejor : leido;
     }
+    // 210750 leído cuando los montos suman 10750: el "2" es la flecha de la celda, no parte del número
+    function sinIcono(total, suma) {
+      const s = Math.round(suma * 100) / 100, t = String(total), x = String(s);
+      return s > 0 && t !== x && t.endsWith(x) && t.length - x.length <= 2 ? s : total;
+    }
     async function leerCuadricula(w, blob, elegido) {
       const bm = await createImageBitmap(blob), cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
       const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(bm, 0, 0);
@@ -1622,6 +1627,7 @@
           const x = { v: Math.abs(LECTOR.numCP(num)) };
           if (!isNaN(x.v)) v[k] = x;
         }
+        if (v.tot) v.tot.v = sinIcono(v.tot.v, ['ec', 'cc', 'ep', 'tj'].reduce((a, k) => a + (v[k] ? v[k].v : 0), 0));
         if (!v.m || v.m.v < 1000) { if (empezo) filas.push(LECTOR.filaCP(nombre || 'REVISAR NOMBRE', v, ['No se leyó bien esta fila; revísala con la imagen.'])); continue; }
         filas.push(LECTOR.filaCP(nombre || 'REVISAR NOMBRE', v, nombre.length < 5 ? ['No se leyó el nombre; complétalo.'] : []));
       }
