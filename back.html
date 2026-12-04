@@ -926,6 +926,59 @@
     .bars .col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; font-size:11px; font-weight:800; color:#475569; }
     .bars .b { width:100%; max-width:48px; border-radius:8px 8px 0 0; margin:3px 0; }
     .vista { gap:14px; }
+    .asis-top { display:flex; flex-wrap:wrap; gap:14px; align-items:stretch; margin:16px 0 18px 0; }
+    .asis-card { flex:1; min-width:150px; border-radius:16px; padding:14px 18px; border:1.5px solid #e2e8f0; background:#f8fafc; }
+    .asis-card .lbl { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:#64748b; }
+    .asis-card .val { font-size:26px; font-weight:900; margin-top:4px; color:#0f172a; }
+    .asis-card.hora { background:linear-gradient(135deg,#06b6d4 0%,#3b82f6 55%,#6366f1 100%); border:none; }
+    .asis-card.hora .lbl, .asis-card.hora .val { color:#ffffff; }
+    .asis-card.c-A .val { color:#15803d; } .asis-card.c-T .val { color:#854d0e; }
+    .asis-card.c-F .val { color:#be123c; } .asis-card.c-J .val { color:#0369a1; }
+    .asis-badge { display:inline-block; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; text-transform:uppercase; }
+    .asis-badge.A { background:#dcfce7; color:#15803d; }
+    .asis-badge.T { background:#fef9c3; color:#854d0e; }
+    .asis-badge.F { background:#ffe4e6; color:#be123c; }
+    .asis-badge.J { background:#e0f2fe; color:#0369a1; }
+    .asis-badge.S { background:#f1f5f9; color:#64748b; }
+    /* ===== DOCK DE JORNADA (siempre visible) + PANTALLA DE ALMUERZO ===== */
+    .jor-dock { position:fixed; bottom:16px; left:50%; transform:translateX(calc(-50% + 132px)); z-index:900; display:none; align-items:center; gap:10px; padding:10px 14px; border-radius:20px; background:rgba(255,255,255,0.95); backdrop-filter:blur(12px); border:1.5px solid #c7d2fe; box-shadow:0 18px 40px -8px rgba(59,130,246,0.35), 0 4px 12px rgba(15,23,42,0.08); }
+    .jor-info { font-size:12px; font-weight:800; color:#15803d; padding:0 6px; }
+    .jor-btn { padding:13px 20px; border:none; border-radius:14px; font-family:'Outfit',sans-serif; font-weight:800; font-size:13px; color:#ffffff; cursor:pointer; background:var(--primary-grad); box-shadow:0 8px 18px -5px rgba(59,130,246,0.5); transition:0.2s; display:none; }
+    .jor-btn:hover { transform:translateY(-2px); }
+    .jor-btn.salida { background:linear-gradient(135deg,#f43f5e,#e11d48); box-shadow:0 8px 18px -5px rgba(225,29,72,0.5); }
+    .jor-btn.almuerzo { background:linear-gradient(135deg,#f59e0b,#ea580c); box-shadow:0 8px 18px -5px rgba(234,88,12,0.5); }
+    .jor-btn:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+    .lunch-overlay { position:fixed; inset:0; z-index:10000; display:none; justify-content:center; align-items:center; background:radial-gradient(circle at 50% 30%, #fb923c 0%, #ea580c 40%, #7c2d12 100%); }
+    .lunch-card { text-align:center; color:#ffffff; padding:30px; max-width:640px; width:92%; }
+    .lunch-emoji { font-size:90px; line-height:1; animation:floatChar 2.4s ease-in-out infinite; }
+    .lunch-card h1 { margin:10px 0 6px; font-size:46px; font-weight:900; letter-spacing:-1px; }
+    .lunch-card p { margin:6px 0; font-size:16px; font-weight:600; opacity:0.92; }
+    .lunch-timer { font-family:'Courier New',monospace; font-size:72px; font-weight:700; letter-spacing:4px; margin:18px 0; text-shadow:0 0 30px rgba(255,255,255,0.4); }
+    .lunch-btn { margin-top:18px; width:100%; padding:26px; border:none; border-radius:22px; font-family:'Outfit',sans-serif; font-size:26px; font-weight:900; letter-spacing:1px; color:#7c2d12; background:#ffffff; cursor:pointer; box-shadow:0 20px 50px rgba(0,0,0,0.35), inset 0 -6px 0 rgba(0,0,0,0.12); transition:0.2s; }
+    .lunch-btn:hover { transform:translateY(-4px) scale(1.02); }
+    .lunch-btn:disabled { opacity:0.6; cursor:wait; transform:none; }
+
+    /* ===== CONFIRMACIÓN FUTURISTA (almuerzo / salida) ===== */
+    #fx-confirm { z-index: 11000; }
+    .fx-confirm-actions { display:flex; gap:12px; margin-top:6px; }
+    .fx-confirm-actions .fx-btn { flex:1.4; }
+    .fx-btn-ghost { flex:1; padding:15px; border-radius:14px; font-family:'Outfit',sans-serif; font-size:14px; font-weight:800; letter-spacing:0.8px; text-transform:uppercase; color:#94a3b8; cursor:pointer; background:rgba(148,163,184,0.1); border:1px solid rgba(148,163,184,0.35); transition:0.2s; }
+    .fx-btn-ghost:hover { color:#e2e8f0; background:rgba(148,163,184,0.2); }
+    .fx-card.warm { border-color:rgba(251,146,60,0.55); box-shadow:0 0 0 1px rgba(234,88,12,0.3), 0 0 45px rgba(249,115,22,0.4), 0 30px 70px rgba(2,6,23,0.6); }
+    .fx-card.warm .fx-tag { color:#fdba74; border-color:rgba(251,146,60,0.55); }
+    .fx-card.warm .fx-ring { border-color:#fb923c; background:radial-gradient(circle, rgba(249,115,22,0.25), transparent 70%); box-shadow:0 0 25px rgba(251,146,60,0.65), inset 0 0 20px rgba(251,146,60,0.25); }
+    .fx-card.warm .fx-btn { background:linear-gradient(135deg,#f59e0b,#ea580c 60%,#dc2626); box-shadow:0 0 28px rgba(234,88,12,0.65), inset 0 1px 1px rgba(255,255,255,0.4); }
+    .fx-card.danger { border-color:rgba(251,113,133,0.55); box-shadow:0 0 0 1px rgba(225,29,72,0.3), 0 0 45px rgba(244,63,94,0.4), 0 30px 70px rgba(2,6,23,0.6); }
+    .fx-card.danger .fx-tag { color:#fda4af; border-color:rgba(251,113,133,0.55); }
+    .fx-card.danger .fx-ring { border-color:#fb7185; background:radial-gradient(circle, rgba(244,63,94,0.25), transparent 70%); box-shadow:0 0 25px rgba(251,113,133,0.65), inset 0 0 20px rgba(251,113,133,0.25); }
+    .fx-card.danger .fx-btn { background:linear-gradient(135deg,#f43f5e,#e11d48 60%,#9f1239); box-shadow:0 0 28px rgba(225,29,72,0.65), inset 0 1px 1px rgba(255,255,255,0.4); }
+
+    @keyframes floatChar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    @keyframes fxIn { from { opacity: 0; transform: scale(0.85) translateY(20px); } to { opacity: 1; transform: none; } }
+    @keyframes fxScan { 0% { top: -20%; } 100% { top: 110%; } }
+    @keyframes fxPulse { 0%, 100% { box-shadow: 0 0 25px rgba(34, 211, 238, 0.6), inset 0 0 20px rgba(34, 211, 238, 0.25); } 50% { box-shadow: 0 0 45px rgba(34, 211, 238, 0.95), inset 0 0 28px rgba(34, 211, 238, 0.4); } }
+    @keyframes fxPulseChip { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); } 50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); } }
+
   </style>
 </head>
 <body>
@@ -942,6 +995,7 @@
     </div>
     <ul class="menu">
       <li id="tab-cargar" class="active" onclick="tab('cargar')">📤 Cargar ranking</li><li id="tab-ranking" class="" onclick="tab('ranking')">🏆 Ranking vigente</li>
+      <li id="tab-asistencia" class="" onclick="tab('asistencia')">📅 Mi Asistencia</li>
       <li class="menu-logout" onclick="localStorage.removeItem('martec_user'); window.location.href='index.html'">🚪 Cerrar Sesión</li>
     </ul>
   </div>
@@ -954,6 +1008,30 @@
         <label style="font-size:13px;">🏦 Cartera <select id="sel-cartera" class="filter-input" onchange="cambiarCartera()"></select></label>
         <label style="font-size:13px;">📅 Periodo (mes del ranking) <input type="month" id="periodo" class="filter-input" onchange="cambiarPeriodo()"></label>
         <span id="info-periodo" style="font-size:12px; color:#64748b; font-weight:700;"></span>
+      </div>
+
+      <!-- ===== MI ASISTENCIA ===== -->
+      <div class="table-container vista" id="v-asistencia">
+         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+           <div>
+             <h2 style="margin:0; font-weight:800;">Mi Asistencia</h2>
+             <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">A: Asistió • T: Tardanza • F: Falta • Justificado (con motivo)</div>
+           </div>
+           <input type="month" id="asis-mes" onchange="renderizarMiAsistencia()" style="padding:10px 14px; border:1.5px solid #e2e8f0; border-radius:12px; font-family:'Outfit',sans-serif; font-weight:700; background:#f8fafc; outline:none;">
+         </div>
+         <div class="asis-top">
+           <div class="asis-card hora"><div class="lbl">⏰ Mi hora de ingreso</div><div class="val" id="asis-hora-ingreso">--:--</div></div>
+           <div class="asis-card c-A"><div class="lbl">Asistencias</div><div class="val" id="asis-cnt-A">0</div></div>
+           <div class="asis-card c-T"><div class="lbl">Tardanzas</div><div class="val" id="asis-cnt-T">0</div></div>
+           <div class="asis-card c-F"><div class="lbl">Faltas</div><div class="val" id="asis-cnt-F">0</div></div>
+           <div class="asis-card c-J"><div class="lbl">Justificadas</div><div class="val" id="asis-cnt-J">0</div></div>
+         </div>
+         <table>
+           <thead>
+             <tr><th>Fecha</th><th>Día</th><th>Estado</th><th>Ingreso</th><th>Ini. almuerzo</th><th>Fin almuerzo</th><th>Salida</th><th>Motivo</th></tr>
+           </thead>
+           <tbody id="body-asistencia-analista"></tbody>
+         </table>
       </div>
 
       <!-- ===== CARGAR RANKING ===== -->
@@ -983,6 +1061,42 @@
   </div>
 
 
+  <!-- DOCK DE JORNADA (Ingreso, Almuerzo y Salida) -->
+  <div class="jor-dock" id="jor-dock">
+    <button type="button" class="jor-btn" id="jor-b-ingreso" onclick="abrirAvisoAsistencia()">⏰ Marcar ingreso</button>
+    <button type="button" class="jor-btn almuerzo" id="jor-b-alm" onclick="marcarJornada('InicioAlmuerzo')">🍽️ Salir a almorzar</button>
+    <button type="button" class="jor-btn salida" id="jor-b-sal" onclick="marcarJornada('HoraSalida')">🏁 Finalizar gestión</button>
+    <span class="jor-info" id="jor-info"></span>
+  </div>
+
+  <!-- PANTALLA COMPLETA DE ALMUERZO (bloquea todo hasta finalizar) -->
+  <div class="lunch-overlay" id="lunch-overlay">
+    <div class="lunch-card">
+      <div class="lunch-emoji">🍽️</div>
+      <h1>Estás en almuerzo</h1>
+      <p>Inicio de almuerzo: <b id="lunch-ini">--:--:--</b></p>
+      <div class="lunch-timer" id="lunch-timer">00:00:00</div>
+      <p>Tu portal está bloqueado hasta que finalices tu almuerzo.</p>
+      <button type="button" class="lunch-btn" id="lunch-btn" onclick="marcarJornada('FinAlmuerzo')">✅ FINALIZAR ALMUERZO</button>
+    </div>
+  </div>
+
+  <!-- CONFIRMACIÓN FUTURISTA -->
+  <div class="fx-overlay" id="fx-confirm">
+    <div class="fx-card" id="fx-confirm-card">
+      <div class="fx-tag" id="fxc-tag">⚡ Confirmación</div>
+      <div class="fx-ring" id="fxc-ring">🍽️</div>
+      <h2 class="fx-title" id="fxc-title">¿Confirmar?</h2>
+      <p class="fx-sub" id="fxc-sub"></p>
+      <div class="fx-clock" id="fxc-clock">--:--:--</div>
+      <div class="fx-date" id="fxc-date"></div>
+      <div class="fx-confirm-actions">
+        <button type="button" class="fx-btn-ghost" id="fxc-cancel">Cancelar</button>
+        <button type="button" class="fx-btn" id="fxc-ok">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- AVISO FUTURISTA: MARCAR ASISTENCIA -->
   <div class="fx-overlay" id="fx-asistencia">
     <div class="fx-card">
@@ -995,7 +1109,6 @@
       <div class="fx-status ok" id="fx-status">Si marcas ahora: PUNTUAL</div>
       <button type="button" class="fx-btn" id="fx-btn-marcar" onclick="marcarAsistenciaPropia()">✔ Marcar asistencia</button>
       <button type="button" class="fx-later" id="fx-btn-later" onclick="cerrarAvisoAsistencia()">Recordarme más tarde</button>
-      <button type="button" class="fx-later" id="fx-btn-ya" style="display:block; margin:6px auto 0; color:#22d3ee;" onclick="yaMarque()">Ya marqué mi asistencia hoy</button>
     </div>
   </div>
 
@@ -1007,12 +1120,14 @@
     const URL_API = 'https://script.google.com/macros/s/AKfycbzyM3I6HcMcI6IwTjI7o9VEZvXYy4i6cEStZORsoBwoDzBP5EMxqYGjI47oyLyuGiue/exec';
     const $ = id => document.getElementById(id), E = QC.esc, norm = QC.norm, kDni = QC.kDni;
     const cerrar = id => $(id).style.display = 'none';
-    const TITULOS = { cargar: '📤 Cargar ranking', ranking: '🏆 Ranking vigente' };
+    const TITULOS = { cargar: '📤 Cargar ranking', ranking: '🏆 Ranking vigente', asistencia: '📅 Mi Asistencia' };
     const SES = QC.sesion(['backoffice']);
     function tab(n) {
       document.querySelectorAll('.menu li[id^=tab-]').forEach(l => l.classList.toggle('active', l.id === 'tab-' + n));
       document.querySelectorAll('.vista').forEach(v => v.style.display = v.id === 'v-' + n ? 'flex' : 'none');
       $('titulo-seccion').innerText = TITULOS[n];
+      const fb = document.querySelector('.filtros'); if (fb) fb.style.display = n === 'asistencia' ? 'none' : '';
+      if (n === 'asistencia') renderizarMiAsistencia();
     }
     const H_RANK = ['ID', 'Periodo', 'Supervisor', 'Datos', 'Subido por', 'Fecha'];
     let miDNI = '', miNombreCompleto = '', relojAsisInterval = null, YO = null, SUPS = [], USERS = [], RANKS = [], hojaOk = true, imgBlob = null, grupos = [];
@@ -1043,7 +1158,7 @@
         return v;
     }
 
-    /* ================= MARCACIÓN DE ASISTENCIA PROPIA ================= */
+    /* ================= JORNADA: INGRESO, ALMUERZO Y SALIDA ================= */
     function ahoraLima() {
         const partes = new Intl.DateTimeFormat('en-GB', {
             timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -1072,131 +1187,417 @@
         chip.innerText = texto;
     }
 
-    // Recuerda en este navegador que ya marcó hoy, para no volver a mostrar el aviso
+
+    let miAsistencia = [];
+    async function cargarAsistenciaPropia() {
+      let ok = false;
+      try {
+        const res = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla: 'Asistencia' }) });
+        const d = await res.json();
+        if (d.success) {
+          ok = true;
+          const dni = miDNI.toString().trim();
+          miAsistencia = (d.data || []).filter(a => (a.DNI || '').toString().trim() === dni).map(normalizarRegistroAsis);
+        }
+      } catch (e) { console.error('No se pudo leer la asistencia propia:', e); }
+      sincronizarConLocalHoy();
+      verificarAsistenciaPropia(ok);
+      jorListo = true;
+      renderizarMiAsistencia();
+      setInterval(tickJornada, 1000);
+    }
+
+    function renderizarMiAsistencia() {
+      const mesInput = document.getElementById('asis-mes');
+      const hoy = new Date();
+      if (!mesInput.value) mesInput.value = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+      const [year, month] = mesInput.value.split('-').map(Number);
+
+      const m = ((YO && YO.HoraIngreso) || '').toString().trim().match(/^(\d{1,2}):(\d{2})/);
+      document.getElementById('asis-hora-ingreso').innerText = m ? `${m[1].padStart(2, '0')}:${m[2]}` : '08:00';
+
+      const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      const hoyMid = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      const total = new Date(year, month, 0).getDate();
+      const cnt = { A: 0, T: 0, F: 0, J: 0 };
+      let filas = '';
+
+      for (let d = 1; d <= total; d++) {
+        const dt = new Date(year, month - 1, d);
+        if (dt.getDay() === 0) continue;
+        const mmdd = `${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const iso = `${year}-${mmdd}`;
+        if (FERIADOS_FIJOS_PE.includes(mmdd) || FERIADOS_MOVILES_PE.includes(iso)) continue;
+        const ddmmyyyy = `${String(d).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+        const reg = miAsistencia.find(r => normFecha(r.Fecha) === ddmmyyyy);
+        const est = reg ? normalizarEstadoAsis(reg.Estado) : '';
+        if (!est && dt > hoyMid) continue;
+
+        let badge;
+        if (est === 'A') { badge = '<span class="asis-badge A">Asistió</span>'; cnt.A++; }
+        else if (est === 'T') { badge = '<span class="asis-badge T">Tardanza</span>'; cnt.T++; }
+        else if (est === 'F') { badge = '<span class="asis-badge F">Falta</span>'; cnt.F++; }
+        else if (est === 'Justificado') { badge = '<span class="asis-badge J">Justificado</span>'; cnt.J++; }
+        else badge = '<span class="asis-badge S">Sin registro</span>';
+
+        const hh = v => (v && v.toString().trim()) ? v : '-';
+        filas += `<tr><td>${ddmmyyyy}</td><td>${diasSemana[dt.getDay()]}</td><td>${badge}</td><td>${reg ? hh(reg.Hora) : '-'}</td><td>${reg ? hh(reg.InicioAlmuerzo) : '-'}</td><td>${reg ? hh(reg.FinAlmuerzo) : '-'}</td><td>${reg ? hh(reg.HoraSalida) : '-'}</td><td>${est === 'Justificado' && reg.Motivo ? reg.Motivo : '-'}</td></tr>`;
+      }
+
+      document.getElementById('asis-cnt-A').innerText = cnt.A;
+      document.getElementById('asis-cnt-T').innerText = cnt.T;
+      document.getElementById('asis-cnt-F').innerText = cnt.F;
+      document.getElementById('asis-cnt-J').innerText = cnt.J;
+      document.getElementById('body-asistencia-propia').innerHTML = filas || '<tr><td colspan="8" style="text-align:center; padding:20px;">No hay días para mostrar en este mes.</td></tr>';
+      actualizarPanelJornada();
+    }
+
+    /* ================= JORNADA: INGRESO, ALMUERZO Y SALIDA ================= */
+    let jorListo = false;
+    const CAMPOS_HORA_ASIS = ['Hora', 'InicioAlmuerzo', 'FinAlmuerzo', 'HoraSalida'];
+
+    function partesLima(d) {
+      const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(d);
+      const g = t => p.find(x => x.type === t).value;
+      return { dd: g('day'), mm: g('month'), yyyy: g('year'), h: g('hour') === '24' ? '00' : g('hour'), mi: g('minute'), s: g('second') };
+    }
+
+    function normFecha(f) {
+      if (f == null) return '';
+      const t = f.toString().trim();
+      if (!t) return '';
+      let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`;
+      m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+      const d = new Date(t);
+      if (!isNaN(d)) { const q = partesLima(d); return `${q.dd}/${q.mm}/${q.yyyy}`; }
+      return t;
+    }
+
+    function normHora(v) {
+      if (v == null) return '';
+      const t = v.toString().trim();
+      if (!t) return '';
+      const m = t.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+      if (m) return `${m[1].padStart(2, '0')}:${m[2]}:${m[3] || '00'}`;
+      const d = new Date(t);
+      if (!isNaN(d)) { const q = partesLima(d); return `${q.h}:${q.mi}:${q.s}`; }
+      return '';
+    }
+
+    function normalizarRegistroAsis(r) {
+      const o = Object.assign({}, r);
+      o.Fecha = normFecha(r.Fecha);
+      CAMPOS_HORA_ASIS.forEach(k => { o[k] = normHora(r[k]); });
+      return o;
+    }
+
+    function claveJornadaHoy() {
+      const n = ahoraLima();
+      return `martec_jornada_${(miDNI || '').toString().trim()}_${n.yyyy}-${n.mm}-${n.dd}`;
+    }
+
+    function guardarJornadaLocal(reg) {
+      try {
+        const o = { Estado: reg.Estado || '' };
+        CAMPOS_HORA_ASIS.forEach(k => { o[k] = reg[k] || ''; });
+        localStorage.setItem(claveJornadaHoy(), JSON.stringify(o));
+      } catch (e) {}
+    }
+
+    function sincronizarConLocalHoy() {
+      const dni = (miDNI || '').toString().trim();
+      if (!dni) return;
+      let loc = null;
+      try { loc = JSON.parse(localStorage.getItem(claveJornadaHoy()) || 'null'); } catch (e) {}
+      if (!loc || !loc.Estado) return;
+      const n = ahoraLima();
+      const fecha = `${n.dd}/${n.mm}/${n.yyyy}`;
+      const reg = miAsistencia.find(r => r.Fecha === fecha && r.Estado);
+      if (!reg) {
+        miAsistencia.push(Object.assign({ DNI: dni, Nombres: (YO && YO.Nombres) || '', Fecha: fecha, Motivo: '' }, loc));
+        return;
+      }
+      CAMPOS_HORA_ASIS.forEach(k => { if (loc[k]) reg[k] = loc[k]; });
+    }
+
+    function registroHoy() {
+      const n = ahoraLima();
+      const fechaHoy = `${n.dd}/${n.mm}/${n.yyyy}`;
+      return miAsistencia.find(r => normFecha(r.Fecha) === fechaHoy && r.Estado) || null;
+    }
+
+    function segundosDe(h) {
+      const m = (h || '').toString().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      return m ? parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3] || 0, 10) : null;
+    }
+
+    function estadoJornada() {
+      const reg = registroHoy();
+      const est = reg ? normalizarEstadoAsis(reg.Estado) : '';
+      const v = k => (reg && reg[k] && reg[k].toString().trim()) ? reg[k].toString().trim() : '';
+      return { reg, est, trabajo: est === 'A' || est === 'T', ini: v('InicioAlmuerzo'), fin: v('FinAlmuerzo'), sal: v('HoraSalida') };
+    }
+
+    function actualizarPanelJornada() {
+      const dock = document.getElementById('jor-dock');
+      const overlay = document.getElementById('lunch-overlay');
+      const n = ahoraLima();
+      if (!jorListo || !(miDNI || '').toString().trim() || !esDiaLaborableHoy(n)) {
+        dock.style.display = 'none';
+        overlay.style.display = 'none';
+        return;
+      }
+      const j = estadoJornada();
+      const enAlmuerzo = j.trabajo && j.ini && !j.fin && !j.sal;
+
+      if (enAlmuerzo) {
+        document.getElementById('lunch-ini').innerText = j.ini;
+        overlay.style.display = 'flex';
+      } else {
+        overlay.style.display = 'none';
+      }
+
+      const show = (id, v) => { document.getElementById(id).style.display = v ? 'inline-block' : 'none'; };
+      const info = document.getElementById('jor-info');
+      info.innerText = '';
+
+      if (j.est === 'F' || j.est === 'Justificado') { dock.style.display = 'none'; return; }
+      dock.style.display = 'flex';
+
+      show('jor-b-ingreso', !j.trabajo);
+      show('jor-b-alm', j.trabajo && !j.ini && !j.sal);
+      show('jor-b-sal', j.trabajo && !j.sal && !enAlmuerzo);
+
+      if (j.sal) info.innerText = `✅ Gestión finalizada a las ${j.sal}`;
+      else if (j.trabajo && j.fin) info.innerText = `🍽️ Almuerzo ${j.ini} → ${j.fin}`;
+    }
+
+    function tickJornada() {
+      const j = estadoJornada();
+      if (!(j.trabajo && j.ini && !j.fin && !j.sal)) return;
+      const n = ahoraLima();
+      const nowS = parseInt(n.h, 10) * 3600 + parseInt(n.mi, 10) * 60 + parseInt(n.s, 10);
+      let d = nowS - (segundosDe(j.ini) || nowS);
+      if (d < 0) d += 86400;
+      const p = x => String(x).padStart(2, '0');
+      document.getElementById('lunch-timer').innerText = `${p(Math.floor(d / 3600))}:${p(Math.floor(d % 3600 / 60))}:${p(d % 60)}`;
+    }
+
+    function confirmarFx({ tag, icon, title, sub, okText, tema }) {
+      return new Promise(resolve => {
+        const ov = document.getElementById('fx-confirm');
+        const card = document.getElementById('fx-confirm-card');
+        card.className = 'fx-card ' + (tema || '');
+        document.getElementById('fxc-tag').innerText = tag;
+        document.getElementById('fxc-ring').innerText = icon;
+        document.getElementById('fxc-title').innerText = title;
+        document.getElementById('fxc-sub').innerText = sub;
+        document.getElementById('fxc-ok').innerText = okText;
+        const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const tick = () => {
+          const n = ahoraLima();
+          const dt = new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10));
+          document.getElementById('fxc-clock').innerText = `${n.h}:${n.mi}:${n.s}`;
+          document.getElementById('fxc-date').innerText = `${dias[dt.getDay()]} ${parseInt(n.dd, 10)} de ${meses[dt.getMonth()]} de ${n.yyyy}`;
+        };
+        tick();
+        const t = setInterval(tick, 1000);
+        const cerrar = r => {
+          clearInterval(t);
+          ov.style.display = 'none';
+          document.getElementById('fxc-ok').onclick = null;
+          document.getElementById('fxc-cancel').onclick = null;
+          resolve(r);
+        };
+        document.getElementById('fxc-ok').onclick = () => cerrar(true);
+        document.getElementById('fxc-cancel').onclick = () => cerrar(false);
+        ov.style.display = 'flex';
+      });
+    }
+
+    async function marcarJornada(campo) {
+      const j = estadoJornada();
+      if (!j.trabajo) return alert('Primero debes marcar tu ingreso.');
+      if (j[{ InicioAlmuerzo: 'ini', FinAlmuerzo: 'fin', HoraSalida: 'sal' }[campo]]) return;
+      if (campo === 'FinAlmuerzo' && !j.ini) return;
+      if (campo === 'HoraSalida' && !(await confirmarFx({ tag: '🏁 Fin de jornada', icon: '🏁', title: '¿Finalizar tu gestión?', sub: 'Se registrará tu hora de salida con la hora exacta de este momento. No podrás modificarla después.', okText: 'Sí, finalizar', tema: 'danger' }))) return;
+      if (campo === 'InicioAlmuerzo' && !(await confirmarFx({ tag: '🍽️ Hora de almuerzo', icon: '🍽️', title: '¿Salir a almorzar?', sub: 'Se registrará el inicio de tu almuerzo y tu portal se bloqueará hasta que presiones "Finalizar almuerzo".', okText: 'Sí, salir a almorzar', tema: 'warm' }))) return;
+
+      const reg = j.reg;
+      const n = ahoraLima();
+      const hora = `${n.h}:${n.mi}:${n.s}`;
+      const registro = Object.assign({}, reg, {
+        DNI: (miDNI || '').toString().trim(),
+        Nombres: (YO && YO.Nombres) || reg.Nombres || '',
+        InicioAlmuerzo: reg.InicioAlmuerzo || '',
+        FinAlmuerzo: reg.FinAlmuerzo || '',
+        HoraSalida: reg.HoraSalida || ''
+      });
+      registro[campo] = hora;
+
+      const ids = ['jor-b-alm', 'jor-b-sal', 'lunch-btn'].map(id => document.getElementById(id));
+      ids.forEach(b => b.disabled = true);
+
+      try {
+        const res = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ action: 'guardar_asistencia', datos: [registro] }) });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+        miAsistencia = miAsistencia.filter(r => r.Fecha !== registro.Fecha);
+        miAsistencia.push(registro);
+        guardarJornadaLocal(registro);
+        renderizarMiAsistencia();
+        actualizarPanelJornada();
+      } catch (e) {
+        alert('❌ No se pudo registrar: ' + (e.message || 'error de conexión'));
+      } finally {
+        ids.forEach(b => b.disabled = false);
+      }
+    }
+
+    /* ================= MARCACIÓN DE ASISTENCIA PROPIA ================= */
+    let avisoAsisYaMostrado = false;
+    const TOLERANCIA_MIN = 5;
+    const HORA_INGRESO_DEFECTO = '08:00';
+
+
+
+    function infoHorarioPropio() {
+      const raw = ((YO && YO.HoraIngreso) || '').toString().trim();
+      const m = raw.match(/^(\d{1,2}):(\d{2})/) || HORA_INGRESO_DEFECTO.match(/^(\d{1,2}):(\d{2})/);
+      const ingresoMin = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+      const limiteMin = ingresoMin + TOLERANCIA_MIN;
+      const fmt = min => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+      return { ingresoMin, limiteMin, ingresoTxt: fmt(ingresoMin), limiteTxt: fmt(limiteMin) };
+    }
+
+
+    function chipSegunEstado(est) {
+      if (est === 'T') setChipAsistencia('tarde', '⚠️ Asistencia marcada (Tardanza)');
+      else if (est === 'F') setChipAsistencia('tarde', '❌ Falta registrada hoy');
+      else if (est === 'Justificado') setChipAsistencia('marcada', '📝 Justificado hoy');
+      else setChipAsistencia('marcada', '✅ Asistencia marcada');
+    }
+
     function claveMarcadoHoy() {
-        const n = ahoraLima();
-        return `martec_asis_marcada_${miDNI}_${n.yyyy}-${n.mm}-${n.dd}`;
+      const n = ahoraLima();
+      return `martec_asis_marcada_${(miDNI || '').toString().trim()}_${n.yyyy}-${n.mm}-${n.dd}`;
     }
 
     function recordarMarcadoHoy(estado) {
-        try { localStorage.setItem(claveMarcadoHoy(), estado || 'A'); } catch (e) {}
+      try { localStorage.setItem(claveMarcadoHoy(), estado || 'A'); } catch (e) {}
     }
 
-    function yaMarque() {
-        recordarMarcadoHoy('A');
-        cerrarAvisoAsistencia();
-        setChipAsistencia('marcada', '✅ Asistencia marcada');
-    }
+    function verificarAsistenciaPropia(lecturaOk) {
+      const dni = (miDNI || '').toString().trim();
+      if (!dni) return;
+      const n = ahoraLima();
+      if (!esDiaLaborableHoy(n)) return;
 
-    async function verificarAsistenciaPropia() {
-        const n = ahoraLima();
-        if (!esDiaLaborableHoy(n)) return; // domingo o feriado: no se marca
+      const reg = registroHoy();
+      if (reg) {
+        const est = normalizarEstadoAsis(reg.Estado);
+        recordarMarcadoHoy(est);
+        chipSegunEstado(est);
+        return;
+      }
 
-        let marcadoLocal = null;
-        try { marcadoLocal = localStorage.getItem(claveMarcadoHoy()); } catch (e) {}
-        if (marcadoLocal) {
-            if (marcadoLocal === 'T') setChipAsistencia('tarde', '⚠️ Asistencia marcada (Tardanza)');
-            else setChipAsistencia('marcada', '✅ Asistencia marcada');
-            return;
-        }
+      let marcadoLocal = null;
+      try { marcadoLocal = localStorage.getItem(claveMarcadoHoy()); } catch (e) {}
+      if (marcadoLocal && !lecturaOk) { chipSegunEstado(marcadoLocal); return; }
 
-        const fechaHoy = `${n.dd}/${n.mm}/${n.yyyy}`;
-        const fechaIso = `${n.yyyy}-${n.mm}-${n.dd}`;
-
-        try {
-            const res = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla: 'Asistencia' }) });
-            const data = await res.json();
-            if (data.success) {
-                const reg = (data.data || []).find(r => r.DNI == miDNI && (r.Fecha === fechaHoy || r.Fecha === fechaIso) && r.Estado);
-                if (reg) {
-                    const est = normalizarEstadoAsis(reg.Estado);
-                    recordarMarcadoHoy(est);
-                    if (est === 'T') setChipAsistencia('tarde', '⚠️ Asistencia marcada (Tardanza)');
-                    else setChipAsistencia('marcada', '✅ Asistencia marcada');
-                    return;
-                }
-            }
-        } catch (e) {
-            console.error('No se pudo verificar la asistencia propia:', e);
-        }
-
-        setChipAsistencia('pendiente', '⏰ Marcar asistencia');
+      setChipAsistencia('pendiente', '⏰ Marcar asistencia');
+      if (!avisoAsisYaMostrado) {
+        avisoAsisYaMostrado = true;
         abrirAvisoAsistencia();
+      }
     }
 
     function actualizarRelojAsistencia() {
-        const n = ahoraLima();
-        document.getElementById('fx-clock').innerText = `${n.h}:${n.mi}:${n.s}`;
-        const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-        const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-        const dt = new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10));
-        document.getElementById('fx-date').innerText = `${dias[dt.getDay()]} ${parseInt(n.dd, 10)} de ${meses[dt.getMonth()]} de ${n.yyyy}`;
+      const n = ahoraLima();
+      const h = infoHorarioPropio();
+      document.getElementById('fx-clock').innerText = `${n.h}:${n.mi}:${n.s}`;
+      const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+      const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const dt = new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10));
+      document.getElementById('fx-date').innerText = `${dias[dt.getDay()]} ${parseInt(n.dd, 10)} de ${meses[dt.getMonth()]} de ${n.yyyy}`;
+      document.getElementById('fx-sub').innerText =
+        `Tu hora de ingreso es ${h.ingresoTxt}. Con ${TOLERANCIA_MIN} min de tolerancia, eres puntual hasta las ${h.limiteTxt}.`;
 
-        const st = document.getElementById('fx-status');
-        if (n.minutosDia > HORA_LIMITE_MIN) {
-            st.className = 'fx-status late';
-            st.innerText = 'Si marcas ahora: TARDANZA';
-        } else {
-            st.className = 'fx-status ok';
-            st.innerText = 'Si marcas ahora: PUNTUAL';
-        }
+      const st = document.getElementById('fx-status');
+      if (n.minutosDia > h.limiteMin) {
+        st.className = 'fx-status late';
+        st.innerText = 'Si marcas ahora: TARDANZA';
+      } else {
+        st.className = 'fx-status ok';
+        st.innerText = 'Si marcas ahora: PUNTUAL';
+      }
     }
 
     function abrirAvisoAsistencia() {
-        if (document.getElementById('asis-chip').classList.contains('marcada') || document.getElementById('asis-chip').classList.contains('tarde')) return;
-        document.getElementById('fx-asistencia').style.display = 'flex';
-        actualizarRelojAsistencia();
-        clearInterval(relojAsisInterval);
-        relojAsisInterval = setInterval(actualizarRelojAsistencia, 1000);
+      const chip = document.getElementById('asis-chip');
+      if (chip.classList.contains('marcada') || chip.classList.contains('tarde')) return;
+      document.getElementById('fx-asistencia').style.display = 'flex';
+      actualizarRelojAsistencia();
+      clearInterval(relojAsisInterval);
+      relojAsisInterval = setInterval(actualizarRelojAsistencia, 1000);
     }
 
     function cerrarAvisoAsistencia() {
-        document.getElementById('fx-asistencia').style.display = 'none';
-        clearInterval(relojAsisInterval);
+      document.getElementById('fx-asistencia').style.display = 'none';
+      clearInterval(relojAsisInterval);
     }
 
     async function marcarAsistenciaPropia() {
-        const n = ahoraLima();
-        const estado = n.minutosDia > HORA_LIMITE_MIN ? 'T' : 'A';
-        const btn = document.getElementById('fx-btn-marcar');
-        btn.disabled = true;
-        btn.innerText = 'Registrando...';
+      const n = ahoraLima();
+      const h = infoHorarioPropio();
+      const tarde = n.minutosDia > h.limiteMin;
+      const estado = tarde ? 'T' : 'A';
+      const btn = document.getElementById('fx-btn-marcar');
+      btn.disabled = true;
+      btn.innerText = 'Registrando...';
 
-        const registro = {
-            DNI: miDNI,
-            Nombres: miNombreCompleto,
-            Fecha: `${n.dd}/${n.mm}/${n.yyyy}`,
-            Estado: estado,
-            Motivo: '',
-            Hora: `${n.h}:${n.mi}:${n.s}`
-        };
+      const registro = {
+        DNI: (miDNI || '').toString().trim(),
+        Nombres: (YO && YO.Nombres) || '',
+        Fecha: `${n.dd}/${n.mm}/${n.yyyy}`,
+        Estado: estado,
+        Motivo: '',
+        Hora: `${n.h}:${n.mi}:${n.s}`
+      };
 
-        try {
-            const res = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ action: 'guardar_asistencia', datos: [registro] }) });
-            const data = await res.json();
-            if (!data.success) throw new Error(data.message);
+      try {
+        const res = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ action: 'guardar_asistencia', datos: [registro] }) });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
 
-            clearInterval(relojAsisInterval);
-            recordarMarcadoHoy(estado);
-            document.getElementById('fx-btn-ya').style.display = 'none';
-            const tarde = estado === 'T';
-            document.getElementById('fx-tag').innerText = tarde ? '⚠️ Registro con tardanza' : '✅ Registro exitoso';
-            document.getElementById('fx-ring').innerText = tarde ? '⚠️' : '✅';
-            document.getElementById('fx-title').innerText = tarde ? 'Asistencia registrada (Tardanza)' : '¡Asistencia registrada!';
-            document.getElementById('fx-sub').innerText = tarde
-                ? `Marcaste a las ${registro.Hora}, después de las 08:05.`
-                : `Marcaste a las ${registro.Hora}. Eres puntual, ¡buen trabajo!`;
-            document.getElementById('fx-status').style.display = 'none';
-            btn.style.display = 'none';
-            document.getElementById('fx-btn-later').style.display = 'none';
-            setChipAsistencia(tarde ? 'tarde' : 'marcada', tarde ? '⚠️ Asistencia marcada (Tardanza)' : '✅ Asistencia marcada');
-            setTimeout(() => { document.getElementById('fx-asistencia').style.display = 'none'; }, 3200);
-        } catch (e) {
-            btn.disabled = false;
-            btn.innerText = '✔ Marcar asistencia';
-            alert('❌ No se pudo registrar la asistencia: ' + (e.message || 'error de conexión'));
-        }
+        clearInterval(relojAsisInterval);
+        recordarMarcadoHoy(estado);
+        miAsistencia = miAsistencia.filter(r => r.Fecha !== registro.Fecha);
+        miAsistencia.push(registro);
+        guardarJornadaLocal(registro);
+        renderizarMiAsistencia();
+
+        document.getElementById('fx-tag').innerText = tarde ? '⚠️ Registro con tardanza' : '✅ Registro exitoso';
+        document.getElementById('fx-ring').innerText = tarde ? '⚠️' : '✅';
+        document.getElementById('fx-title').innerText = tarde ? 'Asistencia registrada (Tardanza)' : '¡Asistencia registrada!';
+        document.getElementById('fx-sub').innerText = tarde
+          ? `Marcaste a las ${registro.Hora}. Tu ingreso es ${h.ingresoTxt} y la tolerancia llegaba hasta las ${h.limiteTxt}.`
+          : `Marcaste a las ${registro.Hora}. Eres puntual, ¡buen trabajo!`;
+        document.getElementById('fx-status').style.display = 'none';
+        btn.style.display = 'none';
+        document.getElementById('fx-btn-later').style.display = 'none';
+        setChipAsistencia(tarde ? 'tarde' : 'marcada', tarde ? '⚠️ Asistencia marcada (Tardanza)' : '✅ Asistencia marcada');
+        setTimeout(() => { document.getElementById('fx-asistencia').style.display = 'none'; }, 3200);
+      } catch (e) {
+        btn.disabled = false;
+        btn.innerText = '✔ Marcar asistencia';
+        alert('❌ No se pudo registrar la asistencia: ' + (e.message || 'error de conexión'));
+      }
     }
+
 
 
     // ---------- CARTERA: el BackOffice solo trabaja con una de SUS carteras asignadas (columna Cartera de Usuarios, varias separadas por ;) ----------
@@ -1233,7 +1634,7 @@
       YO = us.find(x => kDni(x.DNI) === kDni(SES.usuario));
       $('nombre-usuario').innerText = YO ? YO.Nombres : 'BackOffice';
       miDNI = SES.usuario.toString(); miNombreCompleto = (YO && YO.Nombres) || '';
-      verificarAsistenciaPropia();
+      cargarAsistenciaPropia();
       hojaOk = !!R.RankingImagen.success; RANKS = (R.RankingImagen.data || []).filter(r => r.ID);
       armarCarteras(); // define CART, SUPS (solo supervisores de la cartera elegida) y llena los selectores
       $('aviso-hojas').style.display = hojaOk ? 'none' : 'block';
