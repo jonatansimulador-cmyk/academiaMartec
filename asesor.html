@@ -1914,10 +1914,24 @@
         if (nombre) document.querySelector('.sp-asesor').textContent = nombre;
     }
 
+    // Banco para el entrenamiento: BCP si la cartera incluye BCP; si no, el nombre de la primera cartera del asesor
+    function bancoDeCartera() {
+        const lista = (miCartera || '').toString().split(/[;|]/).map(x => x.trim()).filter(Boolean);
+        if (lista.some(c => c.toUpperCase().includes('BCP'))) return 'BCP';
+        return lista[0] || 'BCP';
+    }
+
+    // Deja nombre y banco del asesor para que speech.html (mismo sitio) los use en el guion
+    function guardarPerfilEntrenamiento() {
+        const nom = ((perfilBD && perfilBD.Nombres) || '').trim().split(/\s+/)[0] || '';
+        const ape = ((perfilBD && perfilBD.Apellidos) || '').trim().split(/\s+/)[0] || '';
+        try { localStorage.setItem('martec_entrenamiento', JSON.stringify({ nombre: [nom, ape].filter(Boolean).join(' '), banco: bancoDeCartera() })); } catch (e) {}
+    }
+
     // Carga el portal al entrar y lo descarga al salir (así se apagan el micrófono y la voz)
     function abrirEntrenamiento(activo) {
         const frame = document.getElementById('frame-entrenamiento');
-        if (activo) { frame.src = 'capacitacion.html'; return; }
+        if (activo) { guardarPerfilEntrenamiento(); frame.src = 'capacitacion.html'; return; }
         if (!frame.getAttribute('src')) return;
         try { frame.contentWindow.speechSynthesis.cancel(); } catch (e) {}
         frame.removeAttribute('src');
