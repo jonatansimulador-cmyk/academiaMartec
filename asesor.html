@@ -1923,9 +1923,16 @@
 
     // Deja nombre y banco del asesor para que speech.html (mismo sitio) los use en el guion
     function guardarPerfilEntrenamiento() {
-        const nom = ((perfilBD && perfilBD.Nombres) || '').trim().split(/\s+/)[0] || '';
-        const ape = ((perfilBD && perfilBD.Apellidos) || '').trim().split(/\s+/)[0] || '';
-        try { localStorage.setItem('martec_entrenamiento', JSON.stringify({ nombre: [nom, ape].filter(Boolean).join(' '), banco: bancoDeCartera() })); } catch (e) {}
+        // Solo primer nombre + primer apellido. Si hay campo "Apellidos" se usa; si no, se deduce de "Nombres":
+        // 2-3 palabras = Nombre + Apellido(s); 4 o más = Nombre Nombre Apellido Apellido
+        const pal = t => (t || '').toString().trim().split(/\s+/).filter(Boolean);
+        const n = pal(perfilBD && perfilBD.Nombres), ap = pal(perfilBD && perfilBD.Apellidos);
+        let nom = n[0] || '', ape = '';
+        if (ap.length) ape = ap[0];
+        else if (n.length >= 4) ape = n[2];
+        else if (n.length >= 2) ape = n[1];
+        const bonito = [nom, ape].filter(Boolean).join(' ').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+        try { localStorage.setItem('martec_entrenamiento', JSON.stringify({ nombre: bonito, banco: bancoDeCartera() })); } catch (e) {}
     }
 
     // Carga el portal al entrar y lo descarga al salir (así se apagan el micrófono y la voz)
