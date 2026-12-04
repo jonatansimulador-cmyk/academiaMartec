@@ -6,6 +6,7 @@
   <title>BackOffice - Martec</title>
   <script src="calidad.core.js"></script>
   <script src="ranking.vista.js"></script>
+  <script src="ranking.cartera.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap');
     
@@ -950,6 +951,7 @@
 <div class="main-content">
       <div id="aviso-hojas" class="warn" style="display:none;"></div>
       <div class="filtros" style="margin-bottom:0;">
+        <label style="font-size:13px;">🏦 Cartera <select id="sel-cartera" class="filter-input" onchange="cambiarCartera()"></select></label>
         <label style="font-size:13px;">📅 Periodo (mes del ranking) <input type="month" id="periodo" class="filter-input" onchange="cambiarPeriodo()"></label>
         <span id="info-periodo" style="font-size:12px; color:#64748b; font-weight:700;"></span>
       </div>
@@ -957,7 +959,7 @@
       <!-- ===== CARGAR RANKING ===== -->
       <div class="table-container vista" id="v-cargar" style="display:flex;">
         <h3 style="margin:0; font-weight:800;">Subir el ranking de un supervisor</h3>
-        <div style="font-size:12px; color:#64748b; font-weight:600; max-width:720px;">Pega (Ctrl+V) o adjunta la imagen del ranking. La imagen puede traer uno o varios supervisores: la plataforma los separa por su recuadro celeste y guarda las tablas tal como aparecen. Si ya había un ranking de ese supervisor en el periodo, se reemplaza y todos ven el nuevo.</div>
+        <div style="font-size:12px; color:#64748b; font-weight:600; max-width:720px;">Pega (Ctrl+V) o adjunta la imagen del ranking. La imagen puede traer uno o varios supervisores: la plataforma los separa por su recuadro celeste y guarda las tablas tal como aparecen. También lee el ranking de cartera (tabla verde con Meta, Castigo, Prejudicial, Tarjeta, Total, % Alcance y Timming): en ese caso detecta al supervisor por sus asesores. Si ya había un ranking de ese supervisor en el periodo, se reemplaza y todos ven el nuevo.</div>
         <div class="form-grid"><div class="form-group"><label>Supervisor (opcional)</label><select id="sel-sup" onchange="estadoSup()"></select></div></div>
         <div id="sup-estado" style="font-size:12px; font-weight:700; color:#b45309;"></div>
         <div class="file-box" id="drop" tabindex="0" style="text-align:center; cursor:pointer; padding:26px;">
@@ -1013,7 +1015,7 @@
       $('titulo-seccion').innerText = TITULOS[n];
     }
     const H_RANK = ['ID', 'Periodo', 'Supervisor', 'Datos', 'Subido por', 'Fecha'];
-    let miDNI = '', miNombreCompleto = '', relojAsisInterval = null, YO = null, SUPS = [], RANKS = [], hojaOk = true, imgBlob = null, grupos = [];
+    let miDNI = '', miNombreCompleto = '', relojAsisInterval = null, YO = null, SUPS = [], USERS = [], RANKS = [], hojaOk = true, imgBlob = null, grupos = [];
     const nz = s => (s || '').toString().replace(/\s+/g, ' ').trim().toUpperCase();
     const pad = n => String(n).padStart(2, '0');
     const perSel = () => ($('periodo').value || '').replace('-', '');
@@ -1197,27 +1199,50 @@
     }
 
 
+    // ---------- CARTERA: el BackOffice solo trabaja con una de SUS carteras asignadas (columna Cartera de Usuarios, varias separadas por ;) ----------
+    const ctk = v => (v == null ? '' : v).toString().split(/[;|]/).map(x => x.trim().toUpperCase()).filter(Boolean);
+    let CART = '';
+    const enCartera = r => SUPS.some(s => nz(s) === nz(r.Supervisor));
+    function armarCarteras() {
+      const mis = ctk(YO && YO.Cartera), sel = $('sel-cartera');
+      sel.innerHTML = mis.length ? mis.map(c => `<option value="${E(c)}">${E(c)}</option>`).join('') : '<option value="">Sin cartera asignada</option>';
+      let g = ''; try { g = sessionStorage.getItem('martec_cartera_back') || ''; } catch (_) {}
+      if (mis.includes(g)) sel.value = g;
+      sel.disabled = mis.length <= 1;
+      aplicarCartera();
+    }
+    function aplicarCartera() {
+      CART = $('sel-cartera').value;
+      SUPS = !CART ? [] : USERS.filter(u => norm(u.Rol) === 'supervisor' && norm(u.Estado) !== 'cesado' && ctk(u.Cartera).includes(CART)).map(u => u.Nombres).sort((a, b) => a.localeCompare(b));
+      $('sel-sup').innerHTML = '<option value="">— Elegir supervisor —</option>' + SUPS.map(s => `<option>${E(s)}</option>`).join('');
+      try { sessionStorage.setItem('martec_cartera_back', CART); } catch (_) {}
+    }
+    function cambiarCartera() {
+      if (grupos.length && !confirm('Cambiar de cartera descartará la imagen que ya leíste. ¿Continuar?')) { $('sel-cartera').value = CART; return; }
+      if (grupos.length || imgBlob) limpiar();
+      aplicarCartera(); cambiarPeriodo();
+    }
+
     // ---------- carga ----------
     window.onload = async () => {
       if (!SES) return;
       const hoy = new Date(); $('periodo').value = `${hoy.getFullYear()}-${pad(hoy.getMonth() + 1)}`;
       QC.loader('Cargando datos...');
       let R; try { R = await QC.leerVarios(['Usuarios', 'RankingImagen']); } finally { QC.loader(null); }
-      const us = (R.Usuarios.success && R.Usuarios.data) || [];
+      const us = (R.Usuarios.success && R.Usuarios.data) || []; USERS = us;
       YO = us.find(x => kDni(x.DNI) === kDni(SES.usuario));
       $('nombre-usuario').innerText = YO ? YO.Nombres : 'BackOffice';
       miDNI = SES.usuario.toString(); miNombreCompleto = (YO && YO.Nombres) || '';
       verificarAsistenciaPropia();
       hojaOk = !!R.RankingImagen.success; RANKS = (R.RankingImagen.data || []).filter(r => r.ID);
-      SUPS = us.filter(u => norm(u.Rol) === 'supervisor' && norm(u.Estado) !== 'cesado' && QC.carteraVisible(u.Cartera, YO && YO.Cartera)).map(u => u.Nombres).sort((a, b) => a.localeCompare(b));
-      $('sel-sup').innerHTML = '<option value="">— Elegir supervisor —</option>' + SUPS.map(s => `<option>${E(s)}</option>`).join('');
+      armarCarteras(); // define CART, SUPS (solo supervisores de la cartera elegida) y llena los selectores
       $('aviso-hojas').style.display = hojaOk ? 'none' : 'block';
       $('aviso-hojas').innerHTML = `<b>⚠️ Falta la hoja RankingImagen</b> en el Excel de Google. Crea una pestaña con ese nombre exacto, pega los encabezados en la celda <b>A1</b> y recarga.<br><button class="btn-action" style="margin-top:6px; padding:6px 12px; font-size:12px;" onclick="copiarEnc()">📋 Copiar encabezados</button>`;
       cambiarPeriodo();
     };
     async function copiarEnc() { const t = H_RANK.join('\t'); try { await navigator.clipboard.writeText(t); QC.toast('✅ Encabezados copiados. Pégalos en A1'); } catch (_) { prompt('Copia y pega en A1:', t); } }
     function cambiarPeriodo() {
-      const per = perSel(); $('info-periodo').innerText = per ? `${nombrePer(per)} · ${RANKS.filter(r => r.Periodo === per).length} de ${SUPS.length} supervisores con ranking` : '';
+      const per = perSel(); $('info-periodo').innerText = per ? `${nombrePer(per)} · ${RANKS.filter(r => r.Periodo === per && enCartera(r)).length} de ${SUPS.length} supervisores con ranking` : '';
       estadoSup(); renderRanking();
     }
     function estadoSup() {
@@ -1225,9 +1250,9 @@
       $('sup-estado').innerText = !s ? 'Opcional: si la imagen trae el nombre del supervisor, se detecta sola (aunque traiga varios supervisores).' : (r ? '⚠️ Ya tiene ranking en este periodo; al guardar se reemplaza.' : 'Aún sin ranking en este periodo.');
       $('btn-leer').disabled = !imgBlob;
     }
-    function renderRanking() { RK.pintar('ranking', RANKS.filter(r => r.Periodo === perSel()), { borrar: true }); }
+    function renderRanking() { RK.pintar('ranking', RANKS.filter(r => r.Periodo === perSel() && enCartera(r)), { borrar: true }); }
     async function borrarRanking(id) {
-      const r = RANKS.find(x => x.ID === id); if (!r || !confirm(`¿Quitar el ranking de ${r.Supervisor}?`)) return;
+      const r = RANKS.find(x => x.ID === id); if (r && !enCartera(r)) return alert('Ese ranking no pertenece a tu cartera seleccionada.'); if (!r || !confirm(`¿Quitar el ranking de ${r.Supervisor}?`)) return;
       QC.loader('Eliminando...');
       try { const x = await QC.post({ action: 'eliminar', tabla: 'RankingImagen', id }); if (!x.success) throw new Error(x.message); RANKS = RANKS.filter(a => a.ID !== id); cambiarPeriodo(); }
       catch (e) { alert('❌ ' + e.message); } finally { QC.loader(null); }
@@ -1367,7 +1392,141 @@
         });
         return filas;
       }
-      return { construir, cajas, mascara, mejorSup };
+      // ===== TIPO "CARTERA": una sola tabla verde (Meta, Efectivo/Convenio castigo, Efectivo prejudicial, Tarjeta, Total, % alcance, Pendientes) + TIMMING =====
+      const numCP = s => {
+        const neg = /^[-−–—]/.test(s); const t = s.replace(/^[-−–—]/, '').replace(/[^\d.,]/g, '').replace(/[.,]+$/, ''); if (!/\d/.test(t)) return NaN;
+        const i = Math.max(t.lastIndexOf('.'), t.lastIndexOf(',')); let v;
+        if (i < 0) v = parseFloat(t);
+        else if (t.length - i - 1 === 3) v = parseFloat(t.replace(/[.,]/g, ''));            // 96,000 -> miles
+        else v = parseFloat(t.slice(0, i).replace(/[.,]/g, '') + '.' + t.slice(i + 1));     // 12348.1 -> decimal
+        return neg ? -v : v;
+      };
+      const R2 = n => Math.round(n * 100) / 100;
+      const SL = ['m', 'ec', 'cc', 'ep', 'tj', 'tot', 'alc', 'p1', 'p8'];
+      function esCartera(words) {
+        const K = ['PENDIENTE', 'CASTIGO', 'TARJETA', 'CONVENIO', 'PREJUDICIAL', 'TIMMING'], hit = new Set();
+        words.forEach(w => palabras(w.t).forEach(p => { const k = K.find(k => p === k || (p.length >= 6 && lev(p, k) <= 1)); if (k) hit.add(k); }));
+        return hit.size >= 2;
+      }
+      function lineaCP(l) {
+        const w = l.w; let i = 0; const nombre = [];
+        for (; i < w.length; i++) { const t = w[i].t, lim = t.replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, '').toUpperCase(); if (/\d/.test(t)) break; if (!lim) continue; if (!/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ.'\-]*$/.test(lim)) break; nombre.push(lim); }
+        const nums = [];
+        w.slice(i).forEach(x => {
+          const cx = (x.x0 + x.x1) / 2;
+          if (x.t.includes('%')) { const m = x.t.match(/\d+/); if (m) nums.push({ v: parseFloat(m[0]) / 100, s: 2, x: cx, pct: true }); return; }
+          (x.t.match(/[-−–—]?\d[\d.,]*/g) || []).forEach(s => { const v = numCP(s), dig = s.replace(/\D/g, '').length; if (!isNaN(v) && !(dig === 1 && v !== 0)) nums.push({ v, s: dig, x: cx }); });   // un dígito suelto distinto de 0 = ícono mal leído
+        });
+        return { n: nombre.join(' ').replace(/[.'\-]+$/, '').trim(), nums };
+      }
+      function construirCartera({ words, elegido, dePersonas }) {
+        const datos = []; let tim = null;
+        lineas(words).forEach(l => {
+          const limpio = l.txt.toUpperCase().replace(/[^A-Z0-9% ]/g, '');
+          if (/T[I1L]MM?[I1L]NG/.test(limpio)) { const m = l.txt.match(/(\d{1,3})\s*%/); if (m) tim = parseInt(m[1], 10) / 100; return; }
+          const r = lineaCP(l);
+          if (r.n.length >= 5 && r.nums.length >= 4 && !/PENDIENTE|ASESORES|SEGMENTO|CALC|META|TOTAL/i.test(r.n)) datos.push(r);
+        });
+        if (!datos.length) return [];
+        // posición (x) de cada columna = mediana de las filas bien leídas (9 valores: 8 números + el %)
+        const med = a => { a = a.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
+        const limpias = datos.filter(r => r.nums.length === 9), cx = limpias.length ? SL.map((_, k) => med(limpias.map(r => r.nums[k].x))) : null;
+        const filas = datos.map(r => {
+          const v = {}, w = [];
+          if (cx) r.nums.forEach(n => { let k = 0, d = Infinity; cx.forEach((c, j) => { const dd = Math.abs(c - n.x); if (dd < d) { d = dd; k = j; } }); const p = v[SL[k]]; if (!p || n.s > p.s) v[SL[k]] = n; });
+          else { r.nums.slice(0, 9).forEach((n, k) => v[SL[k]] = n); w.push('No pude ubicar las columnas con certeza; revisa los montos.'); }
+          const g = k => v[k] ? v[k].v : null, m = g('m') || 0;
+          const suma = R2([g('ec'), g('cc'), g('ep'), g('tj')].reduce((a, b) => a + (b || 0), 0));
+          let tot = g('tot');
+          if (tot == null) { tot = suma; w.push('No se leyó el total; se calculó sumando los montos.'); }
+          else if (Math.abs(suma - tot) > 1) w.push(`Los montos suman ${suma.toLocaleString('en-US')} pero el total dice ${tot.toLocaleString('en-US')}; revisa cuál está mal.`);
+          if (!m) w.push('No se leyó la meta; complétala.');
+          const a = m > 0 ? tot / m : null, p1 = R2(tot - m), p8 = R2(tot - 0.8 * m);
+          const al = v.alc ? (v.alc.pct ? v.alc.v : v.alc.v / 100) : null;
+          if (al != null && a != null && Math.abs(al - a) > 0.015) w.push(`Alcance leído ${Math.round(al * 100)}% vs calculado ${Math.round(a * 100)}%: revisa total y meta.`);
+          if ((g('p1') != null && Math.abs(Math.abs(g('p1')) - Math.abs(p1)) > 1.5) || (g('p8') != null && Math.abs(Math.abs(g('p8')) - Math.abs(p8)) > 1.5)) w.push('Los pendientes leídos no coinciden con el cálculo (Total − Meta); se usó el cálculo.');
+          const f = { t: 'cp', n: r.n, m, ec: g('ec') || 0, cc: g('cc') || 0, ep: g('ep') || 0, tj: g('tj') || 0, tot, a, p1, p8 };
+          if (w.length) f.w = w.join(' ');
+          return f;
+        });
+        const sup = elegido || (dePersonas ? dePersonas(filas.map(f => f.n)) : '');
+        return [{ sup, rotulo: '', tipo: 'cartera', filas: [{ t: 'tim', n: 'TIMMING', v: tim }, ...filas] }];
+      }
+      // ===== TIPO "BANCOS" (Vanzul): Meta, una columna por banco, Total, Avance, Pendientes + TIMMING =====
+      const BANCOS = [['BBVA', 'BBVA'], ['FINANCIER', 'BANCO FINANCIERO'], ['AREQUIP', 'CAJA AREQUIPA'], ['INTERBAN', 'BANCO INTERBANK'], ['BCP', 'BCP']];
+      const soloLetras = s => (s || '').toUpperCase().replace(/[^A-Z]/g, '');
+      function esVanzul(words) {
+        const t = words.map(w => soloLetras(w.t)).join(' ');
+        return BANCOS.filter(([k]) => t.includes(k)).length >= 3 && /PENDIENTE|TOTAL|META/.test(t);
+      }
+      // nombres de los bancos tal como salen en el encabezado, de izquierda a derecha
+      function colsBancos(words) {
+        const hit = [];
+        words.forEach(w => { const t = soloLetras(w.t), b = BANCOS.find(([k]) => t.includes(k)); if (b && !hit.some(h => h.n === b[1])) hit.push({ n: b[1], x: (w.x0 + w.x1) / 2 }); });
+        return hit.sort((a, b) => a.x - b.x).map(h => h.n);
+      }
+      // deja solo el texto oscuro: borra fondos de color y las líneas de la cuadrícula (así el lector acierta nombres y montos)
+      function binarizar(d, w, h) {
+        const n = w * h, m = new Uint8Array(n), del = new Uint8Array(n), out = new Uint8ClampedArray(n * 4);
+        for (let i = 0, p = 0; p < n; i += 4, p++) m[p] = Math.max(d[i], d[i + 1], d[i + 2]) < 150 ? 1 : 0;
+        const minH = Math.max(40, Math.round(w / 25)), minV = Math.max(60, Math.min(140, Math.round(h / 12)));
+        for (let y = 0; y < h; y++) { let x = 0; while (x < w) { if (!m[y * w + x]) { x++; continue; } const x0 = x; while (x < w && m[y * w + x]) x++; if (x - x0 >= minH) for (let k = x0; k < x; k++) del[y * w + k] = 1; } }
+        for (let x = 0; x < w; x++) { let y = 0; while (y < h) { if (!m[y * w + x]) { y++; continue; } const y0 = y; while (y < h && m[y * w + x]) y++; if (y - y0 >= minV) for (let k = y0; k < y; k++) del[k * w + x] = 1; } }
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const p = y * w + x; let v = 255;
+          if (m[p]) { let borrar = false; for (let dy = -1; dy <= 1 && !borrar; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w && del[yy * w + xx]) { borrar = true; break; } } if (!borrar) v = 0; }
+          const o = p * 4; out[o] = out[o + 1] = out[o + 2] = v; out[o + 3] = 255;
+        }
+        return out;
+      }
+      const esNumVZ = t => /^[-−–—]?\d[\d.,]*%?$/.test(t);
+      function lineaVZ(l) {
+        const nombre = [], nums = []; let ya = false;
+        l.w.forEach(x => {
+          const t = x.t.replace(/[|\[\]{}_=~]/g, '').trim(); if (!t) return; const cx = (x.x0 + x.x1) / 2;
+          if (esNumVZ(t)) {
+            ya = true;
+            if (t.includes('%')) { const m = t.match(/\d+/); if (m) nums.push({ v: parseFloat(m[0]) / 100, s: 2, x: cx, pct: true }); return; }
+            const v = numCP(t), dig = t.replace(/\D/g, '').length; if (!isNaN(v)) nums.push({ v, s: dig, x: cx });
+          } else if (!ya) {
+            const c = t.replace(/!/g, 'I').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ.'\-]/g, '').toUpperCase(); if (c) nombre.push(c);
+          }
+        });
+        return { n: nombre.join(' ').replace(/[.'\-]+$/, '').trim(), nums };
+      }
+      function construirVanzul({ words, cols, elegido, dePersonas }) {
+        const datos = []; let tim = null;
+        lineas(words).forEach(l => {
+          const limpio = l.txt.toUpperCase().replace(/[^A-Z0-9% ]/g, '');
+          if (/T[I1L]MM?[I1L]NG/.test(limpio)) { const m = l.txt.match(/(\d{1,3})\s*%/); if (m) tim = parseInt(m[1], 10) / 100; return; }
+          const r = lineaVZ(l);
+          if (r.n.length >= 5 && r.nums.length >= 6 && !/PENDIENTE|ASESOR|RANKING|TOTAL|META|AVANCE|BBVA|INTERBANK|AREQUIPA|FINANCIERO/i.test(r.n)) datos.push(r);
+        });
+        if (!datos.length) return [];
+        const cnt = {}; datos.forEach(r => { cnt[r.nums.length] = (cnt[r.nums.length] || 0) + 1; });
+        const N = +Object.entries(cnt).filter(([k]) => +k >= 7).sort((a, b) => b[1] - a[1] || b[0] - a[0]).map(e => e[0])[0] || Math.max(...datos.map(r => r.nums.length));
+        const nb = Math.max(1, Math.min(8, N - 5)), nombres = (cols && cols.length === nb) ? cols : (nb === 5 ? BANCOS.map(b => b[1]) : Array.from({ length: nb }, (_, i) => 'Banco ' + (i + 1)));
+        const SLv = ['m', ...Array.from({ length: nb }, (_, i) => 'b' + i), 'tot', 'alc', 'p1', 'p8'];
+        const med = a => { a = a.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
+        const limpias = datos.filter(r => r.nums.length === SLv.length), cx = limpias.length ? SLv.map((_, k) => med(limpias.map(r => r.nums[k].x))) : null;
+        const metas = datos.map(r => 0), filas = datos.map((r, ri) => {
+          const v = {}, w = [];
+          if (cx) r.nums.forEach(n => { let k = 0, d = Infinity; cx.forEach((c, j) => { const dd = Math.abs(c - n.x); if (dd < d) { d = dd; k = j; } }); const p = v[SLv[k]]; if (!p || n.pct || (!p.pct && n.s > p.s)) v[SLv[k]] = n; });
+          else { r.nums.slice(0, SLv.length).forEach((n, k) => v[SLv[k]] = n); w.push('No pude ubicar las columnas con certeza; revisa los montos.'); }
+          const g = k => v[k] ? v[k].v : null, b = Array.from({ length: nb }, (_, i) => g('b' + i) || 0), m = g('m') || 0;
+          const suma = R2(b.reduce((a, x) => a + x, 0)); let tot = g('tot');
+          if (tot == null) { tot = suma; w.push('No se leyó el total; se calculó sumando los bancos.'); }
+          else if (Math.abs(suma - tot) > 1) w.push(`Los bancos suman ${suma.toLocaleString('en-US')} pero el total dice ${tot.toLocaleString('en-US')}; revisa cuál está mal.`);
+          const a = m > 0 ? tot / m : null, al = v.alc ? (v.alc.pct ? v.alc.v : v.alc.v / 100) : null;
+          if (al != null && a != null && Math.abs(al - a) > 0.015) w.push(`Avance leído ${Math.round(al * 100)}% vs calculado ${Math.round(a * 100)}%: revisa total y meta.`);
+          return { t: 'vz', n: r.n, m, b, tot, a, p1: R2(tot - m), p8: R2(tot - 0.8 * m), w: w.join(' ') };
+        });
+        const moda = (() => { const c = {}; filas.forEach(f => { if (f.m) c[f.m] = (c[f.m] || 0) + 1; }); const e = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return e ? +e[0] : 0; })();
+        filas.forEach(f => { if (!f.m && moda) { f.m = moda; f.a = f.tot / moda; f.p1 = R2(f.tot - moda); f.p8 = R2(f.tot - 0.8 * moda); f.w = (f.w ? f.w + ' ' : '') + 'No se leyó la meta; se usó la de las demás filas.'; } if (!f.w) delete f.w; });
+        const sup = elegido || (dePersonas ? dePersonas(filas.map(f => f.n)) : '');
+        return [{ sup, rotulo: '', tipo: 'vanzul', filas: [{ t: 'bkh', n: 'BANCOS', cols: nombres }, { t: 'tim', n: 'TIMMING', v: tim }, ...filas] }];
+      }
+      return { construir, cajas, mascara, mejorSup, esCartera, construirCartera, esVanzul, colsBancos, binarizar, construirVanzul, igual: igualNombre };
     })();
     
     
@@ -1381,6 +1540,14 @@
       const aCanvas = d => { const x = document.createElement('canvas'); x.width = w; x.height = h; x.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); return x; };
       return { w, h, rgb, gris: aCanvas(g), naranja: aCanvas(LECTOR.mascara(rgb).data) };
     }
+    // imagen para rankings por bancos (Vanzul): ampliada y solo con el texto oscuro, sin colores ni cuadrícula
+    async function prepararBinaria(blob) {
+      const bm = await createImageBitmap(blob);
+      let k = Math.min(4, Math.max(1, 6400 / bm.width)); k = Math.min(k, Math.sqrt(24e6 / (bm.width * bm.height)));
+      const w = Math.round(bm.width * k), h = Math.round(bm.height * k), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const c = cv.getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'high'; c.drawImage(bm, 0, 0, w, h);
+      const d = c.getImageData(0, 0, w, h), o = LECTOR.binarizar(d.data, w, h); c.putImageData(new ImageData(o, w, h), 0, 0); return cv;
+    }
     const palabrasDe = d => { let ws = d.words; if (!ws && d.blocks) ws = d.blocks.flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words))); return (ws || []).map(x => ({ t: x.text, x0: x.bbox.x0, y0: x.bbox.y0, x1: x.bbox.x1, y1: x.bbox.y1 })); };
     async function leerImagen() {
       if (!imgBlob) return;
@@ -1390,9 +1557,17 @@
         const P = await preparar(imgBlob);
         const w = await Tesseract.createWorker('spa', 1, { logger: m => { if (m.status) $('ocr-estado').innerText = 'Leyendo imagen… ' + (m.status === 'recognizing text' ? Math.round(m.progress * 100) + '%' : ''); } });
         await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
-        const r1 = await w.recognize(P.gris, {}, { blocks: true, text: true }), r2 = await w.recognize(P.naranja, {}, { blocks: true, text: true }); await w.terminate();
-        grupos = LECTOR.construir({ words: palabrasDe(r1.data), titulos: palabrasDe(r2.data), cajas: LECTOR.cajas(P.rgb), W: P.w, sups: SUPS, elegido: $('sel-sup').value });
-        const nAs = grupos.reduce((s, g) => s + g.filas.filter(f => f.t === 'ase').length, 0);
+        const r1 = await w.recognize(P.gris, {}, { blocks: true, text: true }), pw = palabrasDe(r1.data), eleg = $('sel-sup').value, vz = LECTOR.esVanzul(pw);
+        let r2 = null, pwv = [];
+        if (vz) { $('ocr-estado').innerText = 'Ranking por bancos detectado. Leyendo con más detalle…'; const r3 = await w.recognize(await prepararBinaria(imgBlob), {}, { blocks: true, text: true }); pwv = palabrasDe(r3.data); }
+        else r2 = await w.recognize(P.naranja, {}, { blocks: true, text: true });
+        await w.terminate();
+        const cart = !vz && LECTOR.esCartera(pw);
+        const viejo = () => !r2 ? [] : LECTOR.construir({ words: pw, titulos: palabrasDe(r2.data), cajas: LECTOR.cajas(P.rgb), W: P.w, sups: SUPS, elegido: eleg }), nuevo = () => LECTOR.construirCartera({ words: pw, elegido: eleg, dePersonas: supDeAsesores });
+        grupos = vz ? LECTOR.construirVanzul({ words: pwv, cols: LECTOR.colsBancos(pw), elegido: eleg, dePersonas: supDeAsesores })
+          : cart ? nuevo() : viejo();                            // por bancos (Vanzul), de cartera (tabla verde) o los de siempre (celeste/naranja)
+        if (!grupos.length && !vz) grupos = cart ? viejo() : nuevo();   // si el primero no leyó nada, prueba el otro
+        const nAs = grupos.reduce((s, g) => s + g.filas.filter(f => f.t === 'ase' || f.t === 'cp' || f.t === 'vz').length, 0);
         if (!grupos.length) { $('ocr-estado').innerText = '⚠️ No pude leer filas en esa imagen. Prueba con una captura más grande y nítida.'; return; }
         const av = grupos.reduce((s, g) => s + g.filas.filter(f => f.w).length, 0);
         $('ocr-estado').innerText = `✅ Se leyeron ${nAs} asesores de ${grupos.length} supervisor(es)${av ? ` · ${av} fila(s) con aviso para revisar` : ''}. Compáralo con la imagen antes de guardar.`;
@@ -1404,7 +1579,7 @@
     // ---------- revisión editable (un bloque por supervisor detectado) ----------
     function renderRevision() {
       const inp = (g, i, k, v, w, num) => `<input value="${E(v == null ? '' : v)}" ${num ? 'type="number" step="any"' : ''} style="width:${w}px; padding:5px 7px; border:1.5px solid #e2e8f0; border-radius:8px; font-family:inherit; font-weight:600;" onchange="ed(${g},${i},'${k}',this.value)">`;
-      $('rev-bloques').innerHTML = grupos.map((G, g) => `<div class="cfg-bloque">
+      $('rev-bloques').innerHTML = grupos.map((G, g) => G.tipo === 'cartera' ? bloqueCP(G, g) : G.tipo === 'vanzul' ? bloqueVZ(G, g) : `<div class="cfg-bloque">
         <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:10px;"><b>Supervisor de esta tabla:</b>
           <select onchange="grupos[${g}].sup=this.value; vistaPrevia(${g}); " style="padding:6px 10px; border-radius:10px; font-family:inherit; font-weight:700;"><option value="">— Elegir —</option>${SUPS.map(s => `<option ${s === G.sup ? 'selected' : ''}>${E(s)}</option>`).join('')}</select>
           ${G.rotulo ? `<span style="font-size:12px; color:#64748b; font-weight:700;">Nombre leído en la imagen: ${E(G.rotulo)}</span>` : ''}</div>
@@ -1424,12 +1599,82 @@
       if (k === 't') { if (v === 'grp') { f.a = null; f.d = null; } else if (v === 'ase') { f.a = f.m > 0 ? f.c / f.m : null; f.d = Math.round((f.m - f.c) * 100) / 100; } }
       renderRevision();
     }
+
+    // ---------- ranking de cartera: supervisor por sus asesores, revisión y edición ----------
+    function supDeAsesores(nombres) {
+      const cuenta = {};
+      nombres.forEach(n => { const u = USERS.find(x => x.Supervisor && LECTOR.igual(n, x.Nombres)); if (u) { const s = LECTOR.mejorSup(u.Supervisor, SUPS); if (s) cuenta[s] = (cuenta[s] || 0) + 1; } });
+      const t = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0]; return t ? t[0] : '';
+    }
+    const recalcCP = f => { f.a = f.m > 0 ? f.tot / f.m : null; f.p1 = Math.round((f.tot - f.m) * 100) / 100; f.p8 = Math.round((f.tot - 0.8 * f.m) * 100) / 100; };
+    function bloqueCP(G, g) {
+      const inp = (i, k, v, w) => `<input value="${E(v == null ? '' : v)}" ${k === 'n' ? '' : 'type="number" step="any"'} style="width:${w}px; padding:5px 7px; border:1.5px solid #e2e8f0; border-radius:8px; font-family:inherit; font-weight:600;" onchange="edc(${g},${i},'${k}',this.value)">`;
+      const iT = G.filas.findIndex(f => f.t === 'tim'), fm = n => n == null ? '' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 });
+      return `<div class="cfg-bloque">
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:10px;"><b>Supervisor de esta tabla:</b>
+          <select onchange="grupos[${g}].sup=this.value; vistaPrevia(${g});" style="padding:6px 10px; border-radius:10px; font-family:inherit; font-weight:700;"><option value="">— Elegir —</option>${SUPS.map(s => `<option ${s === G.sup ? 'selected' : ''}>${E(s)}</option>`).join('')}</select>
+          <span style="font-size:12px; color:#64748b; font-weight:700;">Ranking de cartera (Meta · Castigo · Prejudicial · Tarjeta)</span>
+          ${iT >= 0 ? `<label style="font-size:12px; font-weight:800;">⏱ Timming % <input type="number" step="any" value="${G.filas[iT].v == null ? '' : Math.round(G.filas[iT].v * 1000) / 10}" style="width:70px; padding:5px 7px; border:1.5px solid #e2e8f0; border-radius:8px; font-family:inherit; font-weight:600;" onchange="edc(${g},${iT},'v',this.value)"></label>` : ''}</div>
+        <div style="overflow-x:auto;"><table><thead><tr><th>Asesor</th><th>Meta</th><th>Efectivo castigo</th><th>Convenio castigo</th><th>Efectivo prejudicial</th><th>Tarjeta</th><th>Total</th><th>% Alcance</th><th>Pend. 100%</th><th>Pend. 80%</th><th></th></tr></thead><tbody>` +
+        G.filas.map((f, i) => f.t !== 'cp' ? '' : `<tr ${f.w ? 'style="background:#fff7ed;"' : ''}><td>${inp(i, 'n', f.n, 250)}${f.w ? `<div style="font-size:11px; font-weight:700; color:#b45309; margin-top:3px; max-width:250px;">⚠️ ${E(f.w)}</div>` : ''}</td>
+          <td>${inp(i, 'm', f.m, 90)}</td><td>${inp(i, 'ec', f.ec, 90)}</td><td>${inp(i, 'cc', f.cc, 90)}</td><td>${inp(i, 'ep', f.ep, 90)}</td><td>${inp(i, 'tj', f.tj, 90)}</td><td>${inp(i, 'tot', f.tot, 100)}</td>
+          <td style="font-weight:800;">${f.a == null ? '' : Math.round(f.a * 100) + '%'}</td><td>${fm(f.p1)}</td><td>${fm(f.p8)}</td>
+          <td><button class="btn-action btn-dark" style="padding:3px 9px; font-size:11px;" onclick="quitarFila(${g},${i})">✕</button></td></tr>`).join('') +
+        `</tbody></table></div><div style="margin:8px 0;"><button class="btn-action btn-dark" style="padding:6px 12px; font-size:12px;" onclick="agregarFila(${g})">➕ Agregar asesor</button></div>
+        <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:6px;">El % de alcance y los pendientes se calculan solos: Alcance = Total ÷ Meta · Pend. 100% = Total − Meta · Pend. 80% = Total − 80% de la Meta.</div>
+        <div id="rev-prev-${g}"></div></div>`;
+    }
+    // ---------- ranking por bancos (Vanzul): Meta · una columna por banco · Total · Avance · Pendientes ----------
+    function bloqueVZ(G, g) {
+      const iH = G.filas.findIndex(f => f.t === 'bkh'), iT = G.filas.findIndex(f => f.t === 'tim'), cols = G.filas[iH].cols, fm = n => n == null ? '' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 });
+      const inp = (i, k, v, w, num = true) => `<input value="${E(v == null ? '' : v)}" ${num ? 'type="number" step="any"' : ''} style="width:${w}px; padding:5px 7px; border:1.5px solid #e2e8f0; border-radius:8px; font-family:inherit; font-weight:600;" onchange="edv(${g},${i},'${k}',this.value)">`;
+      return `<div class="cfg-bloque">
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:10px;"><b>Supervisor de esta tabla:</b>
+          <select onchange="grupos[${g}].sup=this.value; vistaPrevia(${g});" style="padding:6px 10px; border-radius:10px; font-family:inherit; font-weight:700;"><option value="">— Elegir —</option>${SUPS.map(s => `<option ${s === G.sup ? 'selected' : ''}>${E(s)}</option>`).join('')}</select>
+          <span style="font-size:12px; color:#64748b; font-weight:700;">Ranking por bancos (Meta · ${cols.map(E).join(' · ')})</span>
+          ${iT >= 0 ? `<label style="font-size:12px; font-weight:800;">⏱ Timming % <input type="number" step="any" value="${G.filas[iT].v == null ? '' : Math.round(G.filas[iT].v * 1000) / 10}" style="width:70px; padding:5px 7px; border:1.5px solid #e2e8f0; border-radius:8px; font-family:inherit; font-weight:600;" onchange="edv(${g},${iT},'v',this.value)"></label>` : ''}</div>
+        <div style="overflow-x:auto;"><table><thead><tr><th>Asesor</th><th>Meta</th>${cols.map((c, j) => `<th><input value="${E(c)}" style="width:110px; padding:4px 6px; border:1.5px solid #e2e8f0; border-radius:8px; font-family:inherit; font-weight:700;" onchange="edv(${g},${iH},'col${j}',this.value)"></th>`).join('')}<th>Total</th><th>% Avance</th><th>Pend. 100%</th><th>Pend. 80%</th><th></th></tr></thead><tbody>` +
+        G.filas.map((f, i) => f.t !== 'vz' ? '' : `<tr ${f.w ? 'style="background:#fff7ed;"' : ''}><td>${inp(i, 'n', f.n, 250, false)}${f.w ? `<div style="font-size:11px; font-weight:700; color:#b45309; margin-top:3px; max-width:250px;">⚠️ ${E(f.w)}</div>` : ''}</td>
+          <td>${inp(i, 'm', f.m, 90)}</td>${f.b.map((x, j) => `<td>${inp(i, 'b' + j, x, 85)}</td>`).join('')}<td>${inp(i, 'tot', f.tot, 95)}</td>
+          <td style="font-weight:800;">${f.a == null ? '' : Math.round(f.a * 100) + '%'}</td><td>${fm(f.p1)}</td><td>${fm(f.p8)}</td>
+          <td><button class="btn-action btn-dark" style="padding:3px 9px; font-size:11px;" onclick="quitarFila(${g},${i})">✕</button></td></tr>`).join('') +
+        `</tbody></table></div><div style="margin:8px 0;"><button class="btn-action btn-dark" style="padding:6px 12px; font-size:12px;" onclick="agregarFila(${g})">➕ Agregar asesor</button></div>
+        <div style="font-size:11px; color:#64748b; font-weight:600; margin-bottom:6px;">Total = suma de los bancos · Avance = Total ÷ Meta · Pend. 100% = Total − Meta · Pend. 80% = Total − 80% de la Meta (se calculan solos).</div>
+        <div id="rev-prev-${g}"></div></div>`;
+    }
+    function edv(g, i, k, v) {
+      const f = grupos[g].filas[i]; delete f.w;
+      if (f.t === 'tim') f.v = v === '' ? null : parseFloat(v) / 100;
+      else if (f.t === 'bkh') f.cols[+k.slice(3)] = v.toString().trim();
+      else {
+        const r2 = n => Math.round(n * 100) / 100;
+        if (k === 'n') f.n = nz(v);
+        else {
+          const x = v === '' ? 0 : parseFloat(v);
+          if (k === 'm' || k === 'tot') f[k] = x; else { f.b[+k.slice(1)] = x; f.tot = r2(f.b.reduce((a, y) => a + (y || 0), 0)); }
+          f.a = f.m > 0 ? f.tot / f.m : null; f.p1 = r2(f.tot - f.m); f.p8 = r2(f.tot - 0.8 * f.m);
+        }
+      }
+      renderRevision();
+    }
+    function edc(g, i, k, v) {
+      const f = grupos[g].filas[i]; delete f.w;
+      if (f.t === 'tim') f.v = v === '' ? null : parseFloat(v) / 100;
+      else {
+        f[k] = k === 'n' ? nz(v) : (v === '' ? 0 : parseFloat(v));
+        if (['ec', 'cc', 'ep', 'tj'].includes(k)) f.tot = Math.round(((f.ec || 0) + (f.cc || 0) + (f.ep || 0) + (f.tj || 0)) * 100) / 100;
+        recalcCP(f);
+      }
+      renderRevision();
+    }
     function quitarFila(g, i) { grupos[g].filas.splice(i, 1); renderRevision(); }
-    function agregarFila(g) { grupos[g].filas.push({ t: 'ase', n: '', c: 0, m: 0, a: 0, d: 0 }); renderRevision(); }
+    function agregarFila(g) { const G = grupos[g]; if (G.tipo === 'vanzul') { const nb = G.filas.find(f => f.t === 'bkh').cols.length, m = (G.filas.find(f => f.t === 'vz') || {}).m || 0; G.filas.push({ t: 'vz', n: '', m, b: Array(nb).fill(0), tot: 0, a: m > 0 ? 0 : null, p1: -m, p8: -0.8 * m }); renderRevision(); return; } grupos[g].filas.push(grupos[g].tipo === 'cartera' ? { t: 'cp', n: '', m: 0, ec: 0, cc: 0, ep: 0, tj: 0, tot: 0, a: null, p1: 0, p8: 0 } : { t: 'ase', n: '', c: 0, m: 0, a: 0, d: 0 }); renderRevision(); }
 
     async function guardar() {
       const per = perSel();
+      if (!CART) return alert('No tienes una cartera asignada. Contacta al administrador.');
       if (!per || !grupos.length) return QC.toast('Elige el periodo y lee la imagen.');
+      if (grupos.some(g => !enCartera({ Supervisor: g.sup }))) return alert('Hay un supervisor que no pertenece a la cartera ' + CART + '. Corrígelo antes de guardar.');
       if (!hojaOk) return alert('Falta la hoja RankingImagen en el Excel de Google.');
       if (grupos.some(g => !g.sup)) return alert('Elige el supervisor de cada tabla antes de guardar.');
       const sups = grupos.map(g => nz(g.sup)); if (new Set(sups).size !== sups.length) return alert('Hay dos tablas asignadas al mismo supervisor. Corrígelo antes de guardar.');
