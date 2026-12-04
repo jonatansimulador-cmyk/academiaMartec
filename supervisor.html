@@ -961,6 +961,45 @@
     body:not(.auth-ok) .sidebar, body:not(.auth-ok) .topbar, body:not(.auth-ok) .main-content, body:not(.auth-ok) .notif-panel { display: none !important; }
     #auth-gate { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: #0f172a; color: #fff; font: 700 16px sans-serif; text-align: center; padding: 20px; }
     body.auth-ok #auth-gate { display: none; }
+
+    /* ===== Vista Asistencia: secciones, botonera y tarjetas ===== */
+    #vista-asistencia { gap: 16px; }
+    #asv-panel-registro, #asv-panel-horas { display:flex; flex-direction:column; gap:14px; }
+    #asv-panel-registro[style*="none"], #asv-panel-horas[style*="none"] { display:none; }
+    .asv-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; }
+    .asv-title { margin:0; font-size:20px; font-weight:800; color:#0f172a; }
+    .asv-sub { font-size:12px; color:#64748b; font-weight:600; margin-top:4px; max-width:640px; }
+    .asv-actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .asv-toolbar { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; padding:14px 16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; }
+    .asv-f { display:flex; flex-direction:column; gap:5px; font-size:11px; font-weight:800; color:#64748b; letter-spacing:.4px; text-transform:uppercase; }
+    .asv-f.asv-grow { flex:1; min-width:220px; }
+    .asv-f .filter-input { margin:0; width:100%; }
+    .asv-nav { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:2px; border-top:1px dashed #e2e8f0; padding-top:14px; }
+    .asv-seg { display:inline-flex; gap:4px; padding:5px; background:#f1f5f9; border-radius:16px; border:1px solid #e2e8f0; }
+    .asv-seg button { border:none; background:transparent; color:#475569; font-family:inherit; font-weight:800; font-size:13px; padding:10px 20px; border-radius:12px; cursor:pointer; transition:.15s; }
+    .asv-seg button:hover { color:#0f172a; background:rgba(255,255,255,.6); }
+    .asv-seg button.active { background:linear-gradient(135deg,#06b6d4 0%,#3b82f6 55%,#6366f1 100%); color:#fff; box-shadow:0 6px 14px -4px rgba(59,130,246,.55); }
+    .asv-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+    .asv-kpi { background:#fff; border:1px solid #e2e8f0; border-left:5px solid var(--c,#3b82f6); border-radius:14px; padding:12px 16px; }
+    .asv-kpi .t { font-size:10px; font-weight:800; letter-spacing:.9px; color:#64748b; text-transform:uppercase; }
+    .asv-kpi .v { font-size:24px; font-weight:900; color:var(--c,#0f172a); margin-top:2px; line-height:1.1; }
+    .asv-kpi .s { font-size:11px; font-weight:600; color:#94a3b8; margin-top:2px; }
+    .asv-legend { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .asv-chip { padding:5px 12px; border-radius:999px; font-size:11px; font-weight:800; }
+    .asv-chip.A { background:#dcfce7; color:#15803d; } .asv-chip.T { background:#fef9c3; color:#854d0e; }
+    .asv-chip.F { background:#ffe4e6; color:#be123c; } .asv-chip.J { background:#e0f2fe; color:#0369a1; }
+    .asv-legend-note { font-size:11px; color:#94a3b8; font-weight:600; margin-left:6px; }
+    #vista-asistencia .asis-matrix-wrap { margin-top:0; }
+    #vista-asistencia .bulk-bar { margin:0; }
+    .asv-rule { font-size:12px; color:#475569; font-weight:600; background:#f0f9ff; border:1px solid #bae6fd; border-radius:12px; padding:10px 14px; }
+    .asv-hrs-tools { display:flex; justify-content:flex-end; }
+    .asv-check { font-size:12px; font-weight:700; color:#475569; display:flex; align-items:center; gap:8px; cursor:pointer; }
+    .asv-hrs-wrap { border:1px solid #e2e8f0; border-radius:14px; overflow-x:auto; }
+    .asv-hrs-wrap table { margin-top:0; }
+    .asv-bar { width:110px; height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin:0 auto; }
+    .asv-bar > i { display:block; height:100%; background:linear-gradient(90deg,#f59e0b,#22c55e); border-radius:999px; }
+    .asv-bar-t { font-size:10px; font-weight:800; color:#64748b; text-align:center; margin-top:3px; }
+    .asv-warn { background:#fff7ed; border:1.5px solid #fdba74; color:#9a3412; border-radius:12px; padding:10px 14px; font-size:12px; font-weight:700; margin:12px; }
   </style>
 </head>
 <body>
@@ -1084,39 +1123,67 @@
          </table>
       </div>
 
-      <!-- VISTA ASISTENCIA DEL EQUIPO (MATRIZ MENSUAL) -->
+      <!-- VISTA ASISTENCIA DEL EQUIPO -->
       <div class="table-container" id="vista-asistencia" style="display:none;">
-         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:1px solid #f1f5f9; padding-bottom:16px;">
+
+         <!-- Encabezado + acciones -->
+         <div class="asv-head">
            <div>
-             <h3 style="margin:0; font-weight:800;">Control de Asistencia Mensual</h3>
-             <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">A: Asistió • T: Tardanza • F: Falta • Justificado (con motivo). "Hora ingreso" es la hora a la que debe llegar el asesor (referencia). Las asistencias guardadas no pueden modificarse.</div>
+             <h3 class="asv-title">📅 Control de Asistencia</h3>
+             <div class="asv-sub">Registra y revisa la asistencia de tu equipo mes a mes. Las asistencias guardadas no pueden modificarse.</div>
            </div>
-           <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-             <input type="month" id="asis-mes" class="filter-input" onchange="renderizarMatrizAsistencia()">
-             <input type="date" id="asis-fecha-filtro" class="filter-input" title="Filtrar por fecha específica" onchange="renderizarMatrizAsistencia()">
-             <input type="text" id="asis-busqueda" class="filter-input" placeholder="🔍 Buscar asesor o DNI..." onkeyup="renderizarMatrizAsistencia()">
+           <div class="asv-actions">
              <button class="btn-action btn-excel" onclick="descargarExcelAsistencia()">📊 Exportar Excel (.xlsx)</button>
              <button class="btn-action" id="btn-guardar-asis-sup" onclick="guardarCambiosAsistencia()">💾 Guardar Cambios</button>
            </div>
          </div>
-         <div class="subtabs" style="margin-top:2px;">
-           <button class="subtab-btn active" id="subtab-asis-activos" onclick="cambiarSubTabAsistencia('activos')">✅ Asistencia Activos (<span id="cnt-asis-activos">0</span>)</button>
-           <button class="subtab-btn inactivos" id="subtab-asis-inactivos" onclick="cambiarSubTabAsistencia('inactivos')">🚫 Asistencia Cesados y Bloqueados (<span id="cnt-asis-inactivos">0</span>)</button>
+
+         <!-- Filtros -->
+         <div class="asv-toolbar">
+           <label class="asv-f"><span>📆 Mes</span><input type="month" id="asis-mes" class="filter-input" onchange="renderizarMatrizAsistencia()"></label>
+           <label class="asv-f" id="asv-f-fecha"><span>🗓️ Día específico</span><input type="date" id="asis-fecha-filtro" class="filter-input" title="Filtrar por fecha específica" onchange="renderizarMatrizAsistencia()"></label>
+           <label class="asv-f asv-grow"><span>🔍 Buscar asesor</span><input type="text" id="asis-busqueda" class="filter-input" placeholder="Nombre o DNI..." onkeyup="renderizarMatrizAsistencia()"></label>
          </div>
-         <div class="bulk-bar" id="bulk-bar-hora">
-           <span>⏰ Hora de ingreso masiva:</span>
-           <input type="time" id="bulk-hora-valor" title="Hora a asignar">
-           <button type="button" onclick="aplicarHoraMasiva(false)">Aplicar a seleccionados</button>
-           <button type="button" onclick="aplicarHoraMasiva(true)">Aplicar a todos los visibles</button>
-           <button type="button" class="sec" onclick="limpiarSeleccionAsis()">Quitar selección</button>
-           <span class="bulk-count" id="bulk-count">0 seleccionados</span>
+
+         <!-- Botonera: secciones + estado del asesor -->
+         <div class="asv-nav">
+           <div class="asv-seg">
+             <button type="button" id="asv-btn-registro" class="active" onclick="cambiarVistaAsistencia('registro')">📋 Registro mensual</button>
+             <button type="button" id="asv-btn-horas" onclick="cambiarVistaAsistencia('horas')">⏱️ Horas y compensaciones</button>
+           </div>
+           <div class="subtabs">
+             <button class="subtab-btn active" id="subtab-asis-activos" onclick="cambiarSubTabAsistencia('activos')">✅ Activos (<span id="cnt-asis-activos">0</span>)</button>
+             <button class="subtab-btn inactivos" id="subtab-asis-inactivos" onclick="cambiarSubTabAsistencia('inactivos')">🚫 Cesados y Bloqueados (<span id="cnt-asis-inactivos">0</span>)</button>
+           </div>
          </div>
-         <details id="asis-horas-box" open style="border:1.5px solid #e2e8f0; border-radius:16px; padding:12px 16px; background:#f8fafc;">
-           <summary style="cursor:pointer; font-weight:800; font-size:14px; color:#0f172a;">⏱️ Horas por recuperar del mes (faltas y tardanzas) y horas compensadas</summary>
-           <div style="font-size:12px; color:#64748b; font-weight:600; margin:8px 0 10px;">Falta = <b id="lbl-jornada">8</b> h de jornada. Tardanza = minutos entre la hora de ingreso del asesor y la hora en que marcó. Las justificaciones no generan deuda. Las horas compensadas las registras tú con el botón ➕.</div>
-           <div id="asis-horas-container" style="overflow-x:auto;"></div>
-         </details>
-         <div class="asis-matrix-wrap" id="asis-matrix-container"></div>
+
+         <!-- ===== SECCIÓN 1: REGISTRO MENSUAL ===== -->
+         <div id="asv-panel-registro">
+           <div class="asv-kpis" id="asv-kpis-reg"></div>
+           <div class="asv-legend">
+             <span class="asv-chip A">A · Asistió</span><span class="asv-chip T">T · Tardanza</span><span class="asv-chip F">F · Falta</span><span class="asv-chip J">Justif. · con motivo</span>
+             <span class="asv-legend-note">“Hora ingreso” es la hora a la que debe llegar cada asesor (referencia).</span>
+           </div>
+           <div class="bulk-bar" id="bulk-bar-hora">
+             <span>⏰ Hora de ingreso masiva:</span>
+             <input type="time" id="bulk-hora-valor" title="Hora a asignar">
+             <button type="button" onclick="aplicarHoraMasiva(false)">Aplicar a seleccionados</button>
+             <button type="button" onclick="aplicarHoraMasiva(true)">Aplicar a todos los visibles</button>
+             <button type="button" class="sec" onclick="limpiarSeleccionAsis()">Quitar selección</button>
+             <span class="bulk-count" id="bulk-count">0 seleccionados</span>
+           </div>
+           <div class="asis-matrix-wrap" id="asis-matrix-container"></div>
+         </div>
+
+         <!-- ===== SECCIÓN 2: HORAS Y COMPENSACIONES ===== -->
+         <div id="asv-panel-horas" style="display:none;">
+           <div class="asv-kpis" id="asv-kpis-hrs"></div>
+           <div class="asv-rule">ℹ️ <b>Cómo se calcula:</b> cada <b>falta</b> = <b id="lbl-jornada">8</b> h de jornada • cada <b>tardanza</b> = minutos entre su hora de ingreso y la hora en que marcó • las <b>justificaciones</b> no generan deuda • las <b>horas compensadas</b> las registras con ➕.</div>
+           <div class="asv-hrs-tools">
+             <label class="asv-check"><input type="checkbox" id="asv-solo-deuda" onchange="renderizarMatrizAsistencia()"> Mostrar solo asesores con saldo pendiente</label>
+           </div>
+           <div id="asis-horas-container" class="asv-hrs-wrap"></div>
+         </div>
       </div>
 
       <!-- VISTA EVALUACIONES -->
@@ -1583,6 +1650,7 @@
     const esInactivo = d => ['cesado','bloqueado'].includes((d.Estado || '').toString().trim().toLowerCase());
     let eqSubTab = 'activos';
     let asisSubTab = 'activos';
+    let asisVista = 'registro';
     const coincideSubTabAsis = a => asisSubTab === 'inactivos' ? esInactivo(a) : !esInactivo(a);
 
     function actualizarContadoresAsis(lista) {
@@ -1596,7 +1664,7 @@
         document.getElementById('subtab-asis-inactivos').classList.toggle('active', t === 'inactivos');
         ['btn-guardar-asis-sup', 'btn-guardar-asis-lider'].forEach(id => {
             const b = document.getElementById(id);
-            if (b) b.style.display = t === 'inactivos' ? 'none' : '';
+            if (b) b.style.display = (t === 'inactivos' || asisVista === 'horas') ? 'none' : '';
         });
         renderizarMatrizAsistencia();
     }
@@ -2311,35 +2379,82 @@
         return p;
     }
 
-    function renderizarHorasAsistencia(ym, busq) {
-        const box = document.getElementById('asis-horas-box'), cont = document.getElementById('asis-horas-container');
-        if (!box || !cont) return;
+    const kpiAsv = (t, v, sub, c) => `<div class="asv-kpi" style="--c:${c};"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${sub || '&nbsp;'}</div></div>`;
+
+    function listaAsisFiltrada() {
+        const busq = (document.getElementById('asis-busqueda').value || '').toLowerCase();
+        return equipoCompleto.filter(a => coincideSubTabAsis(a) && (!busq || (a.Nombres || '').toLowerCase().includes(busq) || (a.DNI || '').toString().includes(busq)));
+    }
+
+    function cambiarVistaAsistencia(v) {
+        asisVista = v;
+        document.getElementById('asv-btn-registro').classList.toggle('active', v === 'registro');
+        document.getElementById('asv-btn-horas').classList.toggle('active', v === 'horas');
+        document.getElementById('asv-panel-registro').style.display = v === 'registro' ? '' : 'none';
+        document.getElementById('asv-panel-horas').style.display = v === 'horas' ? '' : 'none';
+        document.getElementById('asv-f-fecha').style.display = v === 'registro' ? '' : 'none';
+        const g = document.getElementById('btn-guardar-asis-sup');
+        if (g) g.style.display = (v === 'horas' || asisSubTab === 'inactivos') ? 'none' : '';
+        renderizarMatrizAsistencia();
+    }
+
+    function renderizarPanelesAsistencia(ym, lista) {
+        renderizarResumenAsistencia(ym, lista);
+        renderizarHorasAsistencia(ym, lista);
+    }
+
+    function renderizarResumenAsistencia(ym, lista) {
+        const cont = document.getElementById('asv-kpis-reg');
+        if (!cont || !ym) return;
+        const t = { A: 0, T: 0, F: 0, J: 0, S: 0 };
+        lista.forEach(a => { const r = resumenAsistenciaAsesor(a, ym); t.A += r.A; t.T += r.T; t.F += r.F; t.J += r.J; t.S += r.S; });
+        const base = t.A + t.T + t.F, pct = base ? Math.round((t.A + t.T) / base * 100) : null;
+        cont.innerHTML =
+            kpiAsv('Asesores', lista.length, 'en esta lista', '#3b82f6') +
+            kpiAsv('Asistencias', t.A, 'a tiempo', '#15803d') +
+            kpiAsv('Tardanzas', t.T, 'llegaron tarde', '#a16207') +
+            kpiAsv('Faltas', t.F, 'sin justificar', '#be123c') +
+            kpiAsv('Justificadas', t.J, 'con motivo', '#0369a1') +
+            kpiAsv('% Asistencia', pct == null ? '—' : pct + '%', 'asist. + tardanzas', '#6366f1');
+    }
+
+    function renderizarHorasAsistencia(ym, lista) {
+        const cont = document.getElementById('asis-horas-container'), kp = document.getElementById('asv-kpis-hrs');
+        if (!cont || !kp || !ym) return;
         document.getElementById('lbl-jornada').innerText = JORNADA_HORAS;
-        if (asisSubTab === 'inactivos' || !ym) { box.style.display = 'none'; return; }
-        box.style.display = '';
-        const lista = equipoCompleto.filter(a => !esInactivo(a) && (!busq || (a.Nombres || '').toLowerCase().includes(busq) || (a.DNI || '').toString().includes(busq)));
         let aviso = '';
         if (!compensacionesOk) {
-            aviso = `<div style="background:#fff7ed; border:1.5px solid #fdba74; color:#9a3412; border-radius:12px; padding:10px 14px; font-size:12px; font-weight:700; margin-bottom:10px;">⚠️ Falta la hoja <b>Compensaciones</b> en el Excel de Google (sin ella no se pueden registrar horas compensadas). Crea una pestaña con ese nombre exacto, pega los encabezados en la celda <b>A1</b> y recarga. <button class="btn-action" style="padding:5px 10px; font-size:11px; margin-left:6px;" onclick="copiarEncabezadosCompensaciones()">📋 Copiar encabezados</button></div>`;
+            aviso = `<div class="asv-warn">⚠️ Falta la hoja <b>Compensaciones</b> en el Excel de Google (sin ella no se pueden registrar horas compensadas). Crea una pestaña con ese nombre exacto, pega los encabezados en la celda <b>A1</b> y recarga. <button class="btn-action" style="padding:5px 10px; font-size:11px; margin-left:6px;" onclick="copiarEncabezadosCompensaciones()">📋 Copiar encabezados</button></div>`;
         }
-        if (!lista.length) { cont.innerHTML = aviso + '<div style="padding:14px; color:#64748b; font-weight:600;">No se encontraron asesores.</div>'; return; }
-        let tot = { debe: 0, comp: 0, saldo: 0 };
-        let h = aviso + `<table><thead><tr><th>Asesor</th><th style="text-align:center;">Faltas</th><th style="text-align:center;">Tardanzas</th><th style="text-align:center;">Debe en total</th><th style="text-align:center;">Compensadas</th><th style="text-align:center;">Saldo por recuperar</th><th style="text-align:right;">Acciones</th></tr></thead><tbody>`;
-        lista.forEach(a => {
-            const r = horasAsesor(a, ym);
-            tot.debe += r.debe; tot.comp += r.minC; tot.saldo += Math.max(0, r.saldo);
+        const filas = lista.map(a => ({ a, r: horasAsesor(a, ym) }));
+        const tot = filas.reduce((t, x) => ({ debe: t.debe + x.r.debe, comp: t.comp + Math.min(x.r.minC, x.r.debe), saldo: t.saldo + Math.max(0, x.r.saldo), n: t.n + (x.r.saldo > 0 ? 1 : 0) }), { debe: 0, comp: 0, saldo: 0, n: 0 });
+        kp.innerHTML =
+            kpiAsv('Horas que deben', fmtHM(tot.debe), 'faltas + tardanzas', '#be123c') +
+            kpiAsv('Horas compensadas', fmtHM(tot.comp), 'ya recuperadas', '#15803d') +
+            kpiAsv('Saldo por recuperar', fmtHM(tot.saldo), 'pendiente del equipo', '#a21caf') +
+            kpiAsv('Asesores con saldo', tot.n, `de ${filas.length}`, '#3b82f6');
+
+        let vis = filas;
+        if (document.getElementById('asv-solo-deuda').checked) vis = vis.filter(x => x.r.saldo > 0);
+        vis = vis.slice().sort((x, y) => (y.r.saldo - x.r.saldo) || (x.a.Nombres || '').localeCompare(y.a.Nombres || ''));
+        if (!vis.length) { cont.innerHTML = aviso + '<div style="padding:26px; text-align:center; color:#64748b; font-weight:600;">' + (filas.length ? 'Ningún asesor tiene saldo pendiente. ✅' : 'No se encontraron asesores.') + '</div>'; return; }
+
+        let h = aviso + `<table><thead><tr><th>Asesor</th><th style="text-align:center;">Faltas</th><th style="text-align:center;">Tardanzas</th><th style="text-align:center;">Debe</th><th style="text-align:center;">Compensadas</th><th style="text-align:center;">Avance</th><th style="text-align:center;">Saldo</th><th style="text-align:right;">Acciones</th></tr></thead><tbody>`;
+        vis.forEach(({ a, r }) => {
             const sh = r.sinHora ? ` <span title="Tardanzas marcadas sin hora real: no se pudo calcular los minutos" style="color:#b45309; font-size:11px;">(${r.sinHora} sin hora)</span>` : '';
+            const av = r.debe > 0 ? Math.min(100, Math.round(r.minC / r.debe * 100)) : null;
             h += `<tr>
               <td><div style="font-weight:800;">${escH(a.Nombres)}</div><div style="font-size:11px; color:#64748b; font-family:monospace;">${escH(a.DNI)}</div></td>
-              <td style="text-align:center; font-weight:700;">${r.nF ? `${r.nF} día(s) = <span style="color:#be123c;">${fmtHM(r.minF)}</span>` : '—'}</td>
-              <td style="text-align:center; font-weight:700;">${r.nT ? `${r.nT} = <span style="color:#854d0e;">${fmtHM(r.minT)}</span>${sh}` : '—'}</td>
+              <td style="text-align:center; font-weight:700;">${r.nF ? `${r.nF} día(s)<div style="color:#be123c; font-size:12px;">${fmtHM(r.minF)}</div>` : '—'}</td>
+              <td style="text-align:center; font-weight:700;">${r.nT ? `${r.nT} vez(es)<div style="color:#854d0e; font-size:12px;">${fmtHM(r.minT)}${sh}</div>` : '—'}</td>
               <td style="text-align:center; font-weight:800;">${r.debe ? fmtHM(r.debe) : '—'}</td>
               <td style="text-align:center; font-weight:800; color:#15803d;">${r.minC ? fmtHM(r.minC) : '—'}</td>
+              <td style="text-align:center;">${av == null ? '—' : `<div class="asv-bar"><i style="width:${av}%"></i></div><div class="asv-bar-t">${av}%</div>`}</td>
               <td style="text-align:center;">${pillSaldo(r)}</td>
               <td style="text-align:right; white-space:nowrap;"><button class="btn-action btn-dark" style="padding:6px 12px; font-size:11px;" onclick="abrirCompensacion('${escH(a.DNI)}')">➕ Compensar</button></td>
             </tr>`;
         });
-        h += `</tbody><tfoot><tr style="background:#f1f5f9;"><td style="font-weight:800;">TOTAL EQUIPO</td><td></td><td></td><td style="text-align:center; font-weight:800;">${fmtHM(tot.debe)}</td><td style="text-align:center; font-weight:800; color:#15803d;">${fmtHM(tot.comp)}</td><td style="text-align:center; font-weight:800; color:#be123c;">${fmtHM(tot.saldo)}</td><td></td></tr></tfoot></table>`;
+        h += `</tbody></table>`;
         cont.innerHTML = h;
     }
 
@@ -2385,7 +2500,7 @@
 
     function refrescarVistasHoras() {
         const ymA = document.getElementById('asis-mes').value;
-        if (ymA) renderizarHorasAsistencia(ymA, (document.getElementById('asis-busqueda').value || '').toLowerCase());
+        if (ymA) renderizarPanelesAsistencia(ymA, listaAsisFiltrada());
         renderizarReporteEquipo();
         refrescarModalCompensacion();
     }
@@ -2541,7 +2656,7 @@
         const asesoresFiltrados = equipoCompleto.filter(a =>
             coincideSubTabAsis(a) && (!busq || (a.Nombres || '').toLowerCase().includes(busq) || (a.DNI || '').toString().includes(busq))
         );
-        renderizarHorasAsistencia(ym, busq);
+        renderizarPanelesAsistencia(ym, asesoresFiltrados);
 
         const barra = document.getElementById('bulk-bar-hora');
         if (barra) barra.style.display = asisSubTab === 'inactivos' ? 'none' : 'flex';
