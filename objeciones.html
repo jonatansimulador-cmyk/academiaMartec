@@ -54,6 +54,8 @@
         .status-paused { color: #94a3b8; }
         .status-success { color: #4ade80; font-weight: bold; }
         @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+        @keyframes shakeBubble { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 40%{transform:translateX(5px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+        .bot-shout { animation: shakeBubble 0.35s 5; }
     </style>
 </head>
 <body class="h-screen flex flex-col p-4 overflow-hidden">
@@ -100,7 +102,10 @@
                 <div class="flex-1 flex flex-col relative">
                     
                     <div id="botArea" class="hidden flex flex-col items-start">
-                        <span class="text-xs text-slate-400 mb-1 ml-1 font-bold tracking-widest">CLIENTE (Roberto):</span>
+                        <div class="flex items-center gap-2 mb-1 ml-1">
+                            <span class="text-xs text-slate-400 font-bold tracking-widest">CLIENTE (Roberto):</span>
+                            <span id="emotionBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full border"></span>
+                        </div>
                         <div class="bot-bubble text-xl font-medium" id="botText">...</div>
                         <button onclick="replayBot()" class="text-xs text-slate-500 hover:text-white mt-1 ml-1 transition">
                             <i class="fas fa-redo"></i> Repetir audio
@@ -148,26 +153,26 @@
     <script>
         // --- BASE DE DATOS DE 20 OBJECIONES REALES (NUEVO ENFOQUE: Empatía + Alternativa + Beneficio/Consecuencia) ---
         const objectionsDB = [
-            { t: "No tengo dinero", q: "Ahorita estoy aguja, no tengo ni un sol.", a: "Entiendo perfectamente que la situación económica está difícil. Por eso, como alternativa le ofrezco fraccionar su deuda en cuotas muy pequeñas. Tomar este acuerdo le permitirá frenar el cobro de intereses y evitar que su calificación crediticia empeore.", s: "Empatía + Cuotas + Evitar Intereses", keywords: ["entiendo", "difícil", "alternativa", "fraccionar", "cuotas", "intereses", "calificación"] },
-            { t: "Sin trabajo", q: "Me botaron del trabajo, no tengo ingresos.", a: "Lamento mucho su situación laboral, Roberto. Precisamente para ayudarle, podemos reestructurar su cuenta con un plazo más largo. Así, cuando consiga empleo, su deuda no habrá crecido y mantendrá las puertas abiertas en el sistema financiero.", s: "Empatía + Reestructuración + Mantiene Crédito", keywords: ["lamento", "laboral", "ayudarle", "reestructurar", "plazo", "crecido", "sistema"] },
-            { t: "Fin de mes", q: "Llámame el 30 cuando me paguen.", a: "Comprendo que sus ingresos recién llegan a fin de mes. Lo que le propongo es registrar hoy un compromiso formal de pago para esa fecha. Esto le garantiza asegurar el descuento actual y frena cualquier acción de cobranza judicial.", s: "Empatía + Compromiso a Fecha + Evita Legal", keywords: ["comprendo", "ingresos", "propongo", "registrar", "compromiso", "garantiza", "cobranza"] },
-            { t: "Intereses altos", q: "Es un abuso lo que cobran de intereses.", a: "Entiendo su molestia por los intereses generados. Justamente mi llamada es para ofrecerle la anulación total de esos cobros si programamos el capital en cuotas. Esto le permite un ahorro significativo y cerrar este capítulo definitivamente.", s: "Empatía + Anulación + Ahorro", keywords: ["entiendo", "molestia", "ofrecerle", "anulación", "programamos", "cuotas", "ahorro"] },
-            { t: "Es estafa", q: "No confío, seguro es estafa.", a: "Hace muy bien en ser precavido con su dinero. Le propongo acercarse directamente a la agencia bancaria más cercana con su DNI para validar esta campaña. Así tendrá la total seguridad del trámite y podrá recuperar su tranquilidad financiera.", s: "Validación + Derivar a Agencia + Seguridad", keywords: ["precavido", "dinero", "propongo", "agencia", "bancaria", "validar", "seguridad"] },
-            { t: "Monto muy alto", q: "Esos 3 mil soles son impagables.", a: "Entiendo que ver el monto total asusta. Por eso, he habilitado una opción para dividir este saldo en partes más accesibles según su capacidad. De esta manera, usted evita el proceso de embargo preventivo y paga cómodamente.", s: "Empatía + Fraccionar + Evitar Embargo", keywords: ["entiendo", "asusta", "opción", "dividir", "accesibles", "evita", "embargo"] },
-            { t: "Tengo hijos", q: "Tengo 4 hijos que mantener, no me alcanza.", a: "Comprendo que su familia es la prioridad absoluta. Para no afectar su economía del hogar, le brindo la alternativa de un pago fraccionado a su medida. Así, asegura un buen historial crediticio que le servirá más adelante para proyectos familiares.", s: "Empatía + Fraccionamiento + Beneficio Futuro", keywords: ["comprendo", "familia", "prioridad", "alternativa", "fraccionado", "historial", "proyectos"] },
-            { t: "Enfermedad", q: "Estoy gastando todo en medicinas.", a: "Siento mucho lo de su salud, eso es lo principal. Para evitarle preocupaciones adicionales, le ofrezco ingresar a un programa de reprogramación médica. Esto detendrá las llamadas de cobranza y le permitirá enfocarse al cien por ciento en su recuperación.", s: "Empatía + Reprogramación + Detener Llamadas", keywords: ["siento", "salud", "preocupaciones", "reprogramación", "médica", "detendrá", "recuperación"] },
-            { t: "Ya pagué", q: "Yo ya pagué eso hace días.", a: "¡Comprendo, esa es una excelente noticia! Para solucionar este cruce de información, le pediré que por favor nos remita la constancia a nuestros canales oficiales. Esto actualizará su estado inmediatamente y evitará que su calificación siga afectada por error.", s: "Validación + Solicitud Evidencia + Corrección", keywords: ["comprendo", "excelente", "cruce", "remita", "constancia", "canales", "actualizará"] },
-            { t: "No es mi deuda", q: "Ese es mi hermano, él no vive acá.", a: "Entiendo la situación. Como usted figura como titular o aval, le sugiero que coordinemos una reestructuración de la cuenta a plazos largos. Si no lo solucionamos, lamentablemente su nombre quedará reportado, impidiéndole sacar créditos a futuro.", s: "Empatía + Reestructuración + Consecuencia a Aval", keywords: ["entiendo", "titular", "aval", "sugiero", "reestructuración", "reportado", "créditos"] },
-            { t: "Me voy a quejar", q: "Ya me tienen harto, los voy a denunciar.", a: "Comprendo su molestia y le pido las disculpas del caso. Precisamente para dejar de incomodarlo, le ofrezco un acuerdo de refinanciación con meses de gracia. Aceptar esta salida pacífica detendrá las gestiones de cobranza inmediatamente.", s: "Empatía/Disculpa + Refinanciación + Fin de Cobranza", keywords: ["comprendo", "molestia", "disculpas", "acuerdo", "refinanciación", "gracia", "detendrá"] },
-            { t: "Quincena", q: "Hasta la quincena no tengo ni un sol.", a: "Entiendo que debe esperar a su quincena. Le propongo agendar formalmente el compromiso para esa fecha mediante nuestro sistema. Hacer esto hoy mismo le evitará el pase automático a la vía pre-judicial que estaba programado para esta semana.", s: "Empatía + Agendar Fecha + Evitar Pre-judicial", keywords: ["entiendo", "esperar", "quincena", "agendar", "formalmente", "evitará", "judicial"] },
-            { t: "Banco malo", q: "Ese banco nunca me ayudó.", a: "Comprendo su descontento por malas experiencias pasadas. Para cambiar esa imagen, le ofrezco la opción de liquidar esta cuenta con condonación de moras. Es la mejor forma de desvincularse del banco favorablemente y sin arrastrar una calificación negativa.", s: "Empatía + Condonación + Desvinculación Positiva", keywords: ["comprendo", "descontento", "experiencias", "ofrezco", "condonación", "desvincularse", "negativa"] },
-            { t: "Abogado", q: "Hablen con mi abogado, no conmigo.", a: "Respeto su decisión de asesorarse. Sin embargo, le ofrezco una vía conciliatoria mediante un convenio de pago en cuotas sin intervención legal. Esto le evitará asumir costosos honorarios de abogados y un proceso judicial largo.", s: "Validación + Convenio + Ahorro Honorarios", keywords: ["respeto", "decisión", "asesorarse", "convenio", "cuotas", "evitará", "honorarios"] },
-            { t: "De viaje", q: "Estoy de viaje, regreso el lunes.", a: "Entiendo que se encuentra fuera. Le ofrezco reprogramar la deuda para que su primera cuota venza cuando usted ya haya retornado. Así disfrutará su viaje sin llamadas de cobranza y mantendrá activo este descuento exclusivo.", s: "Empatía + Reprogramación + Mantener Descuento", keywords: ["entiendo", "fuera", "reprogramar", "primera", "cuota", "retornado", "descuento"] },
-            { t: "Infocorp", q: "Ya estoy en rojo, ya qué importa.", a: "Comprendo su desánimo respecto a Infocorp. Como alternativa, si acordamos un plan de pagos escalonado, el banco reportará inmediatamente su buena voluntad. Esto mejorará progresivamente su score, permitiéndole reinsertarse al sistema financiero.", s: "Empatía + Pagos Escalonados + Mejora Score", keywords: ["comprendo", "desánimo", "alternativa", "escalonado", "reportará", "mejorará", "reinsertarse"] },
-            { t: "No quiero", q: "No voy a pagar, hagan lo que quieran.", a: "Entiendo su postura inicial, Roberto. Le propongo que revisemos juntos un plan de sinceramiento donde solo pague el capital prestado. Tomar esta alternativa amigable le evitará el congelamiento de sus cuentas bancarias y un posible embargo.", s: "Empatía + Sinceramiento Capital + Evitar Embargo", keywords: ["entiendo", "postura", "propongo", "sinceramiento", "capital", "evitará", "congelamiento"] },
-            { t: "Solo una parte", q: "Solo tengo 500 soles, tómalo o déjalo.", a: "Valoro su honestidad sobre el monto del que dispone. Con esa cantidad, podemos establecer un fraccionamiento del saldo restante en pequeñas mensualidades. Así, usted se beneficia de la campaña de descuento sin descapitalizarse por completo.", s: "Validación + Fraccionar Saldo + Beneficio Descuento", keywords: ["valoro", "honestidad", "dispone", "establecer", "fraccionamiento", "restante", "beneficia"] },
-            { t: "Sin boleta", q: "Trabajo el día a día, no tengo boleta.", a: "Entiendo cómo funciona el trabajo independiente. Por ello, le ofrezco una facilidad de pago sin evaluación de ingresos ni papeleos. Acogerse a esta modalidad le permitirá saldar la deuda a su propio ritmo, evitando penalidades diarias.", s: "Empatía + Cero Papeleos + Evitar Penalidades", keywords: ["entiendo", "independiente", "ofrezco", "evaluación", "papeleos", "ritmo", "penalidades"] },
-            { t: "Muy lejos", q: "El banco me queda muy lejos.", a: "Comprendo la dificultad del traslado. Como solución, le genero un código para que pueda cancelar en cualquier agente o aplicación móvil. Hacerlo por estos canales le ahorrará tiempo y asegurará la liquidación de la deuda al instante.", s: "Empatía + Canales Digitales + Ahorro de Tiempo", keywords: ["comprendo", "dificultad", "solución", "código", "aplicación", "ahorrará", "liquidación"] }
+            { t: "No tengo dinero", e: "preocupado", q: "Ahorita estoy aguja, no tengo ni un sol.", a: "Entiendo perfectamente que la situación económica está difícil. Por eso, como alternativa le ofrezco fraccionar su deuda en cuotas muy pequeñas. Tomar este acuerdo le permitirá frenar el cobro de intereses y evitar que su calificación crediticia empeore.", s: "Empatía + Cuotas + Evitar Intereses", keywords: ["entiendo", "difícil", "alternativa", "fraccionar", "cuotas", "intereses", "calificación"] },
+            { t: "Sin trabajo", e: "triste", q: "Me botaron del trabajo, no tengo ingresos.", a: "Lamento mucho su situación laboral, Roberto. Precisamente para ayudarle, podemos reestructurar su cuenta con un plazo más largo. Así, cuando consiga empleo, su deuda no habrá crecido y mantendrá las puertas abiertas en el sistema financiero.", s: "Empatía + Reestructuración + Mantiene Crédito", keywords: ["lamento", "laboral", "ayudarle", "reestructurar", "plazo", "crecido", "sistema"] },
+            { t: "Fin de mes", e: "neutral", q: "Llámame el 30 cuando me paguen.", a: "Comprendo que sus ingresos recién llegan a fin de mes. Lo que le propongo es registrar hoy un compromiso formal de pago para esa fecha. Esto le garantiza asegurar el descuento actual y frena cualquier acción de cobranza judicial.", s: "Empatía + Compromiso a Fecha + Evita Legal", keywords: ["comprendo", "ingresos", "propongo", "registrar", "compromiso", "garantiza", "cobranza"] },
+            { t: "Intereses altos", e: "molesto", q: "Es un abuso lo que cobran de intereses.", a: "Entiendo su molestia por los intereses generados. Justamente mi llamada es para ofrecerle la anulación total de esos cobros si programamos el capital en cuotas. Esto le permite un ahorro significativo y cerrar este capítulo definitivamente.", s: "Empatía + Anulación + Ahorro", keywords: ["entiendo", "molestia", "ofrecerle", "anulación", "programamos", "cuotas", "ahorro"] },
+            { t: "Es estafa", e: "desconfiado", q: "No confío, seguro es estafa.", a: "Hace muy bien en ser precavido con su dinero. Le propongo acercarse directamente a la agencia bancaria más cercana con su DNI para validar esta campaña. Así tendrá la total seguridad del trámite y podrá recuperar su tranquilidad financiera.", s: "Validación + Derivar a Agencia + Seguridad", keywords: ["precavido", "dinero", "propongo", "agencia", "bancaria", "validar", "seguridad"] },
+            { t: "Monto muy alto", e: "asustado", q: "Esos 3 mil soles son impagables.", a: "Entiendo que ver el monto total asusta. Por eso, he habilitado una opción para dividir este saldo en partes más accesibles según su capacidad. De esta manera, usted evita el proceso de embargo preventivo y paga cómodamente.", s: "Empatía + Fraccionar + Evitar Embargo", keywords: ["entiendo", "asusta", "opción", "dividir", "accesibles", "evita", "embargo"] },
+            { t: "Tengo hijos", e: "preocupado", q: "Tengo 4 hijos que mantener, no me alcanza.", a: "Comprendo que su familia es la prioridad absoluta. Para no afectar su economía del hogar, le brindo la alternativa de un pago fraccionado a su medida. Así, asegura un buen historial crediticio que le servirá más adelante para proyectos familiares.", s: "Empatía + Fraccionamiento + Beneficio Futuro", keywords: ["comprendo", "familia", "prioridad", "alternativa", "fraccionado", "historial", "proyectos"] },
+            { t: "Enfermedad", e: "llorando", q: "Estoy gastando todo en medicinas.", a: "Siento mucho lo de su salud, eso es lo principal. Para evitarle preocupaciones adicionales, le ofrezco ingresar a un programa de reprogramación médica. Esto detendrá las llamadas de cobranza y le permitirá enfocarse al cien por ciento en su recuperación.", s: "Empatía + Reprogramación + Detener Llamadas", keywords: ["siento", "salud", "preocupaciones", "reprogramación", "médica", "detendrá", "recuperación"] },
+            { t: "Ya pagué", e: "molesto", q: "Yo ya pagué eso hace días.", a: "¡Comprendo, esa es una excelente noticia! Para solucionar este cruce de información, le pediré que por favor nos remita la constancia a nuestros canales oficiales. Esto actualizará su estado inmediatamente y evitará que su calificación siga afectada por error.", s: "Validación + Solicitud Evidencia + Corrección", keywords: ["comprendo", "excelente", "cruce", "remita", "constancia", "canales", "actualizará"] },
+            { t: "No es mi deuda", e: "fastidiado", q: "Ese es mi hermano, él no vive acá.", a: "Entiendo la situación. Como usted figura como titular o aval, le sugiero que coordinemos una reestructuración de la cuenta a plazos largos. Si no lo solucionamos, lamentablemente su nombre quedará reportado, impidiéndole sacar créditos a futuro.", s: "Empatía + Reestructuración + Consecuencia a Aval", keywords: ["entiendo", "titular", "aval", "sugiero", "reestructuración", "reportado", "créditos"] },
+            { t: "Me voy a quejar", e: "gritando", q: "Ya me tienen harto, los voy a denunciar.", a: "Comprendo su molestia y le pido las disculpas del caso. Precisamente para dejar de incomodarlo, le ofrezco un acuerdo de refinanciación con meses de gracia. Aceptar esta salida pacífica detendrá las gestiones de cobranza inmediatamente.", s: "Empatía/Disculpa + Refinanciación + Fin de Cobranza", keywords: ["comprendo", "molestia", "disculpas", "acuerdo", "refinanciación", "gracia", "detendrá"] },
+            { t: "Quincena", e: "neutral", q: "Hasta la quincena no tengo ni un sol.", a: "Entiendo que debe esperar a su quincena. Le propongo agendar formalmente el compromiso para esa fecha mediante nuestro sistema. Hacer esto hoy mismo le evitará el pase automático a la vía pre-judicial que estaba programado para esta semana.", s: "Empatía + Agendar Fecha + Evitar Pre-judicial", keywords: ["entiendo", "esperar", "quincena", "agendar", "formalmente", "evitará", "judicial"] },
+            { t: "Banco malo", e: "resentido", q: "Ese banco nunca me ayudó.", a: "Comprendo su descontento por malas experiencias pasadas. Para cambiar esa imagen, le ofrezco la opción de liquidar esta cuenta con condonación de moras. Es la mejor forma de desvincularse del banco favorablemente y sin arrastrar una calificación negativa.", s: "Empatía + Condonación + Desvinculación Positiva", keywords: ["comprendo", "descontento", "experiencias", "ofrezco", "condonación", "desvincularse", "negativa"] },
+            { t: "Abogado", e: "frio", q: "Hablen con mi abogado, no conmigo.", a: "Respeto su decisión de asesorarse. Sin embargo, le ofrezco una vía conciliatoria mediante un convenio de pago en cuotas sin intervención legal. Esto le evitará asumir costosos honorarios de abogados y un proceso judicial largo.", s: "Validación + Convenio + Ahorro Honorarios", keywords: ["respeto", "decisión", "asesorarse", "convenio", "cuotas", "evitará", "honorarios"] },
+            { t: "De viaje", e: "alegre", q: "Estoy de viaje, regreso el lunes.", a: "Entiendo que se encuentra fuera. Le ofrezco reprogramar la deuda para que su primera cuota venza cuando usted ya haya retornado. Así disfrutará su viaje sin llamadas de cobranza y mantendrá activo este descuento exclusivo.", s: "Empatía + Reprogramación + Mantener Descuento", keywords: ["entiendo", "fuera", "reprogramar", "primera", "cuota", "retornado", "descuento"] },
+            { t: "Infocorp", e: "resignado", q: "Ya estoy en rojo, ya qué importa.", a: "Comprendo su desánimo respecto a Infocorp. Como alternativa, si acordamos un plan de pagos escalonado, el banco reportará inmediatamente su buena voluntad. Esto mejorará progresivamente su score, permitiéndole reinsertarse al sistema financiero.", s: "Empatía + Pagos Escalonados + Mejora Score", keywords: ["comprendo", "desánimo", "alternativa", "escalonado", "reportará", "mejorará", "reinsertarse"] },
+            { t: "No quiero", e: "furioso", q: "No voy a pagar, hagan lo que quieran.", a: "Entiendo su postura inicial, Roberto. Le propongo que revisemos juntos un plan de sinceramiento donde solo pague el capital prestado. Tomar esta alternativa amigable le evitará el congelamiento de sus cuentas bancarias y un posible embargo.", s: "Empatía + Sinceramiento Capital + Evitar Embargo", keywords: ["entiendo", "postura", "propongo", "sinceramiento", "capital", "evitará", "congelamiento"] },
+            { t: "Solo una parte", e: "frio", q: "Solo tengo 500 soles, tómalo o déjalo.", a: "Valoro su honestidad sobre el monto del que dispone. Con esa cantidad, podemos establecer un fraccionamiento del saldo restante en pequeñas mensualidades. Así, usted se beneficia de la campaña de descuento sin descapitalizarse por completo.", s: "Validación + Fraccionar Saldo + Beneficio Descuento", keywords: ["valoro", "honestidad", "dispone", "establecer", "fraccionamiento", "restante", "beneficia"] },
+            { t: "Sin boleta", e: "resignado", q: "Trabajo el día a día, no tengo boleta.", a: "Entiendo cómo funciona el trabajo independiente. Por ello, le ofrezco una facilidad de pago sin evaluación de ingresos ni papeleos. Acogerse a esta modalidad le permitirá saldar la deuda a su propio ritmo, evitando penalidades diarias.", s: "Empatía + Cero Papeleos + Evitar Penalidades", keywords: ["entiendo", "independiente", "ofrezco", "evaluación", "papeleos", "ritmo", "penalidades"] },
+            { t: "Muy lejos", e: "fastidiado", q: "El banco me queda muy lejos.", a: "Comprendo la dificultad del traslado. Como solución, le genero un código para que pueda cancelar en cualquier agente o aplicación móvil. Hacerlo por estos canales le ahorrará tiempo y asegurará la liquidación de la deuda al instante.", s: "Empatía + Canales Digitales + Ahorro de Tiempo", keywords: ["comprendo", "dificultad", "solución", "código", "aplicación", "ahorrará", "liquidación"] }
         ];
 
         let currentIndex = -1;
@@ -235,7 +240,12 @@
                 document.getElementById('objectionList').style.opacity = '1';
 
                 // Reanudar según el estado
-                if(synth.paused) {
+                if (resumeSpeech) {
+                    const f = resumeSpeech; resumeSpeech = null;
+                    status.className = "text-sm font-mono text-yellow-500 flex items-center gap-2 status-talking bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
+                    status.innerHTML = `<i class="fas fa-volume-up"></i> CLIENTE HABLANDO...`;
+                    f();
+                } else if(synth.paused) {
                     synth.resume();
                     status.className = "text-sm font-mono text-yellow-500 flex items-center gap-2 status-talking bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
                     status.innerHTML = `<i class="fas fa-volume-up"></i> CLIENTE HABLANDO...`;
@@ -274,36 +284,129 @@
             document.getElementById('botText').innerText = `"${data.q}"`;
             document.getElementById('advisorText').innerText = `"${data.a}"`;
             
-            playBotAudio(data.q);
+            playBotAudio(data.q, data.e);
         }
 
-        function playBotAudio(text) {
-            if(synth.speaking) synth.cancel();
-            
+        // --- EMOCIONES DEL CLIENTE ---
+        // rate = velocidad, pitch = tono, vol = volumen (0-1). "rRamp/pRamp" = cuánto sube/baja a lo largo de la frase (escalada),
+        // "jit" = temblor (alterna arriba/abajo en cada tramo), "pause" = silencio entre tramos (ms).
+        const EMOTIONS = {
+            neutral:    { label: 'Tranquilo',    icon: '😐', color: '#94a3b8', rate: 1.00, pitch: 1.00, vol: 0.85, rRamp: 0,     pRamp: 0,     jit: 0.03, pause: 220 },
+            alegre:     { label: 'Alegre',       icon: '😄', color: '#facc15', rate: 1.15, pitch: 1.30, vol: 0.95, rRamp: 0.05,  pRamp: 0.10,  jit: 0.12, pause: 120 },
+            triste:     { label: 'Triste',       icon: '😢', color: '#60a5fa', rate: 0.80, pitch: 0.80, vol: 0.60, rRamp: -0.05, pRamp: -0.10, jit: 0.03, pause: 550 },
+            llorando:   { label: 'Llorando',     icon: '😭', color: '#38bdf8', rate: 0.75, pitch: 1.15, vol: 0.55, rRamp: -0.05, pRamp: -0.05, jit: 0.22, pause: 750, prefix: 'Ay... ' },
+            preocupado: { label: 'Preocupado',   icon: '😟', color: '#fb923c', rate: 1.05, pitch: 1.10, vol: 0.80, rRamp: 0.20,  pRamp: 0.10,  jit: 0.06, pause: 160 },
+            asustado:   { label: 'Alarmado',     icon: '😨', color: '#f472b6', rate: 1.30, pitch: 1.40, vol: 0.90, rRamp: 0.10,  pRamp: 0.10,  jit: 0.10, pause: 100 },
+            molesto:    { label: 'Molesto',      icon: '😠', color: '#f87171', rate: 1.10, pitch: 0.90, vol: 0.95, rRamp: 0.15,  pRamp: 0.10,  jit: 0.04, pause: 110 },
+            fastidiado: { label: 'Fastidiado',   icon: '😒', color: '#fbbf24', rate: 1.05, pitch: 0.85, vol: 0.85, rRamp: 0.05,  pRamp: 0.05,  jit: 0.04, pause: 280 },
+            furioso:    { label: 'Furioso',      icon: '🤬', color: '#ef4444', rate: 1.20, pitch: 1.00, vol: 1.00, rRamp: 0.20,  pRamp: 0.25,  jit: 0.05, pause: 60,  shake: true },
+            gritando:   { label: 'Gritando',     icon: '😡', color: '#dc2626', rate: 1.25, pitch: 1.50, vol: 1.00, rRamp: 0.20,  pRamp: 0.25,  jit: 0.08, pause: 50,  shake: true },
+            desconfiado:{ label: 'Desconfiado',  icon: '🤨', color: '#a78bfa', rate: 0.90, pitch: 0.85, vol: 0.80, rRamp: 0,     pRamp: 0.05,  jit: 0.03, pause: 380 },
+            resentido:  { label: 'Resentido',    icon: '😤', color: '#fb7185', rate: 0.95, pitch: 0.85, vol: 0.90, rRamp: 0.10,  pRamp: 0.10,  jit: 0.04, pause: 260 },
+            resignado:  { label: 'Resignado',    icon: '😔', color: '#9ca3af', rate: 0.82, pitch: 0.85, vol: 0.65, rRamp: -0.05, pRamp: -0.05, jit: 0.02, pause: 480 },
+            frio:       { label: 'Seco y firme', icon: '😑', color: '#cbd5e1', rate: 0.95, pitch: 0.75, vol: 0.90, rRamp: 0,     pRamp: 0,     jit: 0.02, pause: 320 }
+        };
+
+        let speechToken = 0;      // invalida audios anteriores (repetir, cambiar de caso, etc.)
+        let resumeSpeech = null;  // continuación pendiente si se pausó entre tramos
+        let botVoice = null;
+
+        // Elige una voz en español: mejor local (Microsoft) y masculina; las voces "Google" ignoran tono y volumen
+        function pickVoice() {
+            const vs = synth.getVoices().filter(v => /^es/i.test(v.lang));
+            if (!vs.length) return;
+            const male = /raul|raúl|pablo|jorge|diego|carlos|juan|andres|andrés|alvaro|álvaro|pedro|miguel|male/i;
+            const score = v => (v.localService ? 3 : 0) + (male.test(v.name) ? 2 : 0) + (/es-(US|MX|419|PE)/i.test(v.lang) ? 1 : 0) + (/google/i.test(v.name) ? -3 : 0);
+            botVoice = vs.sort((a, b) => score(b) - score(a))[0];
+        }
+        pickVoice();
+        synth.onvoiceschanged = pickVoice;
+
+        // Parte la frase en tramos cortos y da a cada uno tono/velocidad/volumen según la emoción
+        function buildChunks(text, emoKey) {
+            const e = EMOTIONS[emoKey] || EMOTIONS.neutral;
+            const raw = text.match(/[^.,;:!?¡¿…]+[.,;:!?…]*/g) || [text];
+            const merged = []; let buf = '';
+            raw.forEach(p => { buf = (buf + ' ' + p).trim(); if (buf.split(/\s+/).length >= 2) { merged.push(buf); buf = ''; } });
+            if (buf) { if (merged.length) merged[merged.length - 1] += ' ' + buf; else merged.push(buf); }
+
+            const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+            return merged.map((t, i) => {
+                const p = merged.length > 1 ? i / (merged.length - 1) : 1;
+                const wob = (i % 2 ? 1 : -1) * e.jit;
+                return {
+                    text: (i === 0 && e.prefix ? e.prefix : '') + t,
+                    rate:  clamp(e.rate + e.rRamp * p + wob * 0.5, 0.5, 2),
+                    pitch: clamp(e.pitch + e.pRamp * p + wob, 0.1, 2),
+                    vol:   clamp(e.vol, 0, 1),
+                    pause: e.pause + (i === 0 && emoKey === 'llorando' ? 300 : 0)
+                };
+            });
+        }
+
+        function showEmotion(emoKey) {
+            const e = EMOTIONS[emoKey] || EMOTIONS.neutral;
+            const badge = document.getElementById('emotionBadge');
+            badge.innerText = `${e.icon} ${e.label}`;
+            badge.style.color = e.color; badge.style.borderColor = e.color; badge.style.background = e.color + '22';
+            const bubble = document.getElementById('botText');
+            bubble.style.borderLeftColor = e.color;
+            bubble.classList.remove('bot-shout');
+            if (e.shake) { void bubble.offsetWidth; bubble.classList.add('bot-shout'); }
+        }
+
+        function playBotAudio(text, emoKey = 'neutral') {
+            synth.cancel(); synth.resume();
+            const token = ++speechToken;
+            resumeSpeech = null;
+            showEmotion(emoKey);
+
             const status = document.getElementById('statusIndicator');
             status.className = "text-sm font-mono text-yellow-500 flex items-center gap-2 status-talking bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
             status.innerHTML = `<i class="fas fa-volume-up"></i> CLIENTE HABLANDO...`;
 
-            const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = 'es-US'; 
-            utter.rate = 1.1;
+            const chunks = buildChunks(text, emoKey);
 
-            utter.onend = () => {
-                if(isPaused) return; 
+            const finish = () => {
+                if (token !== speechToken) return;
+                if (isPaused) { resumeSpeech = finish; return; }
 
                 document.getElementById('userArea').classList.remove('hidden');
-                
+
                 status.className = "text-sm font-mono text-green-400 flex items-center gap-2 status-listening bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
                 status.innerHTML = `<i class="fas fa-microphone"></i> TU TURNO (LEE EL GUION)`;
-                
+
                 try { recognition.start(); } catch(e) {}
             };
 
-            synth.speak(utter);
+            const speakChunk = (i) => {
+                if (token !== speechToken) return;
+                if (isPaused) { resumeSpeech = () => speakChunk(i); return; }
+                if (i >= chunks.length) { finish(); return; }
+
+                const c = chunks[i];
+                const utter = new SpeechSynthesisUtterance(c.text);
+                utter.lang = botVoice ? botVoice.lang : 'es-US';
+                if (botVoice) utter.voice = botVoice;
+                utter.rate = c.rate; utter.pitch = c.pitch; utter.volume = c.vol;
+                window.currentBotUtterance = utter; // evita que Chrome lo borre a la mitad
+
+                let done = false;
+                const next = () => {
+                    if (done || token !== speechToken) return;
+                    done = true;
+                    setTimeout(() => speakChunk(i + 1), i < chunks.length - 1 ? c.pause : 0);
+                };
+                utter.onend = next;
+                utter.onerror = next;
+                synth.speak(utter);
+            };
+
+            speakChunk(0);
         }
 
         function replayBot() {
-            if(currentIndex >= 0 && !isPaused) playBotAudio(objectionsDB[currentIndex].q);
+            if(currentIndex >= 0 && !isPaused) playBotAudio(objectionsDB[currentIndex].q, objectionsDB[currentIndex].e);
         }
 
         function initRecognition() {
