@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio de Persuasión - QA Vocal Coach</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f1f5f9; }
+        
+        /* CARD STYLES */
+        .obj-list-item {
+            background: #1e293b; border: 1px solid #334155; padding: 15px;
+            cursor: pointer; transition: all 0.2s; border-radius: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .obj-list-item:hover { background: #334155; }
+        /* Tono Púrpura para Persuasión */
+        .obj-list-item.active { border-color: #a855f7; background: #3b0764; border-left: 4px solid #c084fc; }
+
+        .interaction-card {
+            background: #1e293b; border-radius: 16px; border: 1px solid #a855f7;
+            min-height: 500px; display: flex; flex-direction: column; position: relative;
+            overflow: hidden;
+        }
+
+        .bot-bubble {
+            background: #334155; color: #e2e8f0; padding: 15px 20px; border-radius: 20px 20px 20px 0;
+            margin-bottom: 20px; max-width: 85%; align-self: flex-start;
+            border-left: 4px solid #94a3b8; animation: slideInLeft 0.3s;
+        }
+
+        .user-bubble {
+            background: #581c87; color: white; padding: 20px; border-radius: 20px 20px 0 20px;
+            margin-top: auto; align-self: flex-end; width: 100%;
+            border-right: 4px solid #c084fc; animation: slideInUp 0.3s;
+        }
+
+        .strategy-badge {
+            background: #2e1065; color: #e879f9; padding: 4px 12px; border-radius: 4px;
+            font-size: 0.75rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em;
+            border: 1px solid #a855f7; display: inline-block; margin-bottom: 10px;
+        }
+
+        @keyframes slideInLeft { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* STATUS INDICATORS */
+        .status-listening { color: #c084fc; animation: pulse 1.5s infinite; }
+        .status-talking { color: #facc15; }
+        .status-paused { color: #94a3b8; }
+        .status-theory { color: #38bdf8; }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+        
+        .mode-tab {
+            padding: 10px 20px; font-weight: bold; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s;
+            color: #94a3b8; flex: 1; text-align: center;
+        }
+        .mode-tab.active {
+            color: #c084fc; border-bottom-color: #c084fc; background: rgba(192, 132, 252, 0.1);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col p-4 overflow-hidden">
+
+    <div class="flex justify-between items-center mb-4 shrink-0">
+        <div>
+            <h1 class="text-2xl font-bold text-white flex items-center gap-2">
+                <i class="fas fa-brain text-purple-400"></i> LABORATORIO DE PERSUASIÓN
+            </h1>
+            <p class="text-slate-400 text-xs">Aprende y Aplica las Leyes de Cialdini</p>
+        </div>
+        
+        <div class="flex gap-2">
+            <button id="btnPause" onclick="togglePause()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition shadow-lg hidden">
+                <i class="fas fa-pause mr-1"></i> PAUSAR
+            </button>
+            <a href="capacitacion.html" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition shadow-lg">
+                <i class="fas fa-home mr-2"></i> Volver al Portal
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-6 flex-1 min-h-0">
+        
+        <div class="col-span-3 bg-slate-900 rounded-xl border border-slate-700 flex flex-col overflow-hidden shadow-lg">
+            <div class="p-4 bg-slate-800 border-b border-slate-700">
+                <h3 class="text-xs font-bold text-purple-400 uppercase tracking-widest"><i class="fas fa-magnet mr-2"></i>30 Escenarios de Cialdini</h3>
+            </div>
+            <div class="overflow-y-auto flex-1 p-3 space-y-2" id="objectionList">
+                </div>
+        </div>
+
+        <div class="col-span-9 flex flex-col">
+            
+            <div class="flex bg-slate-800 rounded-lg overflow-hidden border border-slate-700 w-full md:w-fit mb-4">
+                <div id="tabReading" class="mode-tab active" onclick="setMode('reading')">
+                    <i class="fas fa-book-open mr-2"></i> Lectura Guiada
+                </div>
+                <div id="tabFree" class="mode-tab" onclick="setMode('free')">
+                    <i class="fas fa-microphone-alt mr-2"></i> Modo Libre
+                </div>
+            </div>
+
+            <div class="interaction-card p-8 shadow-2xl flex-1">
+                
+                <div class="flex justify-between items-start mb-6">
+                    <div id="strategyDisplay">
+                        </div>
+                    <div id="statusIndicator" class="text-sm font-mono text-slate-500 flex items-center gap-2 bg-slate-900 px-3 py-1 rounded-full border border-slate-700">
+                        <i class="fas fa-circle text-[10px]"></i> ESPERANDO INICIO
+                    </div>
+                </div>
+
+                <div class="flex-1 flex flex-col relative justify-center">
+                    
+                    <div id="theoryArea" class="hidden flex flex-col items-center justify-center text-center animate-[fadeIn_0.5s]">
+                        <div class="bg-purple-900/40 p-5 rounded-full mb-4 border border-purple-400/50">
+                            <i class="fas fa-graduation-cap text-5xl text-purple-300"></i>
+                        </div>
+                        <h2 class="text-3xl text-white font-bold mb-4" id="theoryTitle">Título de la Técnica</h2>
+                        <p class="text-slate-300 text-lg max-w-3xl leading-relaxed mb-6" id="theoryExplanation">
+                            Explicación de la técnica...
+                        </p>
+                        <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl max-w-2xl w-full text-left">
+                            <h4 class="text-xs text-purple-400 font-bold uppercase mb-2"><i class="fas fa-key mr-1"></i> Palabras Clave de Impacto:</h4>
+                            <p class="text-white font-mono text-sm" id="theoryKeywords">...</p>
+                        </div>
+                        <p class="text-yellow-500 text-sm font-bold mt-8 animate-pulse"><i class="fas fa-headphones"></i> Escucha la explicación del Coach...</p>
+                    </div>
+
+                    <div id="botArea" class="hidden flex flex-col items-start w-full">
+                        <span class="text-xs text-slate-400 mb-1 ml-1 font-bold tracking-widest">CLIENTE (Roberto):</span>
+                        <div class="bot-bubble text-xl font-medium" id="botText">...</div>
+                        <button onclick="replayBot()" class="text-xs text-slate-500 hover:text-purple-400 mt-1 ml-1 transition">
+                            <i class="fas fa-redo"></i> Repetir comentario
+                        </button>
+                    </div>
+
+                    <div id="userArea" class="hidden mt-auto w-full">
+                        <div class="flex justify-between items-end mb-2 ml-1">
+                            <span class="text-xs text-purple-400 font-bold uppercase tracking-widest" id="userLabel">Tu Respuesta Persuasiva:</span>
+                            <span class="text-xs text-slate-500 bg-slate-900 px-2 py-1 rounded" id="micHint"><i class="fas fa-microphone text-purple-500"></i> Lee en voz alta</span>
+                        </div>
+                        <div class="user-bubble shadow-xl" id="advisorBox">
+                            <p id="advisorText" class="text-2xl font-semibold leading-relaxed">...</p>
+                        </div>
+                    </div>
+
+                    <div id="startScreen" class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <div class="bg-purple-900/30 p-6 rounded-full mb-4 border border-purple-500/50">
+                            <i class="fas fa-brain text-5xl text-purple-400"></i>
+                        </div>
+                        <h2 class="text-2xl text-white font-bold mb-2">Entrenamiento de Persuasión</h2>
+                        <p class="text-slate-400 text-sm max-w-md mb-6">El Coach te explicará cada técnica antes de practicar. Domina las leyes de la influencia para ayudar al cliente.</p>
+                        <button id="btnStart" onclick="startSystem()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition">
+                            COMENZAR ENTRENAMIENTO
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-slate-700/50 flex justify-between items-center">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest bg-slate-900 px-3 py-1 rounded">
+                        Escenario <span id="counter" class="text-white text-base">0</span> de 30
+                    </div>
+                    <button id="nextBtn" onclick="nextObjection()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-6 rounded-lg shadow-lg transition hidden flex items-center gap-2">
+                        Forzar Siguiente <i class="fas fa-forward"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS TEÓRICA (Las clases del Coach) ---
+        const theories = {
+            0: { 
+                title: "Técnica de Reciprocidad",
+                explanation: "La reciprocidad se basa en dar algo primero para generar un compromiso en el cliente. Si le haces sentir que te esforzaste en conseguirle un beneficio exclusivo, él sentirá la obligación moral de responder con un acuerdo de pago.",
+                keywords: "Gestionado, Supervisor, Exoneración, Beneficio, Ayuda, Excepcional.",
+                coachAudio: "Bienvenido al módulo de Persuasión. Empezaremos con la Técnica de Reciprocidad. Esta ley psicológica nos dice que las personas tienden a devolver los favores. Si tú le demuestras al cliente que has hecho un gran esfuerzo o una excepción por él, sentirá la obligación de comprometerse contigo. Prepárate para aplicar esta técnica en los siguientes 5 escenarios."
+            },
+            5: { 
+                title: "Técnica de Escasez",
+                explanation: "La escasez activa el miedo a perder una oportunidad. Al ser humano le duele más perder algo que ganar algo. Debes hacerle sentir al cliente que la oferta tiene un límite de tiempo o cupos muy estrictos y que está a punto de desaparecer.",
+                keywords: "Campaña, Exclusiva, Vence, Último Cupo, Perderá, Hoy mismo.",
+                coachAudio: "Excelente. Pasamos a la Técnica de Escasez. Psicológicamente, la gente valora mucho más aquello que es difícil de conseguir o que está a punto de perderse. Utiliza el sentido de urgencia y límites de tiempo para forzar la toma de decisión sin usar amenazas. Vamos con los 5 escenarios de Escasez."
+            },
+            10: { 
+                title: "Técnica de Autoridad",
+                explanation: "La gente respeta y obedece a los expertos. Posiciónate como un 'asesor especializado' con años de experiencia para darle confianza. Nunca amenaces; aconseja desde tu experiencia para ayudarle a tomar la mejor decisión.",
+                keywords: "Asesor especializado, Años de experiencia, Recomiendo, Garantizo, Mejor opción.",
+                coachAudio: "Es el turno de la Técnica de Autoridad. Demuestra seguridad total. El cliente debe verte como un asesor especializado con años de experiencia que quiere ayudarle, no como un cobrador que lo amenaza. Aconséjale desde tu experiencia en estos siguientes escenarios."
+            },
+            15: { 
+                title: "Técnica de Consistencia",
+                explanation: "Las personas tienen un profundo deseo de ser coherentes con su identidad pasada. Si le recuerdas al cliente que siempre fue responsable, confiable o que dio su palabra, se sentirá presionado positivamente a mantener esa imagen intacta.",
+                keywords: "Historial impecable, Siempre cumplió, Confiable, Palabra, Coherencia, Identidad.",
+                coachAudio: "Muy bien. Ahora aplicaremos la Técnica de Consistencia. Recuérdale al cliente su buena reputación pasada. Si logras que él mismo reconozca que es una persona responsable, le será muy difícil negarse a pagar. Aplica esto en los próximos 5 casos."
+            },
+            20: { 
+                title: "Técnica de Agrado y Empatía",
+                explanation: "Es mucho más fácil decirle 'sí' a alguien que nos agrada y nos comprende. Usa la frase mágica 'Yo también pasé por lo mismo' para conectar genuinamente. Muéstrate como un aliado que pelea por él frente al banco.",
+                keywords: "Yo también pasé por lo mismo, Entiendo perfectamente, Difícil, Apoyarle, De su lado.",
+                coachAudio: "Pasamos a la Técnica de Agrado y Empatía. Conecta con el lado humano del cliente. La clave aquí es usar la frase 'yo también pasé por lo mismo'. Si el cliente siente que lo comprendes genuinamente, bajará sus defensas. Demuestra esta empatía en los siguientes escenarios."
+            },
+            25: { 
+                title: "Técnica de Consenso (Prueba Social)",
+                explanation: "Cuando estamos indecisos, miramos lo que hacen los demás para decidir. Muéstrale que muchos otros clientes en su misma situación ya tomaron esta opción con éxito y recuperaron su tranquilidad.",
+                keywords: "Muchos clientes, Situación similar, Optaron, Éxito, Recuperaron, La mayoría.",
+                coachAudio: "Finalmente, la Técnica de Consenso o Prueba Social. Ante la duda, las personas siguen a la manada. Hazle saber que la solución que le ofreces es la que la mayoría de clientes inteligentes ya tomaron con éxito. Vamos por los últimos 5 escenarios."
+            }
+        };
+
+        // --- BASE DE DATOS DE PERSUASIÓN (30 Escenarios) SIN AMENAZAS ---
+        const persuasionDB = [
+            // RECIPROCIDAD
+            { t: "Reciprocidad 1", c: "Exoneración de Intereses", q: "Es que no sé si pueda pagar hoy, déjame ver si consigo y te aviso.", a: "Señor Roberto, he gestionado personalmente con mi supervisor una exoneración del 100% de sus intereses moratorios para que pueda ponerse al día. Dado que he conseguido este gran beneficio para usted, ¿podría realizar el abono hoy mismo?", keywords: ["gestionado", "supervisor", "exoneración", "beneficio", "hoy"], s: "Técnica de Reciprocidad" },
+            { t: "Reciprocidad 2", c: "Extensión de Plazo", q: "Ahorita no puedo ir al banco, estoy trabajando todo el día.", a: "Lo entiendo. Acabo de hablar con el área de sistemas y logré que le extiendan el plazo de pago hasta el fin de semana. Como le he conseguido estos días extra de gracia, ¿puedo registrar su compromiso de abono para el sábado a primera hora?", keywords: ["sistemas", "logré", "fin", "semana", "gracia", "compromiso", "sábado"], s: "Técnica de Reciprocidad" },
+            { t: "Reciprocidad 3", c: "Frenar penalidad", q: "Déjame ver qué puedo hacer, llámame la otra semana a ver si tengo algo.", a: "Para ayudarle, he logrado detener la penalidad por retraso de este mes por mi propia cuenta. Ya que yo lo estoy apoyando con esto, necesito que usted me apoye realizando un pago mínimo hoy para justificar esta ayuda en el sistema.", keywords: ["detener", "penalidad", "retraso", "cuenta", "apoye", "mínimo", "justificar"], s: "Técnica de Reciprocidad" },
+            { t: "Reciprocidad 4", c: "Bajar Cuota", q: "Las cuotas que me ofrecen son muy altas, no me alcanza mi sueldo.", a: "Me he tomado el tiempo de reestructurar su plan de pagos y logré bajarle la cuota a la mitad. Ya que he ajustado el monto a exactamente lo que usted pidió, ¿con cuánto cerramos la primera cuota en este momento?", keywords: ["tiempo", "reestructurar", "bajarle", "cuota", "mitad", "ajustado", "cerramos"], s: "Técnica de Reciprocidad" },
+            { t: "Reciprocidad 5", c: "Trámite de Carta", q: "¿Y cómo sé que ya no les deberé nada después de pagar?", a: "Le garantizo total seguridad. Es más, yo mismo me encargaré de tramitar y enviarle su Carta de No Adeudo sin ningún costo. A cambio de esta gestión directa de mi parte, necesito que aseguremos el pago ahora mismo.", keywords: ["garantizo", "mismo", "carta", "adeudo", "costo", "gestión", "pago"], s: "Técnica de Reciprocidad" },
+
+            // ESCASEZ
+            { t: "Escasez 1", c: "Cupos Limitados", q: "Me parece bien el descuento, pero guárdamelo para el viernes.", a: "Esta campaña de descuento es exclusiva solo para los primeros 10 clientes del día y vence mañana a las 10 de la mañana. Si no aprovechamos este cupo ahora, el sistema volverá a cargarle la deuda total y perderá la oferta.", keywords: ["campaña", "exclusiva", "primeros", "vence", "cupo", "total"], s: "Técnica de Escasez" },
+            { t: "Escasez 2", c: "Cierre de Mes", q: "Llámame en la quincena que me pagan mi sueldo.", a: "El problema es que esta condonación de intereses es una política de cierre de mes y expira definitivamente hoy a las 6 de la tarde. Si esperamos a la quincena, perderá este 50% de descuento que es irrepetible.", keywords: ["condonación", "política", "cierre", "expira", "definitivamente", "perderá"], s: "Técnica de Escasez" },
+            { t: "Escasez 3", c: "Pérdida de Beneficio", q: "Ahí voy a ir viendo cómo consigo la plata de a pocos.", a: "Señor Roberto, el tiempo juega en contra. Su cuenta está a punto de perder este beneficio de liquidación. Esta es la última oportunidad para aplicar el 50% de descuento antes de que el sistema cierre la campaña definitivamente.", keywords: ["tiempo", "contra", "cuenta", "perder", "beneficio", "última", "oportunidad"], s: "Técnica de Escasez" },
+            { t: "Escasez 4", c: "Válido en Llamada", q: "Tengo que consultarlo con mi esposa, te corto y te aviso.", a: "Entiendo, pero debo informarle que esta anulación de moras solo es válida durante el transcurso de esta llamada telefónica. Si usted cuelga sin darme un compromiso, el sistema anulará la oferta y no podré recuperarla para ayudarle.", keywords: ["anulación", "moras", "válida", "durante", "llamada", "cuelga", "anulará"], s: "Técnica de Escasez" },
+            { t: "Escasez 5", c: "Pérdida de Calificación", q: "No creo que pase nada por demorarme unos días más.", a: "Ese es un error común. Actualmente, su expediente está por perder su calificación de cliente preferente este mismo viernes. Es su última oportunidad y plazo final para rescatar esa calificación y su descuento con un abono inmediato.", keywords: ["expediente", "perder", "calificación", "viernes", "última", "oportunidad", "rescatar"], s: "Técnica de Escasez" },
+
+            // AUTORIDAD
+            { t: "Autoridad 1", c: "Protección Crediticia", q: "Ustedes solo llaman para molestar, ya les dije que no tengo plata.", a: "Como asesor especializado con más de 5 años de experiencia ayudando a clientes, le garantizo que solucionar esto hoy protegerá su historial crediticio y le mantendrá las puertas abiertas para futuros proyectos.", keywords: ["asesor", "especializado", "años", "experiencia", "ayudando", "protegerá", "historial"], s: "Técnica de Autoridad" },
+            { t: "Autoridad 2", c: "Descuento Máximo", q: "Ese descuento es muy poco, quiero que me bajen más la cuenta.", a: "Señor, como asesor especializado con 7 años de experiencia en el banco, le aseguro que he revisado su caso al detalle y este es el descuento máximo permitido para ayudarle. Tenga la confianza de que es la mejor opción.", keywords: ["asesor", "especializado", "años", "experiencia", "revisado", "máximo", "permitido"], s: "Técnica de Autoridad" },
+            { t: "Autoridad 3", c: "Evitar Sobrecargos", q: "Manden los papeles a donde quieran, no voy a pagar nada.", a: "Como asesor especializado con más de 6 años de experiencia en soluciones financieras, mi recomendación directa es que tomemos este acuerdo hoy para evitar que su cuenta genere más sobrecargos innecesarios que le afecten.", keywords: ["asesor", "especializado", "años", "experiencia", "soluciones", "recomendación", "sobrecargos"], s: "Técnica de Autoridad" },
+            { t: "Autoridad 4", c: "Respaldo Futuro", q: "Me da igual Infocorp, nunca saco préstamos.", a: "Como asesor especializado con 8 años de experiencia evaluando perfiles, le aconsejo que cuidemos su historial. Una buena calificación no solo le da créditos, sino que le respalda ante cualquier eventualidad futura.", keywords: ["asesor", "especializado", "años", "experiencia", "evaluando", "aconsejo", "respalda"], s: "Técnica de Autoridad" },
+            { t: "Autoridad 5", c: "Vía Segura", q: "El interés me parece un robo total, no es mi culpa.", a: "Como asesor especializado con amplia experiencia desde el 2018, le explico que hoy le estoy brindando la vía más segura y rápida para anular esos cobros extra y cerrar la cuenta a su favor sin complicaciones.", keywords: ["asesor", "especializado", "experiencia", "2018", "brindando", "segura", "anular"], s: "Técnica de Autoridad" },
+
+            // CONSISTENCIA
+            { t: "Consistencia 1", c: "Historial Positivo", q: "La verdad ya no me importa estar en rojo, déjenlo así nomás.", a: "Señor Roberto, revisando su historial veo que usted siempre fue un cliente muy cumplido y confiable. Usted siempre mantuvo un perfil impecable con nosotros; por eso, queremos que mantenga esa consistencia solucionando esto hoy.", keywords: ["historial", "siempre", "cumplido", "confiable", "perfil", "consistencia", "mantenga"], s: "Técnica de Consistencia" },
+            { t: "Consistencia 2", c: "Antigüedad", q: "No pienso pagar porque me han tratado mal en la agencia.", a: "Entiendo su frustración. Pero usted tiene más de 5 años trabajando con el banco y siempre ha sido muy responsable con sus productos. No manche esos 5 años de impecable relación financiera por este pequeño retraso.", keywords: ["años", "trabajando", "siempre", "responsable", "productos", "manche", "relación"], s: "Técnica de Consistencia" },
+            { t: "Consistencia 3", c: "Responsabilidad de Firma", q: "Ese crédito fue para mi hijo, no para mí, que él lo pague.", a: "Comprendo el contexto familiar, pero usted, siendo una persona de palabra, fue quien puso su firma y respaldo. El banco le confió el dinero a usted por su excelente comportamiento. Honre esa firma cerrando la deuda hoy.", keywords: ["contexto", "persona", "palabra", "firma", "respaldo", "confió", "honre"], s: "Técnica de Consistencia" },
+            { t: "Consistencia 4", c: "Acuerdo Previo", q: "Te dije la semana pasada que no sé cuándo podré pagar.", a: "La semana pasada usted mismo me indicó que tenía toda la intención de regularizar la deuda porque quiere estar tranquilo. Guiado por esa voluntad que usted me demostró, hoy le traigo la campaña perfecta para lograrlo.", keywords: ["semana", "pasada", "mismo", "intención", "regularizar", "voluntad", "demostró"], s: "Técnica de Consistencia" },
+            { t: "Consistencia 5", c: "Identidad Honesta", q: "Ya hagan lo que quieran, no me importa.", a: "Por el tono de su voz, sé que usted es una persona trabajadora y honesta a la cual simplemente se le complicaron las cosas. Una persona honesta no huye de sus problemas, los enfrenta. Yo estoy aquí para ayudarle a enfrentarlo.", keywords: ["tono", "voz", "trabajadora", "honesta", "complicaron", "huye", "enfrenta"], s: "Técnica de Consistencia" },
+
+            // AGRADO / EMPATÍA
+            { t: "Agrado 1", c: "Empatía Económica", q: "Es fácil cobrar, pero ustedes no saben lo que es no tener para darle de comer a los hijos.", a: "Señor Roberto, lo entiendo perfectamente porque yo también pasé por lo mismo. Sé lo que es priorizar gastos en casa, y precisamente porque lo comprendo, voy a mover cielo y tierra para ayudarle hoy.", keywords: ["entiendo", "perfectamente", "también", "pasé", "mismo", "priorizar", "ayudarle"], s: "Técnica de Agrado" },
+            { t: "Agrado 2", c: "Salud / Enfermedad", q: "Me he operado y todo mi dinero se fue a la clínica.", a: "Lamento muchísimo escuchar sobre su salud, yo también pasé por lo mismo con un familiar y sé lo duro que es. La salud siempre es primero. Para quitarle esta preocupación, permítame acomodar el pago en cuotas súper bajas.", keywords: ["lamento", "salud", "también", "pasé", "mismo", "familiar", "preocupación"], s: "Técnica de Agrado" },
+            { t: "Agrado 3", c: "Disculpas por mal trato", q: "En la agencia me trataron pésimo, son unos abusivos.", a: "Le pido sinceras disculpas. A mí me ha pasado, yo también pasé por lo mismo en otra agencia y sé lo frustrante que es. Afortunadamente está hablando conmigo, y yo me encargaré personalmente de darle el mejor trato y descuento.", keywords: ["disculpas", "también", "pasé", "mismo", "frustrante", "afortunadamente", "personalmente"], s: "Técnica de Agrado" },
+            { t: "Agrado 4", c: "Exceso de llamadas", q: "Me llaman 20 veces al día, ya me tienen harto.", a: "Le doy toda la razón, yo también pasé por lo mismo y sé lo molestoso que es recibir tantas llamadas en horas de trabajo. Mi intención es darle una salida definitiva para que mi sistema bloquee esas llamadas hoy.", keywords: ["razón", "también", "pasé", "mismo", "molestoso", "salida", "definitiva"], s: "Técnica de Agrado" },
+            { t: "Agrado 5", c: "Crisis Nacional", q: "Con esta crisis y la falta de trabajo, nadie tiene plata.", a: "Totalmente de acuerdo con usted. Yo también pasé por lo mismo, la economía está muy golpeada y todos lo sentimos. Justamente porque somos conscientes de esto, hemos habilitado este bono de crisis para que cancele fácil.", keywords: ["acuerdo", "también", "pasé", "mismo", "economía", "conscientes", "bono"], s: "Técnica de Agrado" },
+
+            // CONSENSO
+            { t: "Consenso 1", c: "Miedo a las cuotas", q: "No sé si meterme en cuotas, me da miedo no poder cumplir y endeudarme peor.", a: "Muchos clientes que estaban en una situación similar a la suya optaron por el pago en cuotas y hoy ya recuperaron su tranquilidad financiera y su acceso a crédito. Es el paso más seguro que todos están tomando.", keywords: ["muchos", "clientes", "situación", "similar", "optaron", "cuotas", "recuperaron"], s: "Técnica de Consenso" },
+            { t: "Consenso 2", c: "Desconfianza digital", q: "Es que no confío en pagar por esos enlaces o aplicativos de internet.", a: "Es normal tener precaución. Le comento que el 90% de nuestros clientes ya regularizan su deuda a través de este enlace seguro, porque evita hacer colas en el banco y el descuento se aplica automáticamente. Es lo que todos prefieren hoy.", keywords: ["normal", "precaución", "clientes", "regularizan", "enlace", "seguro", "prefieren"], s: "Técnica de Consenso" },
+            { t: "Consenso 3", c: "Mito de esperar", q: "Voy a esperar un tiempo más a ver si el banco me borra la deuda solo.", a: "Ese es un mito muy común. La gran mayoría de clientes que decide esperar, termina perdiendo los descuentos y pagando el doble. Los clientes más inteligentes aprovechan esta etapa para liquidar con ahorro.", keywords: ["mito", "común", "mayoría", "clientes", "esperar", "perdiendo", "inteligentes"], s: "Técnica de Consenso" },
+            { t: "Consenso 4", c: "Sector golpeado", q: "Las ventas en mi negocio están bajísimas, imposible pagar.", a: "Varios comerciantes y emprendedores de su mismo sector nos dijeron lo mismo al principio. Pero vieron que cancelar la deuda les permitió volver a pedir capital de trabajo para reactivar sus negocios. Haga como ellos y libere su crédito.", keywords: ["comerciantes", "emprendedores", "sector", "principio", "cancelar", "capital", "negocios"], s: "Técnica de Consenso" },
+            { t: "Consenso 5", c: "Pagos pequeños", q: "Solo tengo una parte, pero mejor no doy nada hasta tener todo junto.", a: "Casi todos mis clientes creen eso al inicio. Sin embargo, los que logran salvar sus descuentos y evitar intereses extra son los que empiezan con abonos parciales, por más pequeños que sean. Siga el ejemplo de los que ya solucionaron su caso.", keywords: ["casi", "todos", "creen", "salvar", "descuentos", "empiezan", "parciales", "ejemplo"], s: "Técnica de Consenso" }
+        ];
+
+        let currentIndex = -1;
+        let recognition;
+        let synth = window.speechSynthesis;
+        let isTransitioning = false; 
+        let isPaused = false;
+        let mode = 'reading';
+        let isActive = false;
+        let stepTranscript = '';
+        let pendingTransition = false;
+        let isTheoryPhase = false; 
+        let theoryShownFor = -1;   
+
+        window.onload = () => {
+            renderList();
+            initRecognition();
+        };
+
+        function setMode(m) {
+            mode = m;
+            document.getElementById('tabReading').classList.toggle('active', m === 'reading');
+            document.getElementById('tabFree').classList.toggle('active', m === 'free');
+            if(isActive && !synth.speaking && !isTheoryPhase) renderStep();
+        }
+
+        function renderList() {
+            const list = document.getElementById('objectionList');
+            list.innerHTML = persuasionDB.map((obj, i) => `
+                <div onclick="selectObjection(${i})" class="obj-list-item" id="item-${i}">
+                    <div>
+                        <div class="text-[10px] text-purple-400 font-bold mb-1 tracking-widest uppercase">${obj.c}</div>
+                        <div class="text-white font-medium text-sm">${obj.t}</div>
+                    </div>
+                    <i class="fas fa-play-circle text-slate-500 group-hover:text-purple-400"></i>
+                </div>
+            `).join('');
+        }
+
+        function startSystem() {
+            isActive = true;
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('btnPause').classList.remove('hidden');
+            theoryShownFor = -1; 
+            selectObjection(0);
+        }
+
+        // --- SISTEMA DE CLASE TEÓRICA ---
+        function showTheory(index) {
+            isTheoryPhase = true;
+            if(recognition) recognition.stop();
+            if(synth.speaking) synth.cancel();
+
+            const theory = theories[index];
+            
+            document.getElementById('botArea').classList.add('hidden');
+            document.getElementById('userArea').classList.add('hidden');
+            document.getElementById('nextBtn').classList.add('hidden');
+            
+            document.getElementById('theoryArea').classList.remove('hidden');
+            
+            document.getElementById('theoryTitle').innerText = theory.title;
+            document.getElementById('theoryExplanation').innerText = theory.explanation;
+            document.getElementById('theoryKeywords').innerText = theory.keywords;
+            document.getElementById('strategyDisplay').innerHTML = `<span class="strategy-badge"><i class="fas fa-book-open text-purple-400 mr-1"></i> CLASE TEÓRICA</span>`;
+
+            const status = document.getElementById('statusIndicator');
+            status.className = "text-sm font-mono text-blue-400 flex items-center gap-2 bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
+            status.innerHTML = `<i class="fas fa-graduation-cap"></i> ESCUCHA AL COACH...`;
+
+            const utter = new SpeechSynthesisUtterance(theory.coachAudio);
+            utter.lang = 'es-MX'; utter.rate = 0.95; utter.pitch = 0.9; 
+            
+            utter.onend = () => {
+                if(isPaused) return; 
+                isTheoryPhase = false;
+                theoryShownFor = index;
+                document.getElementById('theoryArea').classList.add('hidden');
+                
+                setTimeout(() => {
+                    if(!isPaused) startPractice(index);
+                }, 1500);
+            };
+
+            synth.speak(utter);
+        }
+
+        // --- MANEJADOR PRINCIPAL DE NAVEGACIÓN ---
+        function selectObjection(index) {
+            if(isPaused) return; 
+            
+            isTransitioning = false;
+            pendingTransition = false;
+            
+            document.querySelectorAll('.obj-list-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(`item-${index}`).classList.add('active');
+            document.getElementById('counter').innerText = index + 1;
+            
+            currentIndex = index;
+
+            if (theories[index] && theoryShownFor !== index) {
+                showTheory(index);
+            } else {
+                startPractice(index);
+            }
+        }
+
+        function startPractice(index) {
+            isTheoryPhase = false;
+            if(recognition) recognition.stop();
+            document.getElementById('theoryArea').classList.add('hidden');
+            document.getElementById('botArea').classList.remove('hidden');
+            document.getElementById('userArea').classList.add('hidden'); 
+            document.getElementById('nextBtn').classList.add('hidden');
+            document.getElementById('micHint').innerHTML = '<i class="fas fa-microphone text-purple-500"></i> Lee en voz alta para avanzar';
+
+            const data = persuasionDB[index];
+
+            document.getElementById('strategyDisplay').innerHTML = `<span class="strategy-badge"><i class="fas fa-bolt text-purple-400 mr-1"></i> ${data.s}</span>`;
+            document.getElementById('botText').innerText = `"${data.q}"`;
+            
+            playBotAudio(data.q);
+        }
+
+        function togglePause() {
+            if (!isActive || currentIndex === -1) return;
+            const btn = document.getElementById('btnPause');
+            const status = document.getElementById('statusIndicator');
+
+            if (!isPaused) {
+                isPaused = true;
+                if(synth.speaking) synth.pause();
+                if(recognition) recognition.stop();
+                
+                btn.innerHTML = '<i class="fas fa-play mr-1"></i> CONTINUAR';
+                btn.className = "bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition shadow-lg";
+                
+                status.className = "text-sm font-mono text-slate-400 flex items-center gap-2 status-paused bg-slate-800 px-3 py-1 rounded-full border border-slate-600";
+                status.innerHTML = `<i class="fas fa-pause"></i> PAUSADO`;
+                document.getElementById('objectionList').style.pointerEvents = 'none';
+                document.getElementById('objectionList').style.opacity = '0.5';
+            } else {
+                isPaused = false;
+                btn.innerHTML = '<i class="fas fa-pause mr-1"></i> PAUSAR';
+                btn.className = "bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition shadow-lg";
+                
+                document.getElementById('objectionList').style.pointerEvents = 'auto';
+                document.getElementById('objectionList').style.opacity = '1';
+
+                if(synth.paused) {
+                    synth.resume();
+                    if(isTheoryPhase) {
+                        status.className = "text-sm font-mono text-blue-400 flex items-center gap-2 bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
+                        status.innerHTML = `<i class="fas fa-graduation-cap"></i> ESCUCHA AL COACH...`;
+                    } else {
+                        status.className = "text-sm font-mono text-yellow-500 flex items-center gap-2 status-talking bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
+                        status.innerHTML = `<i class="fas fa-volume-up"></i> CLIENTE HABLANDO...`;
+                    }
+                } else if (pendingTransition) {
+                    pendingTransition = false;
+                    nextObjection();
+                } else if (!synth.speaking && !isTheoryPhase) {
+                    try { recognition.start(); } catch(e) {}
+                    status.className = "text-sm font-mono text-purple-400 flex items-center gap-2 status-listening bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
+                    status.innerHTML = `<i class="fas fa-microphone"></i> TU TURNO (APLICA TÉCNICA)`;
+                }
+            }
+        }
+
+        function renderStep() {
+            const data = persuasionDB[currentIndex];
+            let text = data.a;
+            
+            if (mode === 'free') {
+                text = `<span class="text-slate-300 italic text-lg"><i class="fas fa-microphone-alt text-purple-400"></i> Aplica la técnica de persuasión con tus propias palabras.</span><br><br><span class="text-xs text-purple-300 font-normal">Palabras clave esperadas: ${data.keywords.join(', ')}</span>`;
+                document.getElementById('userLabel').innerText = "Objetivo Persuasivo:";
+                document.getElementById('advisorBox').className = "user-bubble shadow-xl border-dashed border-2 border-purple-500 bg-slate-800";
+            } else {
+                text = `"${text}"`;
+                document.getElementById('userLabel').innerText = "Tu Respuesta Sugerida:";
+                document.getElementById('advisorBox').className = "user-bubble shadow-xl";
+            }
+            document.getElementById('advisorText').innerHTML = text;
+        }
+
+        function playBotAudio(text) {
+            if(synth.speaking) synth.cancel();
+            
+            const status = document.getElementById('statusIndicator');
+            status.className = "text-sm font-mono text-yellow-500 flex items-center gap-2 status-talking bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
+            status.innerHTML = `<i class="fas fa-volume-up"></i> CLIENTE HABLANDO...`;
+
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'es-US'; utter.rate = 1.1;
+
+            utter.onend = () => {
+                if(isPaused) return; 
+                renderStep();
+                document.getElementById('userArea').classList.remove('hidden');
+                status.className = "text-sm font-mono text-purple-400 flex items-center gap-2 status-listening bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
+                status.innerHTML = `<i class="fas fa-microphone"></i> TU TURNO (APLICA TÉCNICA)`;
+                
+                stepTranscript = '';
+                setTimeout(() => { try { recognition.start(); } catch(e) {} }, 500);
+            };
+
+            synth.speak(utter);
+        }
+
+        function replayBot() {
+            if(currentIndex >= 0 && !isPaused && !isTheoryPhase) playBotAudio(persuasionDB[currentIndex].q);
+        }
+
+        function initRecognition() {
+            const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if(!Speech) return;
+            
+            recognition = new Speech();
+            recognition.lang = 'es-PE';
+            recognition.continuous = false;
+            recognition.interimResults = true;
+
+            recognition.onresult = (event) => {
+                if(isTransitioning || isPaused || isTheoryPhase) return;
+
+                let transcript = '';
+                let isFinal = false;
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        transcript = event.results[i][0].transcript;
+                        stepTranscript += transcript + " ";
+                        isFinal = true;
+                    }
+                }
+
+                if (isFinal && transcript.trim().length > 15) {
+                    isTransitioning = true;
+                    recognition.stop(); 
+
+                    const hint = document.getElementById('micHint');
+                    hint.innerHTML = `<span class='text-purple-400 font-bold'><i class="fas fa-check"></i> Técnica Detectada. Avanzando...</span>`;
+                    
+                    document.getElementById('statusIndicator').className = "text-sm font-mono text-blue-400 flex items-center gap-2 bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
+                    document.getElementById('statusIndicator').innerHTML = `<i class="fas fa-spinner fa-spin"></i> PROCESANDO...`;
+
+                    setTimeout(() => {
+                        if(!isPaused) {
+                            nextObjection();
+                        } else {
+                            pendingTransition = true;
+                        }
+                    }, 2000);
+                    
+                } else if (!isFinal) {
+                    document.getElementById('micHint').innerHTML = "<span class='text-yellow-400'><i class='fas fa-assistive-listening-systems'></i> Escuchando...</span>";
+                }
+            };
+            
+            recognition.onend = () => {
+                if (!isTransitioning && !isPaused && currentIndex !== -1 && !synth.speaking && isActive && !isTheoryPhase) {
+                    try { recognition.start(); } catch(e) {}
+                }
+            };
+        }
+
+        function nextObjection() {
+            if(isPaused) return;
+            let next = currentIndex + 1;
+            if(next >= persuasionDB.length) {
+                alert("¡Excelente trabajo! Has dominado las técnicas de persuasión de Cialdini.");
+                next = 0; 
+                isActive = false;
+                document.getElementById('btnStart').classList.remove('hidden');
+                document.getElementById('btnPause').classList.add('hidden');
+                document.getElementById('startScreen').classList.remove('hidden');
+                document.getElementById('botArea').classList.add('hidden');
+                document.getElementById('userArea').classList.add('hidden');
+                return;
+            }
+            
+            selectObjection(next);
+            const item = document.getElementById(`item-${next}`);
+            if(item) item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+    </script>
+</body>
+</html>
