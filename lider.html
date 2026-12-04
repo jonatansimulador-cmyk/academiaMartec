@@ -884,9 +884,14 @@
     .subtab-btn.inactivos.active { background:#dc2626; border-color:#dc2626; }
     .btn-del { background:#dc2626; color:#fff; border:none; border-radius:10px; padding:6px 12px; font-size:11px; font-weight:800; cursor:pointer; font-family:inherit; }
     .btn-del:hover { background:#b91c1c; }
-</style>
+    /* Control de acceso: nada se muestra hasta validar el rol */
+    body:not(.auth-ok) .sidebar, body:not(.auth-ok) .topbar, body:not(.auth-ok) .main-content, body:not(.auth-ok) .notif-panel { display: none !important; }
+    #auth-gate { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: #0f172a; color: #fff; font: 700 16px sans-serif; text-align: center; padding: 20px; }
+    body.auth-ok #auth-gate { display: none; }
+  </style>
 </head>
 <body>
+  <div id="auth-gate">Validando acceso...</div>
   
   <div class="watermark">Desarrollado por Jonatan Santiago Guerrero</div>
 
@@ -1193,10 +1198,21 @@
       '2027-03-25', '2027-03-26'
     ];
 
+    // ---- CONTROL DE ACCESO POR ROL (columna "Rol" de la hoja Usuarios) ----
+    const ROLES_PERMITIDOS = ['lider', 'administrador'];
+    const normRol = r => (r == null ? '' : r).toString().trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    function bloquearAcceso(motivo) {
+        try { localStorage.removeItem('martec_user'); } catch (e) {}
+        try { sessionStorage.clear(); } catch (e) {}
+        document.body.classList.remove('auth-ok');
+        document.getElementById('auth-gate').innerText = '🔒 ' + motivo + ' Redirigiendo al inicio de sesión...';
+        setTimeout(() => { window.location.replace('index.html'); }, 1500);
+    }
+
     window.onload = async () => {
         const userData = localStorage.getItem('martec_user');
         if(!userData) {
-            return window.location.href = 'index.html';
+            return window.location.replace('index.html');
         }
 
         const hoy = new Date();
@@ -1211,7 +1227,10 @@
                 body: JSON.stringify({ action: 'leer', tabla: 'Usuarios' }) 
             });
             const dataU = await resU.json();
-            const perfil = dataU.data.find(u => u.DNI == dniLider);
+            const perfil = (dataU.data || []).find(u => (u.DNI || '').toString().trim() === (dniLider || '').toString().trim());
+            if (!perfil || !ROLES_PERMITIDOS.includes(normRol(perfil.Rol))) return bloquearAcceso('No tienes permiso para ver esta sección.');
+            if (normRol(perfil.Estado) !== 'activo') return bloquearAcceso('Usuario inactivo.');
+            document.body.classList.add('auth-ok');
             miCartera = (perfil && perfil.Cartera) || '';
             
             if (perfil) { 
@@ -1223,6 +1242,7 @@
             cargarDatos();
         } catch(e) {
             console.error(e);
+            if (!document.body.classList.contains('auth-ok')) bloquearAcceso('No se pudo validar tu perfil.');
         }
     };
 
