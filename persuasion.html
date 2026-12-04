@@ -63,6 +63,8 @@
         .mode-tab.active {
             color: #c084fc; border-bottom-color: #c084fc; background: rgba(192, 132, 252, 0.1);
         }
+        @keyframes turnFlash { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,0.85); } 100% { box-shadow: 0 0 0 26px rgba(74,222,128,0); } }
+        .turn-flash .user-bubble { animation: turnFlash 0.9s 3; border-color: #4ade80; }
     </style>
 </head>
 <body class="h-screen flex flex-col p-4 overflow-hidden">
@@ -311,7 +313,7 @@
         // --- SISTEMA DE CLASE TEÓRICA ---
         function showTheory(index) {
             isTheoryPhase = true;
-            if(recognition) recognition.stop();
+            resetRespuesta(); if(recognition) recognition.stop();
             if(synth.speaking) synth.cancel();
 
             const theory = theories[index];
@@ -370,7 +372,7 @@
 
         function startPractice(index) {
             isTheoryPhase = false;
-            if(recognition) recognition.stop();
+            resetRespuesta(); if(recognition) recognition.stop();
             document.getElementById('theoryArea').classList.add('hidden');
             document.getElementById('botArea').classList.remove('hidden');
             document.getElementById('userArea').classList.add('hidden'); 
@@ -393,7 +395,7 @@
             if (!isPaused) {
                 isPaused = true;
                 if(synth.speaking) synth.pause();
-                if(recognition) recognition.stop();
+                resetRespuesta(); if(recognition) recognition.stop();
                 
                 btn.innerHTML = '<i class="fas fa-play mr-1"></i> CONTINUAR';
                 btn.className = "bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition shadow-lg";
@@ -425,7 +427,7 @@
                 } else if (!synth.speaking && !isTheoryPhase) {
                     try { recognition.start(); } catch(e) {}
                     status.className = "text-sm font-mono text-purple-400 flex items-center gap-2 status-listening bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
-                    status.innerHTML = `<i class="fas fa-microphone"></i> TU TURNO (APLICA TÉCNICA)`;
+                    status.innerHTML = `<i class="fas fa-microphone"></i> ¡TU TURNO! HABLA AHORA (APLICA TÉCNICA)`; avisarTurno();
                 }
             }
         }
@@ -461,7 +463,7 @@
                 renderStep();
                 document.getElementById('userArea').classList.remove('hidden');
                 status.className = "text-sm font-mono text-purple-400 flex items-center gap-2 status-listening bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
-                status.innerHTML = `<i class="fas fa-microphone"></i> TU TURNO (APLICA TÉCNICA)`;
+                status.innerHTML = `<i class="fas fa-microphone"></i> ¡TU TURNO! HABLA AHORA (APLICA TÉCNICA)`; avisarTurno();
                 
                 stepTranscript = '';
                 setTimeout(() => { try { recognition.start(); } catch(e) {} }, 500);
@@ -474,49 +476,81 @@
             if(currentIndex >= 0 && !isPaused && !isTheoryPhase) playBotAudio(persuasionDB[currentIndex].q);
         }
 
+        // --- Respuesta del asesor: tolera pausas y avisa cuando es su turno ---
+        let answerBuffer = '';
+        let silenceTimer = null;
+        const SILENCE_MS = 3000; // silencio continuo (sin hablar) antes de pasar al siguiente
+
+        function resetRespuesta() {
+            answerBuffer = '';
+            if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+        }
+
+        let beepCtx = null;
+        function avisarTurno() {
+            try {
+                beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
+                if (beepCtx.state === 'suspended') beepCtx.resume();
+                [[880, 0], [1175, 0.17]].forEach(([f, t]) => {
+                    const o = beepCtx.createOscillator(), g = beepCtx.createGain(), t0 = beepCtx.currentTime + t;
+                    o.type = 'sine'; o.frequency.value = f;
+                    g.gain.setValueAtTime(0.0001, t0);
+                    g.gain.exponentialRampToValueAtTime(0.4, t0 + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
+                    o.connect(g); g.connect(beepCtx.destination);
+                    o.start(t0); o.stop(t0 + 0.17);
+                });
+            } catch (e) {}
+            const ua = document.getElementById('userArea');
+            if (ua) { ua.classList.remove('turn-flash'); void ua.offsetWidth; ua.classList.add('turn-flash'); }
+            const hint = document.getElementById('micHint');
+            if (hint) hint.innerHTML = "<span class='text-green-400 font-bold'><i class='fas fa-microphone'></i> ¡Habla ahora!</span>";
+        }
+
         function initRecognition() {
             const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
             if(!Speech) return;
             
             recognition = new Speech();
             recognition.lang = 'es-PE';
-            recognition.continuous = false;
+            recognition.continuous = true;
             recognition.interimResults = true;
 
             recognition.onresult = (event) => {
-                if(isTransitioning || isPaused || isTheoryPhase) return;
+                if (isTransitioning || isPaused || isTheoryPhase) return;
 
-                let transcript = '';
-                let isFinal = false;
-
+                let sigueHablando = false;
                 for (let i = event.resultIndex; i < event.results.length; ++i) {
                     if (event.results[i].isFinal) {
-                        transcript = event.results[i][0].transcript;
-                        stepTranscript += transcript + " ";
-                        isFinal = true;
+                        const t = event.results[i][0].transcript;
+                        answerBuffer += t + ' ';
+                        stepTranscript += t + ' ';
+                    } else {
+                        sigueHablando = true;
                     }
                 }
 
-                if (isFinal && transcript.trim().length > 15) {
-                    isTransitioning = true;
-                    recognition.stop(); 
+                // Cualquier sonido nuevo reinicia la espera: una pausa corta no corta tu respuesta
+                if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
 
-                    const hint = document.getElementById('micHint');
-                    hint.innerHTML = `<span class='text-purple-400 font-bold'><i class="fas fa-check"></i> Técnica Detectada. Avanzando...</span>`;
-                    
-                    document.getElementById('statusIndicator').className = "text-sm font-mono text-blue-400 flex items-center gap-2 bg-slate-900 px-3 py-1 rounded-full border border-slate-700";
-                    document.getElementById('statusIndicator').innerHTML = `<i class="fas fa-spinner fa-spin"></i> PROCESANDO...`;
-
-                    setTimeout(() => {
-                        if(!isPaused) {
-                            nextObjection();
-                        } else {
-                            pendingTransition = true;
-                        }
-                    }, 2000);
-                    
-                } else if (!isFinal) {
+                if (sigueHablando) {
                     document.getElementById('micHint').innerHTML = "<span class='text-yellow-400'><i class='fas fa-assistive-listening-systems'></i> Escuchando...</span>";
+                    return;
+                }
+
+                if (answerBuffer.trim().length > 15) {
+                    document.getElementById('micHint').innerHTML = "<span class='text-green-400'><i class='fas fa-check'></i> Te escucho... pasaré al siguiente si terminas de hablar</span>";
+                    silenceTimer = setTimeout(() => {
+                        if (isTransitioning || isPaused) return;
+                        isTransitioning = true;
+                        try { recognition.stop(); } catch (e) {}
+                        document.getElementById('micHint').innerHTML = "<span class='text-green-400 font-bold'><i class='fas fa-check-circle mr-1'></i> ¡Listo! Avanzando...</span>";
+                        document.getElementById('statusIndicator').className = "text-sm font-mono text-blue-400 flex items-center gap-2 bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
+                        document.getElementById('statusIndicator').innerHTML = `<i class="fas fa-spinner fa-spin"></i> PROCESANDO...`;
+                        setTimeout(() => {
+                    if (!isPaused) { nextObjection(); } else { pendingTransition = true; }
+                        }, 1000);
+                    }, SILENCE_MS);
                 }
             };
             
