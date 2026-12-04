@@ -220,6 +220,12 @@
         let speechTimeout = null;
         let isTransitioning = false;
         window.currentUtterance = null; // Previene que Chrome borre el audio a la mitad (GC Bug)
+        let sessionId = 0; // Cada INICIAR/FINALIZAR cambia el id y anula los temporizadores de la sesión anterior
+        const INITIAL_UI = {
+            display: document.getElementById('displayArea').innerHTML,
+            transcript: document.getElementById('transcript').innerHTML,
+            keywords: document.getElementById('keywordsList').innerHTML
+        };
 
         function setMode(mode) {
             state.mode = mode;
@@ -231,8 +237,11 @@
         async function startSystem() {
             if (state.active) return;
             try {
+                sessionId++;
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 synth = window.speechSynthesis;
+                synth.cancel(); synth.resume();
+                state.coachTalking = false; state.botTalking = false;
                 initRecognition();
                 
                 state.active = true;
@@ -286,14 +295,33 @@
             if (speechTimeout) clearTimeout(speechTimeout);
             if (recognition) recognition.stop();
             if (audioCtx && audioCtx.state !== 'closed') audioCtx.close();
-            if (synth) synth.cancel();
+            if (synth) { synth.cancel(); synth.resume(); }
             
             uiSetRunning(false);
+            resetSession();
+        }
+
+        // Deja todo listo para volver a presionar INICIAR
+        function resetSession() {
+            sessionId++; // invalida callbacks y temporizadores pendientes
+            state.step = 0;
+            state.coachTalking = false; state.botTalking = false; state.userTalking = false;
+            state.paused = false; state.stepTranscript = '';
+            finalTranscript = '';
+            isTransitioning = false;
+            window.currentUtterance = null;
+            document.getElementById('displayArea').innerHTML = INITIAL_UI.display;
+            document.getElementById('transcript').innerHTML = INITIAL_UI.transcript;
+            document.getElementById('keywordsList').innerHTML = INITIAL_UI.keywords;
+            const fs = document.getElementById('flowStatus'); if (fs) fs.innerHTML = '';
+            document.getElementById('botIndicator').classList.remove('active');
+            updateStatusUI();
         }
 
         function triggerCoachInstruction() {
             if (state.step >= strictFlow.length) return;
             const data = strictFlow[state.step];
+            const sid = sessionId;
             
             state.coachTalking = true;
             isTransitioning = false; 
@@ -307,6 +335,7 @@
             window.currentUtterance = utter; // Anti-GC Bug
             
             utter.onend = () => {
+                if (sid !== sessionId) return;
                 state.coachTalking = false;
                 document.getElementById('coachBubble').classList.remove('active');
                 state.stepTranscript = ''; 
@@ -314,7 +343,7 @@
                 
                 if (state.active && !state.paused) {
                     setTimeout(() => {
-                        if(state.active && !state.paused && !state.botTalking) {
+                        if(sid === sessionId && state.active && !state.paused && !state.botTalking) {
                             try { recognition.start(); } catch(e) {}
                         }
                     }, 800); 
@@ -323,7 +352,7 @@
             
             // Fallback preventivo
             setTimeout(() => {
-                if(state.coachTalking) {
+                if(sid === sessionId && state.coachTalking) {
                     if(utter.onend) utter.onend();
                 }
             }, Math.max(4000, data.coachAudio.length * 90));
@@ -376,6 +405,7 @@
         function triggerBot() {
             if (state.step >= strictFlow.length) return;
             const text = strictFlow[state.step].client;
+            const sid = sessionId;
             
             state.botTalking = true;
             updateStatusUI();
@@ -386,9 +416,11 @@
             window.currentUtterance = utter; // Anti-GC Bug
             
             utter.onend = () => {
+                if (sid !== sessionId) return;
                 state.botTalking = false;
                 state.step++;
                 setTimeout(() => {
+                    if (sid !== sessionId) return;
                     if (state.step < strictFlow.length) {
                         triggerCoachInstruction();
                     } else {
@@ -399,7 +431,7 @@
             
             // Fallback preventivo
             setTimeout(() => {
-                if(state.botTalking) {
+                if(sid === sessionId && state.botTalking) {
                     if(utter.onend) utter.onend();
                 }
             }, Math.max(4000, text.length * 90));
@@ -413,12 +445,14 @@
 
         function initRecognition() {
             const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-            recognition = new Speech();
+            const rec = new Speech();
+            recognition = rec;
             recognition.continuous = true;
             recognition.interimResults = true;
             recognition.lang = 'es-PE';
             
             recognition.onresult = (e) => {
+                if (rec !== recognition) return;
                 if (state.botTalking || state.coachTalking || state.paused || isTransitioning) return;
 
                 let inter = '';
@@ -455,6 +489,7 @@
             };
             
             recognition.onend = () => { 
+                if (rec !== recognition) return;
                 if (state.active && !state.botTalking && !state.coachTalking && !state.paused && !isTransitioning) {
                     try { recognition.start(); } catch(err) {} 
                 }
