@@ -1053,7 +1053,7 @@
                 <button class="btn-action btn-excel" onclick="descargarExcelReporteEquipo()">📊 Exportar Reporte (.xlsx)</button>
               </div>
             </div>
-            <div id="rep-kpis" style="display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:18px;"></div>
+            <div id="rep-kpis" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-top:18px;"></div>
             <div style="overflow-x:auto; margin-top:18px;" id="rep-tabla"></div>
             <div id="rep-nota" style="font-size:12px; color:#64748b; font-weight:600; margin-top:10px;"></div>
          </div>
@@ -1111,6 +1111,11 @@
            <button type="button" class="sec" onclick="limpiarSeleccionAsis()">Quitar selección</button>
            <span class="bulk-count" id="bulk-count">0 seleccionados</span>
          </div>
+         <details id="asis-horas-box" open style="border:1.5px solid #e2e8f0; border-radius:16px; padding:12px 16px; background:#f8fafc;">
+           <summary style="cursor:pointer; font-weight:800; font-size:14px; color:#0f172a;">⏱️ Horas por recuperar del mes (faltas y tardanzas) y horas compensadas</summary>
+           <div style="font-size:12px; color:#64748b; font-weight:600; margin:8px 0 10px;">Falta = <b id="lbl-jornada">8</b> h de jornada. Tardanza = minutos entre la hora de ingreso del asesor y la hora en que marcó. Las justificaciones no generan deuda. Las horas compensadas las registras tú con el botón ➕.</div>
+           <div id="asis-horas-container" style="overflow-x:auto;"></div>
+         </details>
          <div class="asis-matrix-wrap" id="asis-matrix-container"></div>
       </div>
 
@@ -1171,6 +1176,30 @@
          <input type="hidden" id="feed-res-id"> 
          <input type="hidden" id="feed-res-dni">
          <button class="btn-action" style="width:160px; align-self:flex-end;" onclick="guardarFeedback()">Enviar Feedback</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HORAS COMPENSADAS -->
+  <div class="modal-overlay" id="modal-compens">
+    <div class="modal-box compact" style="max-width:600px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="cmp-titulo">Horas compensadas</h3>
+        <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;" onclick="cerrarCompensacion()">✕</button>
+      </div>
+      <div class="modal-content-area">
+        <input type="hidden" id="cmp-dni">
+        <div id="cmp-resumen" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;"></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Mes que compensa</label><input type="month" id="cmp-periodo" onchange="refrescarModalCompensacion()"></div>
+          <div class="form-group"><label>Fecha en que las trabajó</label><input type="date" id="cmp-fecha"></div>
+          <div class="form-group"><label>Horas</label><input type="number" id="cmp-h" min="0" max="12" step="1" value="1"></div>
+          <div class="form-group"><label>Minutos</label><input type="number" id="cmp-m" min="0" max="59" step="5" value="0"></div>
+          <div class="form-group full-width"><label>Motivo / detalle (opcional)</label><input type="text" id="cmp-motivo" placeholder="Ej. Se quedó 1 hora después de su salida"></div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; margin-top:12px;"><button class="btn-action" id="btn-guardar-cmp" onclick="guardarCompensacion()">💾 Registrar compensación</button></div>
+        <h4 style="margin:18px 0 6px; color:#2563eb; font-weight:800;">Compensaciones registradas en ese mes</h4>
+        <div id="cmp-lista"></div>
       </div>
     </div>
   </div>
@@ -1276,6 +1305,8 @@
     let examenesList = []; 
     let resultadosGlobal = []; 
     let asistenciaEquipo = [];
+    let compensaciones = [];
+    let compensacionesOk = false;
     let cambiosPendientesHoraIngreso = {};
     let asesoresSeleccionadosAsis = new Set();
     let dnisVisiblesAsis = [];
@@ -1657,6 +1688,13 @@
             }
         }
         
+        try {
+            const resCmp = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla: 'Compensaciones' }) });
+            const dataCmp = await resCmp.json();
+            compensacionesOk = !!dataCmp.success;
+            compensaciones = compensacionesOk ? (dataCmp.data || []).filter(c => c.ID && dnisEquipo.includes((c.DNI || '').toString().trim())) : [];
+        } catch (e) { compensacionesOk = false; compensaciones = []; }
+
         if (dataEx.success && dataRes.success) {
             examenesList = dataEx.data.filter(e => carteraVisible(e.Cartera, miCartera));
             resultadosGlobal = dataRes.data.filter(r => dnisEquipo.includes(r.DNI.toString()) && (!carteraTokens(miCartera).length || examenesList.some(e => e.ID === r.ID_Examen)));
@@ -1818,7 +1856,7 @@
             const lim = UMBRAL_CUMPLE * 20, ult = notasAll.length ? notasAll[0] : null, promAll = promedio(notasAll);
             const exs = resultadosGlobal.filter(r => r.DNI == a.DNI);
             return {
-                a, perfil: perfilDe(a), asis, exs,
+                a, perfil: perfilDe(a), asis, exs, hrs: horasAsesor(a, ym),
                 rk: { filas: rr, c, m, d, av: rr.length && m > 0 ? c / m : null, tiene: rr.length > 0 },
                 cal: { evsAll, evsMes, promMes: promedio(notasMes), promAll, ult, alerta: ult != null && (ult < lim || promAll < lim),
                        si: evsMes.filter(e => estadoRespuesta(e) === 'si').length, no: evsMes.filter(e => estadoRespuesta(e) === 'no').length, pend: evsMes.filter(e => estadoRespuesta(e) === 'pendiente').length }
@@ -1854,6 +1892,7 @@
         kpis.innerHTML =
             kpi('AVANCE DEL RANKING', avEq == null ? '—' : Math.round(avEq * 100) + '%', hayRanking ? `${fmtS(cSum)} de ${fmtS(mSum)}` : 'Sin ranking cargado este mes') +
             kpi('ASISTENCIA DEL EQUIPO', pctEq == null ? '—' : pctEq + '%', `${tot.A} asist. • ${tot.T} tard. • ${tot.F} faltas • ${tot.J} justif.`) +
+            kpi('HORAS POR RECUPERAR', fmtHM(filas.reduce((t, f) => t + Math.max(0, f.hrs.saldo), 0)), `Debe ${fmtHM(filas.reduce((t, f) => t + f.hrs.debe, 0))} • compensado ${fmtHM(filas.reduce((t, f) => t + Math.min(f.hrs.minC, f.hrs.debe), 0))}`) +
             kpi('PROMEDIO CALIDAD (MES)', calidadDisponible ? fmt1(promedio(notasMesEq)) : '—', calidadDisponible ? `${notasMesEq.length} evaluaciones • sobre 20` : 'No se pudo leer Calidad') +
             kpi('ASESORES EN ALERTA', calidadDisponible ? enAlerta : '—', 'Calidad bajo el mínimo (' + (UMBRAL_CUMPLE * 20) + ')');
 
@@ -1863,10 +1902,12 @@
           <tr><th colspan="2"></th>
             <th colspan="4" style="${TH} background:#fff7ed; color:#c2410c;">🏆 RANKING ${escH(ym)}</th>
             <th colspan="5" style="${TH} background:#eff6ff; color:#1d4ed8;">📅 ASISTENCIA ${escH(ym)}</th>
+            <th colspan="3" style="${TH} background:#fdf4ff; color:#a21caf;">⏱️ HORAS ${escH(ym)}</th>
             <th colspan="5" style="${TH} background:#f0fdf4; color:#15803d;">🎧 CALIDAD ${escH(ym)}</th><th></th></tr>
           <tr><th>#</th><th>Asesor</th>
             <th style="${TH}">Cálculo</th><th style="${TH}">Meta</th><th style="${TH}">Avance</th><th style="${TH}">Diferencia</th>
             <th style="${TH}">Asist.</th><th style="${TH}">Tard.</th><th style="${TH}">Faltas</th><th style="${TH}">Justif.</th><th style="${TH}">% Asist.</th>
+            <th style="${TH}" title="Horas que debe por faltas y tardanzas">Debe</th><th style="${TH}" title="Horas compensadas">Comp.</th><th style="${TH}">Saldo</th>
             <th style="${TH}">Eval.</th><th style="${TH}">Prom.</th><th style="${TH}">Última</th><th style="${TH}">Acuerdo</th><th style="${TH}">Estado</th><th></th></tr></thead><tbody>`;
         filas.forEach(f => {
             const medalla = f.puesto === 1 ? '🥇' : f.puesto === 2 ? '🥈' : f.puesto === 3 ? '🥉' : (f.puesto || '—');
@@ -1882,6 +1923,9 @@
               <td style="text-align:center; color:#be123c; font-weight:800;">${f.asis.F}</td>
               <td style="text-align:center; color:#0369a1;">${f.asis.J}</td>
               <td style="text-align:center;">${badgePct(f.asis.pct)}</td>
+              <td style="text-align:center; font-weight:700; white-space:nowrap;">${f.hrs.debe ? fmtHM(f.hrs.debe) : '—'}</td>
+              <td style="text-align:center; font-weight:700; color:#15803d; white-space:nowrap;">${f.hrs.minC ? fmtHM(f.hrs.minC) : '—'}</td>
+              <td style="text-align:center;">${pillSaldo(f.hrs)}</td>
               <td style="text-align:center; font-weight:800;">${calidadDisponible ? k.evsMes.length : '—'}</td>
               <td style="text-align:center;">${calidadDisponible ? badgeNotaC(k.promMes) : '—'}</td>
               <td style="text-align:center;">${calidadDisponible ? badgeNotaC(k.ult) : '—'}</td>
@@ -1896,7 +1940,7 @@
         if (!rankingDisponible) avisos.push('No se pudo leer la hoja RankingImagen.');
         else if (!hayRanking) avisos.push('Todavía no hay ranking cargado para ' + ym + ' a nombre de tu equipo.');
         if (!calidadDisponible) avisos.push('No se pudo leer la hoja Calidad.');
-        nota.innerHTML = avisos.length ? '⚠️ ' + avisos.join(' ') : 'Eval. = evaluaciones de Calidad del mes • Prom. = promedio del mes (sobre 20) • Última = última nota histórica • Acuerdo = ✅ de acuerdo / ❌ no de acuerdo / ⏳ pendiente de respuesta del asesor.';
+        nota.innerHTML = avisos.length ? '⚠️ ' + avisos.join(' ') : 'Debe = horas por faltas (' + JORNADA_HORAS + ' h c/u) y tardanzas • Comp. = horas compensadas • Saldo = lo que aún debe. Eval. = evaluaciones de Calidad del mes • Prom. = promedio del mes (sobre 20) • Última = última nota histórica • Acuerdo = ✅ de acuerdo / ❌ no de acuerdo / ⏳ pendiente de respuesta del asesor.';
 
         // Gráfico por asesor (en %)
         const nom = f => (f.a.Nombres || '').split(' ').slice(0, 2).join(' ');
@@ -2202,6 +2246,200 @@
         }
     }
 
+
+    /* ================= HORAS ADEUDADAS Y COMPENSADAS ================= */
+    // Ajusta aquí las horas de una jornada completa: cada FALTA genera esta cantidad de horas por recuperar.
+    const JORNADA_HORAS = 8;
+    const H_COMP = ['ID', 'DNI', 'Nombres', 'Fecha', 'Periodo', 'Minutos', 'Motivo', 'Registrado por', 'Fecha Registro'];
+    const perYM = ym => (ym || '').toString().replace('-', '');
+    const fmtHM = min => {
+        min = Math.round(min || 0);
+        const sg = min < 0 ? '-' : '', a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
+        if (!h && !m) return '0h';
+        return sg + (h ? h + 'h' : '') + (h && m ? ' ' : '') + (m ? m + 'm' : '');
+    };
+
+    // Segundos desde medianoche a partir de "08:12:30", "08:12" o una fecha-hora que devuelva Sheets
+    function segHora(v) {
+        if (v == null) return null;
+        const t = v.toString().trim();
+        if (!t) return null;
+        let m = t.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+        if (m) return (+m[1]) * 3600 + (+m[2]) * 60 + (+(m[3] || 0));
+        const d = new Date(t);
+        if (isNaN(d)) return null;
+        const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(d);
+        const g = k => parseInt(p.find(x => x.type === k).value, 10) % 24;
+        return g('hour') * 3600 + g('minute') * 60 + g('second');
+    }
+
+    function horasAsesor(a, ym) {
+        const n = ahoraLima(), hoyIso = `${n.yyyy}-${n.mm}-${n.dd}`;
+        const exp = segHora(normalizarHoraIngreso(a.HoraIngreso) || '08:00');
+        let nF = 0, nT = 0, minT = 0, sinHora = 0;
+        obtenerDiasLaborablesMes(ym, '').forEach(d => {
+            if (d.iso > hoyIso) return;
+            const reg = asistenciaEquipo.find(r => r.DNI == a.DNI && (r.Fecha === d.ddmmyyyy || r.Fecha === d.iso));
+            const e = reg && reg.Estado ? normalizarEstadoAsis(reg.Estado) : '';
+            if (e === 'F') nF++;
+            else if (e === 'T') {
+                nT++;
+                const real = segHora(reg.Hora);
+                if (real == null) sinHora++; else minT += Math.max(0, Math.floor((real - exp) / 60));
+            }
+        });
+        const minF = nF * JORNADA_HORAS * 60;
+        const comps = compensaciones.filter(c => (c.DNI || '').toString().trim() === a.DNI.toString().trim() && (c.Periodo || '').toString().trim() === perYM(ym));
+        const minC = comps.reduce((t, c) => t + (parseFloat(c.Minutos) || 0), 0);
+        const debe = minF + minT;
+        return { nF, nT, minF, minT, sinHora, debe, minC, saldo: debe - minC, comps };
+    }
+
+    function pillSaldo(h) {
+        if (!h.debe && !h.minC) return '<span style="color:#94a3b8; font-weight:700;">—</span>';
+        if (h.saldo > 0) return pill('Debe ' + fmtHM(h.saldo), '#ffe4e6', '#be123c');
+        if (h.saldo < 0) return pill('A favor ' + fmtHM(-h.saldo), '#e0f2fe', '#0369a1');
+        return pill('Al día', '#dcfce7', '#15803d');
+    }
+
+    function fechaCorta(v) {
+        const t = (v == null ? '' : v).toString().trim();
+        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(t)) return t;
+        const d = new Date(t);
+        if (isNaN(d)) return t || '—';
+        const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+        return p;
+    }
+
+    function renderizarHorasAsistencia(ym, busq) {
+        const box = document.getElementById('asis-horas-box'), cont = document.getElementById('asis-horas-container');
+        if (!box || !cont) return;
+        document.getElementById('lbl-jornada').innerText = JORNADA_HORAS;
+        if (asisSubTab === 'inactivos' || !ym) { box.style.display = 'none'; return; }
+        box.style.display = '';
+        const lista = equipoCompleto.filter(a => !esInactivo(a) && (!busq || (a.Nombres || '').toLowerCase().includes(busq) || (a.DNI || '').toString().includes(busq)));
+        let aviso = '';
+        if (!compensacionesOk) {
+            aviso = `<div style="background:#fff7ed; border:1.5px solid #fdba74; color:#9a3412; border-radius:12px; padding:10px 14px; font-size:12px; font-weight:700; margin-bottom:10px;">⚠️ Falta la hoja <b>Compensaciones</b> en el Excel de Google (sin ella no se pueden registrar horas compensadas). Crea una pestaña con ese nombre exacto, pega los encabezados en la celda <b>A1</b> y recarga. <button class="btn-action" style="padding:5px 10px; font-size:11px; margin-left:6px;" onclick="copiarEncabezadosCompensaciones()">📋 Copiar encabezados</button></div>`;
+        }
+        if (!lista.length) { cont.innerHTML = aviso + '<div style="padding:14px; color:#64748b; font-weight:600;">No se encontraron asesores.</div>'; return; }
+        let tot = { debe: 0, comp: 0, saldo: 0 };
+        let h = aviso + `<table><thead><tr><th>Asesor</th><th style="text-align:center;">Faltas</th><th style="text-align:center;">Tardanzas</th><th style="text-align:center;">Debe en total</th><th style="text-align:center;">Compensadas</th><th style="text-align:center;">Saldo por recuperar</th><th style="text-align:right;">Acciones</th></tr></thead><tbody>`;
+        lista.forEach(a => {
+            const r = horasAsesor(a, ym);
+            tot.debe += r.debe; tot.comp += r.minC; tot.saldo += Math.max(0, r.saldo);
+            const sh = r.sinHora ? ` <span title="Tardanzas marcadas sin hora real: no se pudo calcular los minutos" style="color:#b45309; font-size:11px;">(${r.sinHora} sin hora)</span>` : '';
+            h += `<tr>
+              <td><div style="font-weight:800;">${escH(a.Nombres)}</div><div style="font-size:11px; color:#64748b; font-family:monospace;">${escH(a.DNI)}</div></td>
+              <td style="text-align:center; font-weight:700;">${r.nF ? `${r.nF} día(s) = <span style="color:#be123c;">${fmtHM(r.minF)}</span>` : '—'}</td>
+              <td style="text-align:center; font-weight:700;">${r.nT ? `${r.nT} = <span style="color:#854d0e;">${fmtHM(r.minT)}</span>${sh}` : '—'}</td>
+              <td style="text-align:center; font-weight:800;">${r.debe ? fmtHM(r.debe) : '—'}</td>
+              <td style="text-align:center; font-weight:800; color:#15803d;">${r.minC ? fmtHM(r.minC) : '—'}</td>
+              <td style="text-align:center;">${pillSaldo(r)}</td>
+              <td style="text-align:right; white-space:nowrap;"><button class="btn-action btn-dark" style="padding:6px 12px; font-size:11px;" onclick="abrirCompensacion('${escH(a.DNI)}')">➕ Compensar</button></td>
+            </tr>`;
+        });
+        h += `</tbody><tfoot><tr style="background:#f1f5f9;"><td style="font-weight:800;">TOTAL EQUIPO</td><td></td><td></td><td style="text-align:center; font-weight:800;">${fmtHM(tot.debe)}</td><td style="text-align:center; font-weight:800; color:#15803d;">${fmtHM(tot.comp)}</td><td style="text-align:center; font-weight:800; color:#be123c;">${fmtHM(tot.saldo)}</td><td></td></tr></tfoot></table>`;
+        cont.innerHTML = h;
+    }
+
+    async function copiarEncabezadosCompensaciones() {
+        const t = H_COMP.join('\t');
+        try { await navigator.clipboard.writeText(t); alert('✅ Encabezados copiados. Pégalos en la celda A1 de la hoja "Compensaciones".'); }
+        catch (_) { prompt('Copia y pega en A1:', t); }
+    }
+
+    /* ---------- registrar / ver compensaciones ---------- */
+    function abrirCompensacion(dni) {
+        const a = equipoCompleto.find(x => x.DNI.toString() === dni.toString());
+        if (!a) return;
+        const n = ahoraLima();
+        document.getElementById('cmp-dni').value = a.DNI;
+        document.getElementById('cmp-titulo').innerText = 'Horas compensadas · ' + (a.Nombres || '');
+        document.getElementById('cmp-periodo').value = (document.getElementById('asis-mes').value || document.getElementById('rep-mes').value || `${n.yyyy}-${n.mm}`);
+        document.getElementById('cmp-fecha').value = `${n.yyyy}-${n.mm}-${n.dd}`;
+        document.getElementById('cmp-h').value = 1;
+        document.getElementById('cmp-m').value = 0;
+        document.getElementById('cmp-motivo').value = '';
+        document.getElementById('modal-compens').style.display = 'flex';
+        refrescarModalCompensacion();
+    }
+    function cerrarCompensacion() { document.getElementById('modal-compens').style.display = 'none'; }
+
+    function refrescarModalCompensacion() {
+        const a = equipoCompleto.find(x => x.DNI.toString() === document.getElementById('cmp-dni').value.toString());
+        const ym = document.getElementById('cmp-periodo').value;
+        if (!a || !ym) return;
+        const r = horasAsesor(a, ym);
+        const caja = (t, v, c) => `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:8px 14px;"><div style="font-size:10px; font-weight:800; color:#64748b; letter-spacing:1px;">${t}</div><div style="font-size:18px; font-weight:800; color:${c};">${v}</div></div>`;
+        document.getElementById('cmp-resumen').innerHTML =
+            caja('DEBE', fmtHM(r.debe), '#0f172a') + caja('COMPENSADO', fmtHM(r.minC), '#15803d') +
+            caja('SALDO', r.saldo > 0 ? fmtHM(r.saldo) : (r.saldo < 0 ? 'A favor ' + fmtHM(-r.saldo) : 'Al día'), r.saldo > 0 ? '#be123c' : '#0369a1');
+        const lista = document.getElementById('cmp-lista');
+        lista.innerHTML = r.comps.length
+            ? `<table><thead><tr><th>Fecha</th><th>Tiempo</th><th>Motivo</th><th>Registró</th><th></th></tr></thead><tbody>` +
+              r.comps.map(c => `<tr><td>${escH(fechaCorta(c.Fecha))}</td><td style="font-weight:800; color:#15803d;">${fmtHM(parseFloat(c.Minutos) || 0)}</td><td style="font-size:12px;">${escH(c.Motivo) || '—'}</td><td style="font-size:12px;">${escH(c['Registrado por']) || '—'}</td><td style="text-align:right;"><button class="btn-del" onclick="eliminarCompensacion('${escH(c.ID)}')">🗑️</button></td></tr>`).join('') +
+              '</tbody></table>'
+            : '<div style="color:#64748b; font-size:13px; font-weight:600;">Aún no hay compensaciones registradas para este mes.</div>';
+    }
+
+    function refrescarVistasHoras() {
+        const ymA = document.getElementById('asis-mes').value;
+        if (ymA) renderizarHorasAsistencia(ymA, (document.getElementById('asis-busqueda').value || '').toLowerCase());
+        renderizarReporteEquipo();
+        refrescarModalCompensacion();
+    }
+
+    async function guardarCompensacion() {
+        if (!compensacionesOk) return alert('Primero crea la hoja "Compensaciones" en el Excel de Google (mira el aviso en Asistencia Equipo).');
+        const dni = document.getElementById('cmp-dni').value;
+        const a = equipoCompleto.find(x => x.DNI.toString() === dni.toString());
+        const ym = document.getElementById('cmp-periodo').value;
+        const fechaIso = document.getElementById('cmp-fecha').value;
+        const min = (parseInt(document.getElementById('cmp-h').value, 10) || 0) * 60 + (parseInt(document.getElementById('cmp-m').value, 10) || 0);
+        if (!a || !ym || !fechaIso) return alert('Completa el mes que compensa y la fecha.');
+        if (min <= 0) return alert('Indica un tiempo mayor a 0 (horas y/o minutos).');
+        const [y, m, d] = fechaIso.split('-');
+        const reg = {
+            ID: `COMP_${a.DNI}_${Date.now()}`, DNI: a.DNI.toString(), Nombres: a.Nombres || '',
+            Fecha: `${d}/${m}/${y}`, Periodo: perYM(ym), Minutos: min,
+            Motivo: (document.getElementById('cmp-motivo').value || '').trim(),
+            'Registrado por': miNombreCompleto || nombreSupervisor || '', 'Fecha Registro': new Date().toISOString()
+        };
+        const btn = document.getElementById('btn-guardar-cmp');
+        btn.disabled = true; btn.innerText = 'Guardando...';
+        SaveUI.start('Registrando compensación...');
+        try {
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar', tabla: 'Compensaciones', datos: reg }) });
+            const data = await res.json();
+            if (!data.success) throw new Error(data.message);
+            compensaciones.push(reg);
+            SaveUI.ok(`Se registraron ${fmtHM(min)} compensadas`);
+            document.getElementById('cmp-motivo').value = '';
+            refrescarVistasHoras();
+        } catch (e) {
+            SaveUI.error('No se pudo registrar: ' + (e.message || 'error de conexión'));
+        } finally {
+            btn.disabled = false; btn.innerText = '💾 Registrar compensación';
+        }
+    }
+
+    async function eliminarCompensacion(id) {
+        const c = compensaciones.find(x => x.ID === id);
+        if (!c || !confirm(`¿Quitar esta compensación de ${fmtHM(parseFloat(c.Minutos) || 0)}?`)) return;
+        SaveUI.start('Eliminando...');
+        try {
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'eliminar', tabla: 'Compensaciones', id }) });
+            const data = await res.json();
+            if (!data.success) throw new Error(data.message);
+            compensaciones = compensaciones.filter(x => x.ID !== id);
+            SaveUI.ok('Compensación eliminada');
+            refrescarVistasHoras();
+        } catch (e) {
+            SaveUI.error('No se pudo eliminar: ' + (e.message || 'error de conexión'));
+        }
+    }
+
     /* ================= MATRIZ MENSUAL DE ASISTENCIA ================= */
     function normalizarEstadoAsis(val) {
         if (!val) return '';
@@ -2303,6 +2541,7 @@
         const asesoresFiltrados = equipoCompleto.filter(a =>
             coincideSubTabAsis(a) && (!busq || (a.Nombres || '').toLowerCase().includes(busq) || (a.DNI || '').toString().includes(busq))
         );
+        renderizarHorasAsistencia(ym, busq);
 
         const barra = document.getElementById('bulk-bar-hora');
         if (barra) barra.style.display = asisSubTab === 'inactivos' ? 'none' : 'flex';
