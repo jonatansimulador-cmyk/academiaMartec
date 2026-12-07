@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QA Vocal Coach - v10.5 Speech Estabilizado</title>
+    <title>QA Vocal Coach - v10.6 Speech Estabilizado</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <style>
@@ -197,7 +197,7 @@
             { step: 14, stage: "Despedida", coachAudio: "Pide el voucher por WhatsApp y despídete.", coachVisual: "Objetivo: Evidencia.", advisor: "Por favor, cuando realice el pago me envía el voucher por WhatsApp de inmediato para yo subirlo al sistema y que su cuenta figure con movimiento. Muchas gracias por su tiempo, Roberto. Le estaré llamando en los próximos días para ver si logró conseguir el resto o para confirmar su abono. Que tenga un buen día.", keywords: ["voucher", "foto", "whatsapp", "gracias", "día"], client: "Gracias." }
         ];
 
-        // --- CLIENTE RENUENTE (gestión experta: desarmar, sondear motivo real, consecuencia real sin amenaza, concesión escalonada) ---
+        // --- CLIENTE RENUENTE ---
         const FLOW_RENUENTE = [
             { step: 1, stage: "Saludo y Validación", coachAudio: "Saluda con calma y valida que hablas con el titular.", coachVisual: "Objetivo: Tono tranquilo y seguridad de la información.", advisor: "Buenos días, ¿me comunico con el señor Carlos Mendoza Vega?", keywords: ["buenos", "carlos", "mendoza", "señor"], client: "Sí, soy yo. ¿Quién habla? Si es de cobranza ya les dije que no me llamen más." },
             { step: 2, stage: "Desarme Emocional", coachAudio: "Cliente a la defensiva. No discutas. Pide disculpas por la molestia y pide solo un minuto.", coachVisual: "Estrategia: Validar molestia + pedir permiso.", advisor: "Entiendo su molestia, señor Carlos, y le pido disculpas si las llamadas lo han incomodado. Le saluda {ASESOR} del banco {BANCO}. No lo llamo para presionarlo, sino para ayudarle a encontrar una salida con su tarjeta. ¿Me regala solo un minuto para explicarle?", keywords: ["molestia", "disculpas", "{BANCO_KW}", "banco", "ayudarle", "minuto"], client: "Un minuto nomás. Pero esa deuda no es mía, ya la pagué o me la cobran mal." },
@@ -210,7 +210,7 @@
             { step: 9, stage: "Despedida", coachAudio: "Pide el voucher por WhatsApp y despídete con cordialidad.", coachVisual: "Objetivo: Evidencia + buen cierre.", advisor: "Excelente. Cuando pague, por favor envíeme el voucher por WhatsApp para registrarlo de inmediato. Gracias por su tiempo y su confianza, Carlos. Que tenga un buen día.", keywords: ["voucher", "whatsapp", "gracias", "confianza", "día"], client: "Ya, gracias. Hasta luego." }
         ];
 
-        // --- CLIENTE CON PROBLEMAS DE SALUD (gestión experta: empatía genuina, sin invadir, cuotas que respetan su recuperación, contacto pactado) ---
+        // --- CLIENTE CON PROBLEMAS DE SALUD ---
         const FLOW_SALUD = [
             { step: 1, stage: "Saludo y Validación", coachAudio: "Saluda con calidez y valida el nombre completo.", coachVisual: "Objetivo: Cercanía y seguridad de la información.", advisor: "Buenos días, ¿me comunico con la señora Rosa Paredes Díaz?", keywords: ["buenos", "rosa", "paredes", "señora"], client: "Sí, soy yo, ¿quién habla?" },
             { step: 2, stage: "Motivo y Deuda", coachAudio: "Preséntate, menciona el banco, mora y monto. Usa la palabra AYUDARLE y pregunta cómo está.", coachVisual: "Objetivo: Claridad + Técnica 3A (Ayudar).", advisor: "Le saluda {ASESOR} del banco {BANCO}. Me comunico para ayudarle con su préstamo personal, que tiene 120 días de mora y un monto total de 6,000 soles. Dígame, ¿cómo ha estado y qué ha pasado para que no haya podido ponerse al día?", keywords: ["{BANCO_KW}", "banco", "ayudarle", "120", "días", "mora", "6000", "seis", "mil", "cómo"], client: "Ay joven, disculpe, es que estoy muy mal de salud. Me operaron hace dos meses y he gastado todo en medicinas y en la clínica." },
@@ -223,7 +223,7 @@
             { step: 9, stage: "Despedida", coachAudio: "Pide el voucher por WhatsApp y despídete deseándole pronta recuperación.", coachVisual: "Objetivo: Evidencia + cierre humano.", advisor: "Cuando haga el abono, por favor envíeme la foto del voucher por WhatsApp para subirlo al sistema. Gracias por su tiempo, señora Rosa, y que se mejore mucho. Que tenga un buen día.", keywords: ["voucher", "foto", "whatsapp", "gracias", "mejore", "día"], client: "Que Dios lo bendiga, joven. Gracias." }
         ];
 
-        // --- TIPOS DE CLIENTE (lista seleccionable) ---
+        // --- TIPOS DE CLIENTE ---
         const SCENARIOS = {
             dinero:   { label: "Problemas de dinero", icon: "fa-coins",        color: "text-yellow-400", caso: "Roberto Ramos Castro", resumen: "Sin liquidez, trabajos eventuales y 4 hijos.", tecnica: "Oferta jerárquica (6 mil → 4 mil → 3 mil), espejo, escasez y abono de intención.", flow: FLOW_DINERO },
             renuente: { label: "Renuente",            icon: "fa-user-slash",   color: "text-red-400",    caso: "Carlos Mendoza Vega",  resumen: "Defensivo, desconfía y dice que no pagará.",  tecnica: "Desarmar sin discutir, sondear el motivo real, consecuencias reales sin amenaza y concesión a cambio de compromiso.", flow: FLOW_RENUENTE },
@@ -232,7 +232,7 @@
         let currentScenario = 'dinero';
         let strictFlow = SCENARIOS[currentScenario].flow;
 
-        // --- PERSONALIZACIÓN: nombre del asesor y banco según su cartera (los guarda asesor.html) ---
+        // --- PERSONALIZACIÓN ---
         let perfilEntreno = {};
         try { perfilEntreno = JSON.parse(localStorage.getItem('martec_entrenamiento') || '{}') || {}; } catch (e) {}
         const escHTML = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -242,13 +242,12 @@
         const BANCO = escHTML(BANCO_RAW);
         Object.values(SCENARIOS).forEach(sc => sc.flow.forEach(p => {
             p.advisor = p.advisor.split('{ASESOR}').join(NOMBRE_ASESOR).split('{BANCO}').join(BANCO);
-            // La palabra clave usa el texto SIN escapar para poder compararla con lo que dices
             p.keywords = p.keywords.map(k => k === '{BANCO_KW}' ? BANCO_RAW.toLowerCase() : k);
         }));
 
         // --- CONSTANTES ---
-        const SILENCE_MS = 2500;          // silencio para dar por terminada tu respuesta
-        const MIN_CHARS = 3;              // mínimo de texto para avanzar automáticamente
+        const SILENCE_MS = 2500;
+        const MIN_CHARS = 3;
         const PLACEHOLDER = '<span class="text-slate-600">[El historial de tu conversación aparecerá aquí...]</span>';
 
         // --- ESTADO ---
@@ -263,15 +262,14 @@
         let isTransitioning = false;
         let currentInterim = '';
         let chatLog = [];
-        // Control de voz sintetizada
         let speakToken = 0;
-        let speakUtterances = [];   // evita que Chrome borre los utterances (bug de GC)
+        let speakUtterances = [];
         let speakWatchdog = null;
 
         // --- UTILIDADES ---
         function normalizar(t) {
-            return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-                .replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1')   // 10,000 / 10.000 -> 10000
+            return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1')
                 .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
         }
         function contieneKeyword(textoNorm, kw) {
@@ -289,7 +287,7 @@
         }
         function setFlow(html) { const el = document.getElementById('flowStatus'); if (el) el.innerHTML = html; }
 
-        // --- VOZ SINTETIZADA (por frases, con vigilante para que nunca se quede colgada) ---
+        // --- VOZ SINTETIZADA ---
         function pickVoice(lang) {
             if (!synth) return null;
             const voices = synth.getVoices() || [];
@@ -370,16 +368,27 @@
             setTimeout(next, 120);
         }
 
-        // --- RECONOCIMIENTO DE VOZ ---
+        // --- RECONOCIMIENTO DE VOZ (CON DIAGNÓSTICO VISIBLE) ---
         function initRecognition() {
             const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!Speech) throw new Error('Tu navegador no soporta reconocimiento de voz. Usa Google Chrome o Microsoft Edge.');
-            if (recognition) { recognition.onend = null; recognition.onresult = null; recognition.onerror = null; try { recognition.abort(); } catch (e) {} }
+            if (recognition) {
+                recognition.onstart = null;
+                recognition.onend = null;
+                recognition.onresult = null;
+                recognition.onerror = null;
+                try { recognition.abort(); } catch (e) {}
+            }
             recRunning = false;
             recognition = new Speech();
             recognition.continuous = true;
             recognition.interimResults = true;
             recognition.lang = 'es-PE';
+
+            recognition.onstart = () => {
+                console.log('SpeechRecognition iniciado');
+                setFlow("🎤 <span class='text-green-400'>Micrófono activo, habla ahora...</span>");
+            };
 
             recognition.onresult = (e) => {
                 if (!listeningAllowed()) return;
@@ -404,6 +413,7 @@
             };
 
             recognition.onerror = (ev) => {
+                console.error('Error en SpeechRecognition:', ev.error);
                 if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
                     alert('No hay permiso para usar el micrófono. Permítelo en el candado de la barra de direcciones y vuelve a iniciar.');
                     stopSystem(false);
@@ -412,8 +422,9 @@
                     stopSystem(false);
                 } else if (ev.error === 'network') {
                     setFlow("<span class='text-red-400'>Error de red en el reconocimiento de voz. Reintentando...</span>");
+                } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
+                    setFlow(`<span class='text-yellow-400'>Estado micro: ${ev.error}</span>`);
                 }
-                // 'no-speech' y 'aborted' son normales: onend reinicia el micrófono
             };
 
             recognition.onend = () => {
@@ -421,14 +432,23 @@
                 if (listeningAllowed()) setTimeout(startRecognition, 400);
             };
         }
+
         function startRecognition() {
             if (!recognition || recRunning || !listeningAllowed()) return;
-            try { recognition.start(); recRunning = true; } catch (e) { /* ya estaba iniciado */ }
+            try {
+                recognition.start();
+                recRunning = true;
+            } catch (e) {
+                console.error('Error al iniciar recognition.start():', e);
+                recRunning = false;
+            }
         }
+
         function stopRecognition() {
             if (!recognition) return;
             try { recognition.stop(); } catch (e) {}
         }
+
         function scheduleSilenceTrigger() {
             if (speechTimeout) clearTimeout(speechTimeout);
             setFlow("<span class='text-yellow-400'>⏳ Esperando pausa para avanzar...</span>");
@@ -503,7 +523,7 @@
             if (state.active) return;
             try {
                 synth = window.speechSynthesis;
-                if (synth) synth.getVoices(); // precarga las voces
+                if (synth) synth.getVoices();
                 initRecognition();
             } catch (e) { alert('Error: ' + e.message); return; }
 
@@ -546,7 +566,6 @@
         }
 
         function forceStopSystem() {
-            // Si estabas respondiendo, guarda lo que alcanzaste a decir
             if (state.active && listeningAllowed() && (state.stepTranscript.trim() || currentInterim.trim())) {
                 if (currentInterim.trim()) { state.stepTranscript += currentInterim.trim() + ' '; currentInterim = ''; }
                 saveMetrics();
@@ -642,7 +661,6 @@
 
             isTransitioning = true;
             if (speechTimeout) { clearTimeout(speechTimeout); speechTimeout = null; }
-            // Incluye lo último que dijiste aunque el reconocedor aún no lo haya confirmado
             if (currentInterim.trim()) { state.stepTranscript += currentInterim.trim() + ' '; currentInterim = ''; }
             stopRecognition();
             setFlow("✅ <span class='text-blue-400'>Procesando respuesta...</span>");
@@ -677,7 +695,6 @@
             const keywords = strictFlow[state.step].keywords;
             const norm = normalizar(texto);
             const hits = keywords.filter(k => contieneKeyword(norm, k));
-            // En lectura guiada se tolera algo de error del reconocedor; en modo libre se exige menos coincidencia exacta
             const factor = state.mode === 'free' ? 0.6 : 0.8;
             const adherence = Math.min(100, Math.round((hits.length / Math.max(1, keywords.length * factor)) * 100));
 
@@ -793,7 +810,6 @@
         renderTranscript();
         uiSetRunning(false);
         updateStatusUI();
-
     </script>
 </body>
 </html>
