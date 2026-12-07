@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QA Vocal Coach - v10.6 Speech Estabilizado</title>
+    <title>QA Vocal Coach - v10.5 + Escenarios</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <style>
@@ -11,16 +11,13 @@
         
         body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f1f5f9; }
         
-        /* INTERFAZ GENERAL */
         .metric-card {
             background: #1e293b; border-radius: 12px; padding: 20px;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
             border: 1px solid #334155; transition: all 0.3s ease;
             position: relative; overflow: hidden;
         }
-        .metric-card.locked { 
-            border-color: #3b82f6; opacity: 0.7; transform: scale(0.98);
-        }
+        .metric-card.locked { border-color: #3b82f6; opacity: 0.7; transform: scale(0.98); }
 
         .interaction-area {
             background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 24px;
@@ -52,7 +49,6 @@
         .scenario-btn.active { border-color: #3b82f6; background: rgba(59, 130, 246, 0.15); }
         #scenarioList.locked { opacity: 0.5; pointer-events: none; }
 
-        /* MODAL REPORTE */
         #supervisorModal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.98); z-index: 50; overflow-y: auto; padding: 2rem; }
         .report-card { background: #1e293b; max-width: 1000px; margin: 0 auto; border-radius: 16px; border: 1px solid #3b82f6; padding: 2rem; }
 
@@ -70,7 +66,6 @@
         .status-paused { color: #93c5fd; }
         .status-coach { color: #fcd34d; }
 
-        /* Estilos para el reporte de texto */
         .transcript-diff { font-family: 'Courier New', monospace; font-size: 0.9rem; }
         .keyword-hit { color: #4ade80; font-weight: bold; text-decoration: underline; }
     </style>
@@ -80,7 +75,7 @@
     <div class="max-w-7xl mx-auto mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
         <div>
             <h1 class="text-2xl font-bold text-white flex items-center gap-2">
-                <i class="fas fa-headset text-blue-500"></i> QA Vocal Coach <span class="text-xs bg-blue-900 text-blue-300 px-2 py-1 rounded">v10.6</span>
+                <i class="fas fa-headset text-blue-500"></i> QA Vocal Coach <span class="text-xs bg-blue-900 text-blue-300 px-2 py-1 rounded">v10.5</span>
             </h1>
             <p class="text-slate-400 text-sm">Evaluación de Contenido y Adherencia</p>
         </div>
@@ -160,7 +155,7 @@
     </div>
 
     <div id="supervisorModal">
-        <div class="report-card">
+        <div class="report-card animate-bounce-in">
             <div class="border-b border-slate-700 pb-4 mb-4 flex justify-between items-center">
                 <div>
                     <h2 class="text-xl font-bold text-white"><i class="fas fa-clipboard-check text-blue-500 mr-2"></i> Feedback de Contenido</h2>
@@ -179,7 +174,7 @@
     </div>
 
     <script>
-        // --- GUION ---
+        // --- GUIONES ---
         const FLOW_DINERO = [
             { step: 1, stage: "Saludo", coachAudio: "Inicia con un saludo natural. Usa el nombre del cliente.", coachVisual: "Objetivo: Generar cercanía inicial.", advisor: "Hola Roberto, ¿cómo estás?", keywords: ["hola", "roberto", "estás"], client: "Sí, ¿quién habla? ¿Quién es?" },
             { step: 2, stage: "Validación", coachAudio: "Valida el nombre y apellidos completos antes de dar información.", coachVisual: "Objetivo: Seguridad de la información.", advisor: "¿Me comunico con el señor Roberto Ramos Castro?", keywords: ["roberto", "ramos", "castro", "señor"], client: "Sí sí, soy yo quién es? Quién habla?" },
@@ -197,7 +192,6 @@
             { step: 14, stage: "Despedida", coachAudio: "Pide el voucher por WhatsApp y despídete.", coachVisual: "Objetivo: Evidencia.", advisor: "Por favor, cuando realice el pago me envía el voucher por WhatsApp de inmediato para yo subirlo al sistema y que su cuenta figure con movimiento. Muchas gracias por su tiempo, Roberto. Le estaré llamando en los próximos días para ver si logró conseguir el resto o para confirmar su abono. Que tenga un buen día.", keywords: ["voucher", "foto", "whatsapp", "gracias", "día"], client: "Gracias." }
         ];
 
-        // --- CLIENTE RENUENTE ---
         const FLOW_RENUENTE = [
             { step: 1, stage: "Saludo y Validación", coachAudio: "Saluda con calma y valida que hablas con el titular.", coachVisual: "Objetivo: Tono tranquilo y seguridad de la información.", advisor: "Buenos días, ¿me comunico con el señor Carlos Mendoza Vega?", keywords: ["buenos", "carlos", "mendoza", "señor"], client: "Sí, soy yo. ¿Quién habla? Si es de cobranza ya les dije que no me llamen más." },
             { step: 2, stage: "Desarme Emocional", coachAudio: "Cliente a la defensiva. No discutas. Pide disculpas por la molestia y pide solo un minuto.", coachVisual: "Estrategia: Validar molestia + pedir permiso.", advisor: "Entiendo su molestia, señor Carlos, y le pido disculpas si las llamadas lo han incomodado. Le saluda {ASESOR} del banco {BANCO}. No lo llamo para presionarlo, sino para ayudarle a encontrar una salida con su tarjeta. ¿Me regala solo un minuto para explicarle?", keywords: ["molestia", "disculpas", "{BANCO_KW}", "banco", "ayudarle", "minuto"], client: "Un minuto nomás. Pero esa deuda no es mía, ya la pagué o me la cobran mal." },
@@ -210,7 +204,6 @@
             { step: 9, stage: "Despedida", coachAudio: "Pide el voucher por WhatsApp y despídete con cordialidad.", coachVisual: "Objetivo: Evidencia + buen cierre.", advisor: "Excelente. Cuando pague, por favor envíeme el voucher por WhatsApp para registrarlo de inmediato. Gracias por su tiempo y su confianza, Carlos. Que tenga un buen día.", keywords: ["voucher", "whatsapp", "gracias", "confianza", "día"], client: "Ya, gracias. Hasta luego." }
         ];
 
-        // --- CLIENTE CON PROBLEMAS DE SALUD ---
         const FLOW_SALUD = [
             { step: 1, stage: "Saludo y Validación", coachAudio: "Saluda con calidez y valida el nombre completo.", coachVisual: "Objetivo: Cercanía y seguridad de la información.", advisor: "Buenos días, ¿me comunico con la señora Rosa Paredes Díaz?", keywords: ["buenos", "rosa", "paredes", "señora"], client: "Sí, soy yo, ¿quién habla?" },
             { step: 2, stage: "Motivo y Deuda", coachAudio: "Preséntate, menciona el banco, mora y monto. Usa la palabra AYUDARLE y pregunta cómo está.", coachVisual: "Objetivo: Claridad + Técnica 3A (Ayudar).", advisor: "Le saluda {ASESOR} del banco {BANCO}. Me comunico para ayudarle con su préstamo personal, que tiene 120 días de mora y un monto total de 6,000 soles. Dígame, ¿cómo ha estado y qué ha pasado para que no haya podido ponerse al día?", keywords: ["{BANCO_KW}", "banco", "ayudarle", "120", "días", "mora", "6000", "seis", "mil", "cómo"], client: "Ay joven, disculpe, es que estoy muy mal de salud. Me operaron hace dos meses y he gastado todo en medicinas y en la clínica." },
@@ -223,11 +216,10 @@
             { step: 9, stage: "Despedida", coachAudio: "Pide el voucher por WhatsApp y despídete deseándole pronta recuperación.", coachVisual: "Objetivo: Evidencia + cierre humano.", advisor: "Cuando haga el abono, por favor envíeme la foto del voucher por WhatsApp para subirlo al sistema. Gracias por su tiempo, señora Rosa, y que se mejore mucho. Que tenga un buen día.", keywords: ["voucher", "foto", "whatsapp", "gracias", "mejore", "día"], client: "Que Dios lo bendiga, joven. Gracias." }
         ];
 
-        // --- TIPOS DE CLIENTE ---
         const SCENARIOS = {
-            dinero:   { label: "Problemas de dinero", icon: "fa-coins",        color: "text-yellow-400", caso: "Roberto Ramos Castro", resumen: "Sin liquidez, trabajos eventuales y 4 hijos.", tecnica: "Oferta jerárquica (6 mil → 4 mil → 3 mil), espejo, escasez y abono de intención.", flow: FLOW_DINERO },
-            renuente: { label: "Renuente",            icon: "fa-user-slash",   color: "text-red-400",    caso: "Carlos Mendoza Vega",  resumen: "Defensivo, desconfía y dice que no pagará.",  tecnica: "Desarmar sin discutir, sondear el motivo real, consecuencias reales sin amenaza y concesión a cambio de compromiso.", flow: FLOW_RENUENTE },
-            salud:    { label: "Problemas de salud",  icon: "fa-heart-pulse",  color: "text-pink-400",   caso: "Rosa Paredes Díaz",    resumen: "Operada recientemente, sin poder trabajar.",   tecnica: "Empatía genuina sin invadir, cuotas que respetan su recuperación y contacto pactado.", flow: FLOW_SALUD }
+            dinero:   { label: "Problemas de dinero", icon: "fa-coins",       color: "text-yellow-400", caso: "Roberto Ramos Castro", resumen: "Sin liquidez, trabajos eventuales y 4 hijos.", tecnica: "Oferta jerárquica (6 mil → 4 mil → 3 mil), espejo, escasez y abono de intención.", flow: FLOW_DINERO },
+            renuente: { label: "Renuente",            icon: "fa-user-slash",  color: "text-red-400",    caso: "Carlos Mendoza Vega",  resumen: "Defensivo, desconfía y dice que no pagará.",  tecnica: "Desarmar sin discutir, sondear el motivo real, consecuencias reales sin amenaza y concesión a cambio de compromiso.", flow: FLOW_RENUENTE },
+            salud:    { label: "Problemas de salud",  icon: "fa-heart-pulse", color: "text-pink-400",   caso: "Rosa Paredes Díaz",    resumen: "Operada recientemente, sin poder trabajar.",   tecnica: "Empatía genuina sin invadir, cuotas que respetan su recuperación y contacto pactado.", flow: FLOW_SALUD }
         };
         let currentScenario = 'dinero';
         let strictFlow = SCENARIOS[currentScenario].flow;
@@ -236,226 +228,25 @@
         let perfilEntreno = {};
         try { perfilEntreno = JSON.parse(localStorage.getItem('martec_entrenamiento') || '{}') || {}; } catch (e) {}
         const escHTML = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        const NOMBRE_ASESOR_RAW = (perfilEntreno.nombre || '').trim() || '[tu nombre]';
-        const BANCO_RAW = (perfilEntreno.banco || '').trim() || 'BCP';
-        const NOMBRE_ASESOR = escHTML(NOMBRE_ASESOR_RAW);
-        const BANCO = escHTML(BANCO_RAW);
+        const NOMBRE_ASESOR = escHTML((perfilEntreno.nombre || '').trim() || '[tu nombre]');
+        const BANCO = escHTML((perfilEntreno.banco || '').trim() || 'BCP');
         Object.values(SCENARIOS).forEach(sc => sc.flow.forEach(p => {
             p.advisor = p.advisor.split('{ASESOR}').join(NOMBRE_ASESOR).split('{BANCO}').join(BANCO);
-            p.keywords = p.keywords.map(k => k === '{BANCO_KW}' ? BANCO_RAW.toLowerCase() : k);
+            p.keywords = p.keywords.map(k => k === '{BANCO_KW}' ? BANCO.toLowerCase() : k);
         }));
 
-        // --- CONSTANTES ---
-        const SILENCE_MS = 2500;
-        const MIN_CHARS = 3;
-        const PLACEHOLDER = '<span class="text-slate-600">[El historial de tu conversación aparecerá aquí...]</span>';
-
-        // --- ESTADO ---
+        // --- ESTADO Y MOTOR v10.5 ---
         let state = {
             step: 0, active: false, botTalking: false, userTalking: false, coachTalking: false, paused: false,
             startTime: 0, metrics: [], mode: 'reading', stepTranscript: ''
         };
-        let recognition = null;
-        let recRunning = false;
-        let synth = window.speechSynthesis;
+
+        let audioCtx, recognition, synth;
+        let finalTranscript = '';
         let speechTimeout = null;
         let isTransitioning = false;
-        let currentInterim = '';
-        let chatLog = [];
-        let speakToken = 0;
-        let speakUtterances = [];
-        let speakWatchdog = null;
+        window.currentUtterance = null;
 
-        // --- UTILIDADES ---
-        function normalizar(t) {
-            return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                .replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1')
-                .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-        }
-        function contieneKeyword(textoNorm, kw) {
-            const k = normalizar(kw);
-            if (!k) return false;
-            return new RegExp('(^|\\s)' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s|$)').test(textoNorm);
-        }
-        function listeningAllowed() {
-            return state.active && !state.botTalking && !state.coachTalking && !state.paused && !isTransitioning;
-        }
-        function runWhenActive(fn) {
-            if (!state.active) return;
-            if (state.paused) { setTimeout(() => runWhenActive(fn), 400); return; }
-            fn();
-        }
-        function setFlow(html) { const el = document.getElementById('flowStatus'); if (el) el.innerHTML = html; }
-
-        // --- VOZ SINTETIZADA ---
-        function pickVoice(lang) {
-            if (!synth) return null;
-            const voices = synth.getVoices() || [];
-            const norm = v => (v.lang || '').replace('_', '-').toLowerCase();
-            return voices.find(v => norm(v) === lang.toLowerCase())
-                || voices.find(v => norm(v).startsWith(lang.slice(0, 2).toLowerCase())) || null;
-        }
-        function splitChunks(text, max) {
-            const parts = (text.match(/[^.!?;]+[.!?;]*\s*/g) || [text]).map(s => s.trim()).filter(Boolean);
-            const chunks = []; let cur = '';
-            parts.forEach(p => {
-                if (p.length > max) {
-                    if (cur) { chunks.push(cur); cur = ''; }
-                    let rest = p;
-                    while (rest.length > max) {
-                        let cut = rest.lastIndexOf(',', max);
-                        if (cut < 40) cut = rest.lastIndexOf(' ', max);
-                        if (cut < 1) cut = max;
-                        chunks.push(rest.slice(0, cut + 1).trim());
-                        rest = rest.slice(cut + 1).trim();
-                    }
-                    cur = rest;
-                } else if ((cur + ' ' + p).trim().length > max) { chunks.push(cur); cur = p; }
-                else cur = (cur + ' ' + p).trim();
-            });
-            if (cur) chunks.push(cur);
-            return chunks;
-        }
-        function cancelSpeech() {
-            speakToken++;
-            if (speakWatchdog) { clearTimeout(speakWatchdog); speakWatchdog = null; }
-            try { if (synth) synth.cancel(); } catch (e) {}
-            speakUtterances = [];
-        }
-        function speakText(text, opts, onDone) {
-            const token = ++speakToken;
-            if (speakWatchdog) { clearTimeout(speakWatchdog); speakWatchdog = null; }
-            if (!synth) { setTimeout(() => { if (token === speakToken) onDone(); }, 1500); return; }
-            try { synth.cancel(); } catch (e) {}
-            speakUtterances = [];
-            const chunks = splitChunks(text, 160);
-            let i = 0, finished = false;
-
-            const finish = () => {
-                if (finished || token !== speakToken) return;
-                finished = true;
-                if (speakWatchdog) { clearTimeout(speakWatchdog); speakWatchdog = null; }
-                onDone();
-            };
-            const next = () => {
-                if (token !== speakToken || finished) return;
-                if (i >= chunks.length) { finish(); return; }
-                const chunk = chunks[i++];
-                const u = new SpeechSynthesisUtterance(chunk);
-                u.lang = opts.lang; u.rate = opts.rate || 1; u.pitch = opts.pitch || 1;
-                const v = pickVoice(opts.lang); if (v) u.voice = v;
-                speakUtterances.push(u);
-                let advanced = false;
-                const advance = () => {
-                    if (advanced || token !== speakToken) return;
-                    advanced = true;
-                    if (speakWatchdog) { clearTimeout(speakWatchdog); speakWatchdog = null; }
-                    setTimeout(next, 60);
-                };
-                u.onend = advance;
-                u.onerror = advance;
-                const arm = () => {
-                    speakWatchdog = setTimeout(() => {
-                        if (advanced || token !== speakToken) return;
-                        if (state.paused) { arm(); return; }
-                        try { synth.cancel(); } catch (e) {}
-                        advance();
-                    }, Math.max(6000, chunk.length * 160));
-                };
-                arm();
-                synth.speak(u);
-            };
-            setTimeout(next, 120);
-        }
-
-        // --- RECONOCIMIENTO DE VOZ (CON DIAGNÓSTICO VISIBLE) ---
-        function initRecognition() {
-            const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!Speech) throw new Error('Tu navegador no soporta reconocimiento de voz. Usa Google Chrome o Microsoft Edge.');
-            if (recognition) {
-                recognition.onstart = null;
-                recognition.onend = null;
-                recognition.onresult = null;
-                recognition.onerror = null;
-                try { recognition.abort(); } catch (e) {}
-            }
-            recRunning = false;
-            recognition = new Speech();
-            recognition.continuous = true;
-            recognition.interimResults = true;
-            recognition.lang = 'es-PE';
-
-            recognition.onstart = () => {
-                console.log('SpeechRecognition iniciado');
-                setFlow("🎤 <span class='text-green-400'>Micrófono activo, habla ahora...</span>");
-            };
-
-            recognition.onresult = (e) => {
-                if (!listeningAllowed()) return;
-                let inter = '';
-                for (let i = e.resultIndex; i < e.results.length; ++i) {
-                    const r = e.results[i];
-                    if (r.isFinal) {
-                        const phrase = r[0].transcript.trim();
-                        if (phrase) state.stepTranscript += phrase + ' ';
-                    } else {
-                        inter += r[0].transcript;
-                    }
-                }
-                currentInterim = inter;
-                if (speechTimeout) { clearTimeout(speechTimeout); speechTimeout = null; }
-                if (inter.trim()) {
-                    setFlow("🎤 <span class='text-green-400'>Escuchando...</span>");
-                } else if (state.stepTranscript.trim().length >= MIN_CHARS) {
-                    scheduleSilenceTrigger();
-                }
-                renderTranscript();
-            };
-
-            recognition.onerror = (ev) => {
-                console.error('Error en SpeechRecognition:', ev.error);
-                if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-                    alert('No hay permiso para usar el micrófono. Permítelo en el candado de la barra de direcciones y vuelve a iniciar.');
-                    stopSystem(false);
-                } else if (ev.error === 'audio-capture') {
-                    alert('No se detectó ningún micrófono.');
-                    stopSystem(false);
-                } else if (ev.error === 'network') {
-                    setFlow("<span class='text-red-400'>Error de red en el reconocimiento de voz. Reintentando...</span>");
-                } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
-                    setFlow(`<span class='text-yellow-400'>Estado micro: ${ev.error}</span>`);
-                }
-            };
-
-            recognition.onend = () => {
-                recRunning = false;
-                if (listeningAllowed()) setTimeout(startRecognition, 400);
-            };
-        }
-
-        function startRecognition() {
-            if (!recognition || recRunning || !listeningAllowed()) return;
-            try {
-                recognition.start();
-                recRunning = true;
-            } catch (e) {
-                console.error('Error al iniciar recognition.start():', e);
-                recRunning = false;
-            }
-        }
-
-        function stopRecognition() {
-            if (!recognition) return;
-            try { recognition.stop(); } catch (e) {}
-        }
-
-        function scheduleSilenceTrigger() {
-            if (speechTimeout) clearTimeout(speechTimeout);
-            setFlow("<span class='text-yellow-400'>⏳ Esperando pausa para avanzar...</span>");
-            speechTimeout = setTimeout(() => { if (listeningAllowed()) manualTrigger(); }, SILENCE_MS);
-        }
-
-        // --- UI: LISTA DE ESCENARIOS, INTRO, MODOS ---
         function renderScenarioList() {
             document.getElementById('scenarioList').innerHTML = Object.keys(SCENARIOS).map(k => {
                 const sc = SCENARIOS[k];
@@ -488,9 +279,8 @@
             if (state.active || !SCENARIOS[key]) return;
             currentScenario = key;
             strictFlow = SCENARIOS[key].flow;
-            state.step = 0; state.metrics = []; state.stepTranscript = ''; currentInterim = '';
-            chatLog = [];
-            renderTranscript();
+            state.step = 0; state.metrics = []; state.stepTranscript = ''; finalTranscript = '';
+            document.getElementById('transcript').innerHTML = '<span class="text-slate-600">[El historial de tu conversación aparecerá aquí...]</span>';
             document.getElementById('keywordsList').innerHTML = '<span class="text-xs bg-slate-700 px-2 py-1 rounded text-slate-500">Esperando inicio...</span>';
             renderScenarioList();
             renderIntro();
@@ -500,126 +290,119 @@
             state.mode = mode;
             document.getElementById('tabReading').classList.toggle('active', mode === 'reading');
             document.getElementById('tabFree').classList.toggle('active', mode === 'free');
-            if (state.active && state.step < strictFlow.length) renderStep(state.coachTalking);
+            if(state.active && !state.coachTalking && !state.botTalking) renderStep();
         }
 
-        // --- TRANSCRIPCIÓN / HISTORIAL ---
-        function addLog(who, text) { chatLog.push({ who, text }); renderTranscript(); }
-        function renderTranscript() {
-            const t = document.getElementById('transcript');
-            if (!chatLog.length && !state.stepTranscript && !currentInterim) { t.innerHTML = PLACEHOLDER; return; }
-            let html = chatLog.map(l => l.who === 'cliente'
-                ? `<div class="text-yellow-500 mt-1 text-right mb-2">[CLIENTE]: ${escHTML(l.text)}</div>`
-                : `<div class="text-white mt-1 mb-2">[TÚ]: ${escHTML(l.text)}</div>`).join('');
-            if (state.stepTranscript || currentInterim) {
-                html += `<div><span class="text-white">${escHTML(state.stepTranscript)}</span> <span class="text-slate-500">${escHTML(currentInterim)}</span></div>`;
-            }
-            t.innerHTML = html;
-            t.scrollTop = t.scrollHeight;
-        }
-
-        // --- CONTROL DEL SISTEMA ---
-        function startSystem() {
+        async function startSystem() {
             if (state.active) return;
             try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 synth = window.speechSynthesis;
-                if (synth) synth.getVoices();
                 initRecognition();
-            } catch (e) { alert('Error: ' + e.message); return; }
-
-            cancelSpeech();
-            if (speechTimeout) { clearTimeout(speechTimeout); speechTimeout = null; }
-            Object.assign(state, {
-                step: 0, active: true, paused: false, botTalking: false, coachTalking: false,
-                metrics: [], stepTranscript: '', startTime: Date.now()
-            });
-            isTransitioning = false;
-            currentInterim = '';
-            chatLog = [];
-            renderTranscript();
-            uiSetRunning(true);
-            triggerCoachInstruction();
+                
+                state.active = true;
+                state.step = 0;
+                state.metrics = [];
+                state.paused = false;
+                finalTranscript = '';
+                state.stepTranscript = '';
+                isTransitioning = false;
+                document.getElementById('transcript').innerHTML = '<span class="text-slate-600">[El historial de tu conversación aparecerá aquí...]</span>';
+                
+                uiSetRunning(true);
+                triggerCoachInstruction(); 
+            } catch (e) { alert("Error: " + e.message); }
         }
 
         function togglePause() {
-            if (!state.active) return;
+            if(!state.active) return;
             const btn = document.getElementById('btnPause');
-            if (!state.paused) {
+            
+            if(!state.paused) {
                 state.paused = true;
-                if (speechTimeout) { clearTimeout(speechTimeout); speechTimeout = null; }
-                stopRecognition();
-                try { if (synth) synth.pause(); } catch (e) {}
+                if(speechTimeout) clearTimeout(speechTimeout); 
+                if(audioCtx) audioCtx.suspend();
+                if(recognition) recognition.stop();
+                if(synth) synth.pause();
+                
                 btn.innerHTML = '<i class="fas fa-play mr-1"></i> CONTINUAR';
                 btn.className = "bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transition text-sm";
-                updateStatusUI();
+                document.getElementById('micStatusText').innerText = "⏸️ SISTEMA PAUSADO";
+                document.getElementById('micStatusText').className = "status-paused";
             } else {
                 state.paused = false;
-                try { if (synth) synth.resume(); } catch (e) {}
+                if(audioCtx) audioCtx.resume();
+                if(synth) synth.resume();
+                if(!state.coachTalking && !state.botTalking && !isTransitioning) {
+                    try { recognition.start(); } catch(e) {}
+                }
+                
                 btn.innerHTML = '<i class="fas fa-pause mr-1"></i> PAUSAR';
                 btn.className = "bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transition text-sm";
                 updateStatusUI();
-                if (listeningAllowed()) {
-                    startRecognition();
-                    if (state.stepTranscript.trim().length >= MIN_CHARS && !currentInterim.trim()) scheduleSilenceTrigger();
-                }
             }
         }
 
-        function forceStopSystem() {
-            if (state.active && listeningAllowed() && (state.stepTranscript.trim() || currentInterim.trim())) {
-                if (currentInterim.trim()) { state.stepTranscript += currentInterim.trim() + ' '; currentInterim = ''; }
-                saveMetrics();
-            }
-            stopSystem(true);
-        }
+        function forceStopSystem() { stopSystem(true); }
 
         function stopSystem(showReportFlag = true) {
+            if (showReportFlag && state.metrics && state.metrics.length > 0) showReport();
+            
             state.active = false;
             state.paused = false;
-            state.botTalking = false;
-            state.coachTalking = false;
-            isTransitioning = false;
-            if (speechTimeout) { clearTimeout(speechTimeout); speechTimeout = null; }
-            cancelSpeech();
-            stopRecognition();
-            currentInterim = '';
-            const cb = document.getElementById('coachBubble'); if (cb) cb.classList.remove('active');
-            setFlow('');
+            if (speechTimeout) clearTimeout(speechTimeout);
+            if (recognition) recognition.stop();
+            if (audioCtx && audioCtx.state !== 'closed') audioCtx.close();
+            if (synth) synth.cancel();
+            
             uiSetRunning(false);
             updateStatusUI();
-            if (showReportFlag && state.metrics && state.metrics.length > 0) showReport();
         }
 
-        // --- FLUJO: COACH -> TÚ -> CLIENTE ---
         function triggerCoachInstruction() {
-            if (!state.active || state.step >= strictFlow.length) return;
+            if (state.step >= strictFlow.length) return;
             const data = strictFlow[state.step];
-
+            
             state.coachTalking = true;
-            state.botTalking = false;
-            isTransitioning = false;
-            currentInterim = '';
-            stopRecognition();
+            isTransitioning = false; 
             updateStatusUI();
-            renderStep(true);
+            if (recognition) recognition.stop(); 
 
-            speakText(data.coachAudio, { lang: 'es-MX', rate: 1.0, pitch: 0.8 }, () => {
+            renderStep(true); 
+
+            const utter = new SpeechSynthesisUtterance(data.coachAudio);
+            utter.lang = 'es-MX'; utter.rate = 1.0; utter.pitch = 0.8;    
+            window.currentUtterance = utter;
+            
+            utter.onend = () => {
                 state.coachTalking = false;
-                const cb = document.getElementById('coachBubble'); if (cb) cb.classList.remove('active');
-                state.stepTranscript = '';
-                currentInterim = '';
+                const cb = document.getElementById('coachBubble');
+                if (cb) cb.classList.remove('active');
+                state.stepTranscript = ''; 
                 updateStatusUI();
-                setFlow('');
-                setTimeout(() => { if (listeningAllowed()) startRecognition(); }, 600);
-            });
+                
+                if (state.active && !state.paused) {
+                    setTimeout(() => {
+                        if(state.active && !state.paused && !state.botTalking) {
+                            try { recognition.start(); } catch(e) {}
+                        }
+                    }, 800); 
+                }
+            };
+            
+            setTimeout(() => {
+                if(state.coachTalking && utter.onend) utter.onend();
+            }, Math.max(4000, data.coachAudio.length * 90));
+
+            window.speechSynthesis.speak(utter);
         }
 
         function renderStep(showCoach = false) {
             if (state.step >= strictFlow.length) { stopSystem(true); return; }
             const data = strictFlow[state.step];
-
-            document.getElementById('keywordsList').innerHTML = data.keywords
-                .map(k => `<span class="text-xs bg-slate-700 px-2 py-1 rounded text-green-400">${escHTML(k)}</span>`).join('');
+            
+            const kwList = document.getElementById('keywordsList');
+            kwList.innerHTML = data.keywords.map(k => `<span class="text-xs bg-slate-700 px-2 py-1 rounded text-green-400">${k}</span>`).join('');
 
             const coachHTML = `
                 <div id="coachBubble" class="coach-bubble ${showCoach ? 'active' : ''}">
@@ -631,10 +414,10 @@
 
             let advisorText = data.advisor;
             let bubbleClass = "user-bubble text-left relative group";
-
+            
             if (state.mode === 'free') {
                 advisorText = `<span class="text-slate-400 italic text-sm"><i class="fas fa-microphone-alt text-blue-400"></i> Usa tus propias palabras guiándote de la estrategia...</span>`;
-                bubbleClass += " border-gray-600";
+                bubbleClass += " border-gray-600"; 
             } else {
                 advisorText = `"${advisorText}"`;
             }
@@ -656,51 +439,120 @@
             `;
         }
 
-        function manualTrigger() {
-            if (!state.active || state.paused || isTransitioning || state.botTalking || state.coachTalking) return;
-
-            isTransitioning = true;
-            if (speechTimeout) { clearTimeout(speechTimeout); speechTimeout = null; }
-            if (currentInterim.trim()) { state.stepTranscript += currentInterim.trim() + ' '; currentInterim = ''; }
-            stopRecognition();
-            setFlow("✅ <span class='text-blue-400'>Procesando respuesta...</span>");
-
-            saveMetrics();
-            triggerBot();
-        }
-
         function triggerBot() {
-            if (!state.active || state.step >= strictFlow.length) return;
+            if (state.step >= strictFlow.length) return;
             const text = strictFlow[state.step].client;
-
+            
             state.botTalking = true;
             updateStatusUI();
-            stopRecognition();
-            addLog('cliente', text);
+            if (recognition) recognition.stop(); 
 
-            speakText(text, { lang: 'es-US', rate: 1.05, pitch: 1 }, () => {
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'es-US'; utter.rate = 1.1;
+            window.currentUtterance = utter;
+            
+            utter.onend = () => {
                 state.botTalking = false;
                 state.step++;
-                setTimeout(() => runWhenActive(() => {
-                    if (state.step < strictFlow.length) triggerCoachInstruction();
-                    else stopSystem(true);
-                }), 700);
-            });
+                setTimeout(() => {
+                    if (state.step < strictFlow.length) {
+                        triggerCoachInstruction();
+                    } else {
+                        stopSystem(true);
+                    }
+                }, 800);
+            };
+            
+            setTimeout(() => {
+                if(state.botTalking && utter.onend) utter.onend();
+            }, Math.max(4000, text.length * 90));
+
+            window.speechSynthesis.speak(utter);
+            
+            const t = document.getElementById('transcript');
+            t.innerHTML += `<div class="text-yellow-500 mt-1 text-right mb-2">[CLIENTE]: ${text}</div>`;
+            t.scrollTop = t.scrollHeight;
         }
 
-        // --- MÉTRICAS ---
-        function saveMetrics() {
-            if (state.step >= strictFlow.length) return;
-            const texto = state.stepTranscript.trim();
-            const keywords = strictFlow[state.step].keywords;
-            const norm = normalizar(texto);
-            const hits = keywords.filter(k => contieneKeyword(norm, k));
-            const factor = state.mode === 'free' ? 0.6 : 0.8;
-            const adherence = Math.min(100, Math.round((hits.length / Math.max(1, keywords.length * factor)) * 100));
+        function initRecognition() {
+            const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new Speech();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'es-PE';
+            
+            recognition.onresult = (e) => {
+                if (state.botTalking || state.coachTalking || state.paused || isTransitioning) return;
 
-            state.metrics.push({ step: state.step, transcript: texto, adherence, hits });
-            addLog('tu', texto || '(sin respuesta)');
-            state.stepTranscript = '';
+                let inter = '';
+                for (let i = e.resultIndex; i < e.results.length; ++i) {
+                    if (e.results[i].isFinal) {
+                        let phrase = e.results[i][0].transcript;
+                        finalTranscript += phrase + ' ';
+                        state.stepTranscript += phrase + ' '; 
+                        
+                        const statusFlow = document.getElementById('flowStatus');
+                        if (statusFlow) statusFlow.innerHTML = "<span class='text-yellow-400'>⏳ Esperando pausa para avanzar...</span>";
+
+                        if(speechTimeout) clearTimeout(speechTimeout);
+                        
+                        if(state.stepTranscript.trim().length > 10) {
+                            speechTimeout = setTimeout(() => {
+                                if (!state.botTalking && !state.coachTalking && !state.paused && !isTransitioning) {
+                                    manualTrigger();
+                                }
+                            }, 2500); 
+                        }
+                    } else {
+                        inter += e.results[i][0].transcript;
+                        if(speechTimeout) clearTimeout(speechTimeout);
+                        
+                        const statusFlow = document.getElementById('flowStatus');
+                        if (statusFlow) statusFlow.innerHTML = "🎤 <span class='text-green-400'>Escuchando...</span>";
+                    }
+                }
+                document.getElementById('transcript').innerHTML = `<span class="text-white">${finalTranscript}</span> <span class="text-slate-500">${inter}</span>`;
+            };
+            
+            recognition.onend = () => { 
+                if (state.active && !state.botTalking && !state.coachTalking && !state.paused && !isTransitioning) {
+                    try { recognition.start(); } catch(err) {} 
+                }
+            };
+        }
+
+        function manualTrigger() { 
+            if (isTransitioning || state.botTalking || state.coachTalking) return;
+            
+            isTransitioning = true; 
+            if(speechTimeout) clearTimeout(speechTimeout);
+            if(recognition) recognition.stop();
+            
+            const statusFlow = document.getElementById('flowStatus');
+            if (statusFlow) statusFlow.innerHTML = "✅ <span class='text-blue-400'>Procesando respuesta...</span>";
+
+            saveMetrics();
+            triggerBot(); 
+        }
+
+        function saveMetrics() {
+            let adherence = 100;
+            let spoken = state.stepTranscript.toLowerCase();
+            
+            if (state.step < strictFlow.length) {
+                const keywords = strictFlow[state.step].keywords;
+                let matches = keywords.filter(k => spoken.includes(k.toLowerCase())).length;
+                
+                if (state.mode === 'free') {
+                    adherence = Math.min(100, Math.round((matches / Math.max(1, keywords.length * 0.6)) * 100));
+                }
+
+                state.metrics.push({
+                    step: state.step,
+                    transcript: state.stepTranscript,
+                    adherence: adherence
+                });
+            }
         }
 
         function updateStatusUI() {
@@ -708,12 +560,7 @@
             const ind = document.getElementById('botIndicator');
             const vStatus = document.getElementById('voiceStatusDebug');
 
-            if (state.active && state.paused) {
-                st.innerText = "⏸️ SISTEMA PAUSADO"; st.className = "status-paused";
-                ind.classList.remove('active');
-                vStatus.innerText = "Sistema en pausa";
-                vStatus.className = "text-xs text-slate-400";
-            } else if (state.coachTalking) {
+            if (state.coachTalking) {
                 st.innerText = "COACH DANDO INSTRUCCIÓN"; st.className = "status-coach";
                 ind.classList.remove('active');
                 vStatus.innerText = "Coach Hablando (Micro OFF)";
@@ -723,29 +570,26 @@
                 ind.classList.add('active');
                 vStatus.innerText = "Bot Hablando (Micro OFF)";
                 vStatus.className = "text-xs text-blue-500 font-bold";
-            } else if (state.active) {
+            } else if (state.active && !state.paused) {
                 st.innerText = "ESCUCHANDO TU VOZ..."; st.className = "status-listening";
                 ind.classList.remove('active');
                 vStatus.innerText = "Micro Activo (Esperando input)";
                 vStatus.className = "text-xs text-green-500 font-bold";
             } else {
-                st.innerText = "DETENIDO"; st.className = "status-paused";
-                ind.classList.remove('active');
+                st.innerText = "PAUSADO"; st.className = "status-paused";
                 vStatus.innerText = "Sistema Detenido";
                 vStatus.className = "text-xs text-slate-500";
             }
         }
 
         function uiSetRunning(isRunning) {
-            const start = document.getElementById('btnStart');
-            start.classList.toggle('opacity-50', isRunning);
-            start.disabled = isRunning;
+            document.getElementById('btnStart').classList.toggle('opacity-50', isRunning);
             document.getElementById('scenarioList').classList.toggle('locked', isRunning);
             document.getElementById('btnStop').disabled = !isRunning;
             document.getElementById('btnStop').classList.toggle('opacity-50', !isRunning);
-
+            
             document.getElementById('btnPause').classList.toggle('hidden', !isRunning);
-            if (!isRunning) {
+            if(!isRunning) {
                 const btn = document.getElementById('btnPause');
                 btn.innerHTML = '<i class="fas fa-pause mr-1"></i> PAUSAR';
                 btn.className = "hidden bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transition text-sm";
@@ -754,50 +598,45 @@
             document.getElementById('micStatus').classList.toggle('hidden', !isRunning);
         }
 
-        // --- REPORTE ---
         function showReport() {
             const modal = document.getElementById('supervisorModal');
             const content = document.getElementById('reportContent');
             const scoreEl = document.getElementById('globalScore');
             let html = ''; let total = 0; let count = 0;
 
-            state.metrics.forEach((m) => {
-                const flowStep = strictFlow[m.step];
-                if (!flowStep) return;
+            state.metrics.forEach((m, i) => {
+                if (i >= strictFlow.length) return;
+                const stepName = strictFlow[i].stage;
+                const target = strictFlow[i].keywords.join(", ");
+                
                 total += m.adherence; count++;
-
-                const kwNorm = new Set(flowStep.keywords.filter(k => !/\s/.test(k.trim())).map(normalizar));
-                const displayTranscript = m.transcript.split(/(\s+)/).map(tok => {
-                    if (!tok.trim()) return tok;
-                    return kwNorm.has(normalizar(tok)) ? `<span class="keyword-hit">${escHTML(tok)}</span>` : escHTML(tok);
-                }).join('');
-
-                const faltan = flowStep.keywords.filter(k => !(m.hits || []).includes(k));
-                const faltanHTML = faltan.length
-                    ? `<div class="bg-slate-900 p-2 rounded"><span class="text-slate-500 block mb-1">No mencionaste:</span><span class="text-red-300">${faltan.map(escHTML).join(', ')}</span></div>`
-                    : '';
+                
+                let displayTranscript = m.transcript;
+                strictFlow[i].keywords.forEach(k => {
+                    const regex = new RegExp(`(${k})`, 'gi');
+                    displayTranscript = displayTranscript.replace(regex, '<span class="keyword-hit">$1</span>');
+                });
 
                 html += `
                     <div class="bg-slate-800 p-4 rounded mb-2 border-l-4 ${m.adherence > 70 ? 'border-green-500' : 'border-yellow-500'}">
                         <div class="flex justify-between mb-2">
-                            <span class="font-bold text-white">${flowStep.stage}</span>
-                            <span class="text-xs font-bold ${m.adherence > 70 ? 'text-green-400' : 'text-yellow-400'}">Adherencia: ${m.adherence}%</span>
+                            <span class="font-bold text-white">${stepName}</span>
+                            <span class="text-slate-400 text-xs font-bold ${m.adherence > 70 ? 'text-green-400' : 'text-yellow-400'}">Adherencia: ${m.adherence}%</span>
                         </div>
                         <div class="grid grid-cols-1 gap-2 text-xs">
                             <div class="bg-slate-900 p-2 rounded">
                                 <span class="text-slate-500 block mb-1">Debías mencionar:</span>
-                                <span class="text-blue-300">${flowStep.keywords.map(escHTML).join(', ')}</span>
+                                <span class="text-blue-300">${target}</span>
                             </div>
                             <div class="bg-slate-900 p-2 rounded">
                                 <span class="text-slate-500 block mb-1">Dijiste:</span>
                                 <p class="text-slate-300 transcript-diff">"${displayTranscript}"</p>
                             </div>
-                            ${faltanHTML}
                         </div>
                     </div>`;
             });
-
-            const final = count > 0 ? Math.round(total / count) : 0;
+            
+            let final = count > 0 ? Math.round(total / count) : 0;
             scoreEl.innerText = final + "%";
             content.innerHTML = html;
             modal.style.display = 'block';
@@ -807,7 +646,6 @@
         // --- INICIO ---
         renderScenarioList();
         renderIntro();
-        renderTranscript();
         uiSetRunning(false);
         updateStatusUI();
     </script>
