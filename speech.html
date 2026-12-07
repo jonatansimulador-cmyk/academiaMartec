@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QA Vocal Coach - v10.5 + Escenarios</title>
+    <title>QA Vocal Coach - v10.5 Speech Estabilizado</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
     <style>
@@ -11,13 +11,16 @@
         
         body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f1f5f9; }
         
+        /* INTERFAZ GENERAL */
         .metric-card {
             background: #1e293b; border-radius: 12px; padding: 20px;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
             border: 1px solid #334155; transition: all 0.3s ease;
             position: relative; overflow: hidden;
         }
-        .metric-card.locked { border-color: #3b82f6; opacity: 0.7; transform: scale(0.98); }
+        .metric-card.locked { 
+            border-color: #3b82f6; opacity: 0.7; transform: scale(0.98);
+        }
 
         .interaction-area {
             background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 24px;
@@ -44,11 +47,7 @@
             color: #3b82f6; border-bottom-color: #3b82f6; background: rgba(59, 130, 246, 0.1);
         }
 
-        .scenario-btn { width: 100%; text-align: left; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: all 0.2s; }
-        .scenario-btn:hover { border-color: #3b82f6; }
-        .scenario-btn.active { border-color: #3b82f6; background: rgba(59, 130, 246, 0.15); }
-        #scenarioList.locked { opacity: 0.5; pointer-events: none; }
-
+        /* MODAL REPORTE */
         #supervisorModal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.98); z-index: 50; overflow-y: auto; padding: 2rem; }
         .report-card { background: #1e293b; max-width: 1000px; margin: 0 auto; border-radius: 16px; border: 1px solid #3b82f6; padding: 2rem; }
 
@@ -66,6 +65,7 @@
         .status-paused { color: #93c5fd; }
         .status-coach { color: #fcd34d; }
 
+        /* Estilos para el reporte de texto */
         .transcript-diff { font-family: 'Courier New', monospace; font-size: 0.9rem; }
         .keyword-hit { color: #4ade80; font-weight: bold; text-decoration: underline; }
     </style>
@@ -110,7 +110,15 @@
         
         <div class="lg:col-span-3 space-y-6">
             <div class="interaction-area shadow-lg relative">
-                <div id="displayArea" class="w-full max-w-3xl mx-auto"></div>
+                <div id="displayArea" class="w-full max-w-3xl mx-auto">
+                    <div class="text-center text-slate-400">
+                        <i class="fas fa-user-tie text-5xl mb-4 text-slate-600"></i>
+                        <p class="text-xl mb-2">Caso: <b>Roberto Ramos Castro</b></p>
+                        <p class="text-sm text-yellow-500">
+                            <i class="fas fa-info-circle"></i> El sistema evaluará <b>qué dijiste</b> vs <b>qué debías decir</b>.
+                        </p>
+                    </div>
+                </div>
                 
                 <div class="absolute bottom-4 left-6 right-6 flex justify-between items-center">
                     <div id="botIndicator" class="bot-indicator">
@@ -132,12 +140,6 @@
         </div>
 
         <div class="lg:col-span-1 space-y-4">
-            <div class="bg-slate-800 p-4 rounded-lg border border-slate-700">
-                <h3 class="text-sm font-bold text-white mb-1"><i class="fas fa-users text-purple-400 mr-2"></i> Tipo de Cliente</h3>
-                <p class="text-xs text-slate-400 mb-3">Cada tipo tiene la gestión de un asesor experto.</p>
-                <div id="scenarioList" class="space-y-2"></div>
-            </div>
-
             <div class="bg-slate-800 p-4 rounded-lg border border-slate-700">
                 <h3 class="text-sm font-bold text-white mb-2"><i class="fas fa-bullseye text-green-400 mr-2"></i> Palabras Clave</h3>
                 <p class="text-xs text-slate-400 mb-3">Debes mencionar estos conceptos en tu respuesta:</p>
@@ -174,8 +176,8 @@
     </div>
 
     <script>
-        // --- GUIONES ---
-        const FLOW_DINERO = [
+        // --- GUION ---
+        const strictFlow = [
             { step: 1, stage: "Saludo", coachAudio: "Inicia con un saludo natural. Usa el nombre del cliente.", coachVisual: "Objetivo: Generar cercanía inicial.", advisor: "Hola Roberto, ¿cómo estás?", keywords: ["hola", "roberto", "estás"], client: "Sí, ¿quién habla? ¿Quién es?" },
             { step: 2, stage: "Validación", coachAudio: "Valida el nombre y apellidos completos antes de dar información.", coachVisual: "Objetivo: Seguridad de la información.", advisor: "¿Me comunico con el señor Roberto Ramos Castro?", keywords: ["roberto", "ramos", "castro", "señor"], client: "Sí sí, soy yo quién es? Quién habla?" },
             { step: 3, stage: "Motivo y Deuda", coachAudio: "Preséntate, menciona el banco, los días de mora y el monto total. Usa la palabra AYUDARLE.", coachVisual: "Objetivo: Claridad y Técnica 3A (Ayudar).", advisor: "Qué tal, le saluda {ASESOR} del banco {BANCO}. El motivo de mi llamada es para ayudarle, ya que tiene un pendiente de pago por un préstamo personal que ya tiene 200 días de mora y un monto total de 10,000 soles. Dígame, ¿por qué hasta el momento no ha podido cancelar su deuda?", keywords: ["{BANCO_KW}", "banco", "ayudarle", "200", "días", "mora", "10000", "diez", "mil", "por", "qué"], client: "Uy sí, joven, Sí yo tengo esa cantidad de deuda. Pero ahorita estoy ocupado. No tengo tiempo para poder hablar mucho tiempo." },
@@ -192,50 +194,18 @@
             { step: 14, stage: "Despedida", coachAudio: "Pide el voucher por WhatsApp y despídete.", coachVisual: "Objetivo: Evidencia.", advisor: "Por favor, cuando realice el pago me envía el voucher por WhatsApp de inmediato para yo subirlo al sistema y que su cuenta figure con movimiento. Muchas gracias por su tiempo, Roberto. Le estaré llamando en los próximos días para ver si logró conseguir el resto o para confirmar su abono. Que tenga un buen día.", keywords: ["voucher", "foto", "whatsapp", "gracias", "día"], client: "Gracias." }
         ];
 
-        const FLOW_RENUENTE = [
-            { step: 1, stage: "Saludo y Validación", coachAudio: "Saluda con calma y valida que hablas con el titular.", coachVisual: "Objetivo: Tono tranquilo y seguridad de la información.", advisor: "Buenos días, ¿me comunico con el señor Carlos Mendoza Vega?", keywords: ["buenos", "carlos", "mendoza", "señor"], client: "Sí, soy yo. ¿Quién habla? Si es de cobranza ya les dije que no me llamen más." },
-            { step: 2, stage: "Desarme Emocional", coachAudio: "Cliente a la defensiva. No discutas. Pide disculpas por la molestia y pide solo un minuto.", coachVisual: "Estrategia: Validar molestia + pedir permiso.", advisor: "Entiendo su molestia, señor Carlos, y le pido disculpas si las llamadas lo han incomodado. Le saluda {ASESOR} del banco {BANCO}. No lo llamo para presionarlo, sino para ayudarle a encontrar una salida con su tarjeta. ¿Me regala solo un minuto para explicarle?", keywords: ["molestia", "disculpas", "{BANCO_KW}", "banco", "ayudarle", "minuto"], client: "Un minuto nomás. Pero esa deuda no es mía, ya la pagué o me la cobran mal." },
-            { step: 3, stage: "Sondeo del Motivo Real", coachAudio: "No discutas si la deuda es suya. Pregunta qué pasó realmente.", coachVisual: "Estrategia: Preguntar en vez de rebatir.", advisor: "Gracias por escucharme, Carlos. Entiendo que sienta que no le corresponde. Para ayudarle bien, ayúdeme a entender: ¿qué fue lo que pasó con esta tarjeta? ¿Hubo algún cobro que no reconoce o dejó de pagarla por algún motivo?", keywords: ["entiendo", "qué", "pasó", "tarjeta", "reconoce", "motivo"], client: "Me subieron los intereses de la nada, me siento estafado, y encima me llaman todos los días. ¿Para qué voy a pagar si es una injusticia?" },
-            { step: 4, stage: "Validación y Datos Claros", coachAudio: "Valida su derecho a claridad y presenta mora y monto sin amenazas. Anticipa el retiro de intereses.", coachVisual: "Objetivo: Claridad + gancho de beneficio.", advisor: "Tiene toda la razón en querer claridad, Carlos, y para eso estoy. Hoy su tarjeta registra 150 días de mora y un total de 8,000 soles, de los cuales una parte importante son intereses y moras acumulados. Justamente por eso quiero ayudarle: puedo gestionar el retiro de esos intereses.", keywords: ["razón", "claridad", "150", "días", "mora", "8000", "ocho", "mil", "intereses"], client: "¿Retirar los intereses? Eso dicen siempre y luego sale otra cosa." },
-            { step: 5, stage: "Oferta 1 (Transparencia)", coachAudio: "Maneja la desconfianza con transparencia. Ofrece eliminar intereses y pagar 5 mil, con confirmación por WhatsApp.", coachVisual: "Estrategia: Transparencia + evidencia por escrito.", advisor: "Entiendo su desconfianza, Carlos, y la respeto. Por eso voy a ser transparente: puedo eliminar todos los intereses y moras para que usted cancele solamente 5,000 soles, y se lo confirmo por mensaje a su WhatsApp para que quede registro.", keywords: ["desconfianza", "transparente", "eliminar", "intereses", "5000", "cinco", "mil", "whatsapp"], client: "5,000 igual es mucho, y no me gusta que me presionen. No voy a pagar ahorita." },
-            { step: 6, stage: "Consecuencia Real (sin amenaza)", coachAudio: "Explica solo hechos reales: intereses que siguen y historial. Tono calmado. Conecta con que dejaría de recibir llamadas.", coachVisual: "Estrategia: Información para decidir, no presión.", advisor: "No quiero presionarlo, Carlos, solo que tenga la información completa para decidir bien. Mientras la deuda siga abierta, los intereses siguen sumando y su historial en centrales de riesgo sigue afectado, lo que le cierra puertas a un crédito. Pagando con este descuento usted limpia su historial y deja de recibir llamadas. ¿Eso le interesaría?", keywords: ["información", "decidir", "intereses", "historial", "riesgo", "limpia", "llamadas"], client: "Bueno, lo de que ya no me llamen sí me interesa. Pero 5,000 no los tengo juntos. ¿No hay algo menor?" },
-            { step: 7, stage: "Concesión Escalonada", coachAudio: "Abrió una puerta. Concede la campaña de 3 mil quinientos a cambio de fecha de pago esta semana.", coachVisual: "Estrategia: Concesión a cambio de compromiso.", advisor: "Me alegra que lo vea así, Carlos. Voy a hacer una gestión especial a su favor: puedo conseguirle un monto campaña de 3,500 soles, siempre que programemos el pago esta semana. Es más de la mitad de descuento sobre sus 8,000 soles. ¿Qué día de esta semana le sería más cómodo cancelarlo?", keywords: ["gestión", "especial", "campaña", "3500", "tres", "mil", "quinientos", "semana", "día"], client: "Ya pues. Tres mil quinientos... el viernes cobro un dinero, podría pagar ese día." },
-            { step: 8, stage: "Cierre y Compromiso", coachAudio: "Confirma monto, fecha y medio de pago. Que el cliente lo repita.", coachVisual: "Estrategia: Compromiso verbal claro.", advisor: "Perfecto, Carlos, gracias por darse esta oportunidad. Entonces quedamos en que el viernes cancela 3,500 soles y con eso queda saldada toda su deuda de 8,000 soles, ¿correcto? ¿Por qué medio le resulta mejor pagar?", keywords: ["viernes", "3500", "saldada", "correcto", "medio", "pagar"], client: "Sí, correcto. Lo pago por el app." },
-            { step: 9, stage: "Despedida", coachAudio: "Pide el voucher por WhatsApp y despídete con cordialidad.", coachVisual: "Objetivo: Evidencia + buen cierre.", advisor: "Excelente. Cuando pague, por favor envíeme el voucher por WhatsApp para registrarlo de inmediato. Gracias por su tiempo y su confianza, Carlos. Que tenga un buen día.", keywords: ["voucher", "whatsapp", "gracias", "confianza", "día"], client: "Ya, gracias. Hasta luego." }
-        ];
-
-        const FLOW_SALUD = [
-            { step: 1, stage: "Saludo y Validación", coachAudio: "Saluda con calidez y valida el nombre completo.", coachVisual: "Objetivo: Cercanía y seguridad de la información.", advisor: "Buenos días, ¿me comunico con la señora Rosa Paredes Díaz?", keywords: ["buenos", "rosa", "paredes", "señora"], client: "Sí, soy yo, ¿quién habla?" },
-            { step: 2, stage: "Motivo y Deuda", coachAudio: "Preséntate, menciona el banco, mora y monto. Usa la palabra AYUDARLE y pregunta cómo está.", coachVisual: "Objetivo: Claridad + Técnica 3A (Ayudar).", advisor: "Le saluda {ASESOR} del banco {BANCO}. Me comunico para ayudarle con su préstamo personal, que tiene 120 días de mora y un monto total de 6,000 soles. Dígame, ¿cómo ha estado y qué ha pasado para que no haya podido ponerse al día?", keywords: ["{BANCO_KW}", "banco", "ayudarle", "120", "días", "mora", "6000", "seis", "mil", "cómo"], client: "Ay joven, disculpe, es que estoy muy mal de salud. Me operaron hace dos meses y he gastado todo en medicinas y en la clínica." },
-            { step: 3, stage: "Empatía y Sondeo de Apoyo", coachAudio: "Empatiza de verdad. No interrogues sobre la enfermedad. Pregunta cómo sigue y quién la apoya.", coachVisual: "Estrategia: Empatía genuina + terceros de apoyo.", advisor: "Lamento mucho escuchar eso, señora Rosa, espero que se esté recuperando. No quiero incomodarla con detalles, solo entender cómo ayudarla mejor: ¿cómo se encuentra ahora y quién la apoya actualmente con sus gastos?", keywords: ["lamento", "recuperando", "cómo", "apoya", "gastos"], client: "Voy mejorando, gracias. Mi hija me ayuda un poquito, pero ella también tiene sus gastos. Yo vendía en mi puesto pero ahora no puedo trabajar." },
-            { step: 4, stage: "Sondeo de Capacidad", coachAudio: "Averigua ingresos actuales y cuándo podría retomar su actividad, sin presionar.", coachVisual: "Objetivo: Perfilar capacidad futura de pago.", advisor: "Entiendo, señora Rosa, gracias por contármelo. Para ver qué opciones tengo para usted, dígame: ¿actualmente tiene algún ingreso, aunque sea pequeño, y cuándo cree que podría retomar su puesto?", keywords: ["entiendo", "ingreso", "retomar", "puesto", "cuándo"], client: "Casi nada, mi hija a veces me manda algo. El doctor dice que en uno o dos meses puedo volver a vender." },
-            { step: 5, stage: "Oferta 1 (Intereses)", coachAudio: "Usa 'sin embargo'. Ofrece descuento de intereses y baja a 4 mil, transmitiendo tranquilidad.", coachVisual: "Estrategia: Descuento de intereses con sensibilidad.", advisor: "Qué bueno que su recuperación avanza, señora Rosa. Sin embargo, quiero que no se preocupe más por esta deuda mientras se recupera. Voy a gestionar un descuento sobre todos los intereses para que cancele solo 4,000 soles en lugar de los 6,000 soles. ¿Le parece que veamos esa opción?", keywords: ["sin", "embargo", "descuento", "intereses", "4000", "cuatro", "mil"], client: "Gracias joven, qué amable. Pero ni 4,000 puedo ahorita, todo se me va en las medicinas." },
-            { step: 6, stage: "Oferta 2 (Cuotas Flexibles)", coachAudio: "Propón cuotas pequeñas que empiecen cuando retome su puesto. Pon su salud primero.", coachVisual: "Estrategia: Flexibilidad alineada a su recuperación.", advisor: "La entiendo perfectamente, su salud es lo primero. Podemos dividir esos 4,000 soles en cuotas pequeñas y que la primera empiece cuando usted retome su puesto, así no se afecta su tratamiento. ¿Le ayudaría que sean cuotas de un monto que pueda manejar?", keywords: ["salud", "primero", "cuotas", "retome", "tratamiento", "ayudaría"], client: "Eso sí me ayuda más. Pero necesito que no me llamen mucho porque me pongo nerviosa, y quiero que sea algo seguro." },
-            { step: 7, stage: "Seguridad y Registro del Caso", coachAudio: "Tranquilízala. Registra su situación de salud y pacta día y horario de contacto.", coachVisual: "Estrategia: Contacto pactado + caso registrado.", advisor: "Quédese tranquila, señora Rosa. Voy a registrar su caso con su situación de salud en el sistema para evitar insistencias innecesarias, y le llamaré solo en los días que acordemos. ¿Qué día y en qué horario le conviene mejor que nos comuniquemos?", keywords: ["tranquila", "registrar", "situación", "salud", "sistema", "día", "horario"], client: "Los martes en la mañana está bien. Y puedo dar algo pequeño a fin de mes, unos 150 soles." },
-            { step: 8, stage: "Compromiso", coachAudio: "Confirma el abono de 150 soles a fin de mes y el día de contacto.", coachVisual: "Estrategia: Compromiso pequeño y alcanzable.", advisor: "Muy bien, señora Rosa, se lo agradezco mucho. Entonces registro su compromiso: un primer abono de 150 soles a fin de mes, y luego cuotas pequeñas cuando retome su puesto, ¿correcto? Yo le llamaré el martes por la mañana.", keywords: ["compromiso", "150", "ciento", "cincuenta", "fin", "mes", "correcto", "martes"], client: "Sí, correcto. Gracias por la paciencia." },
-            { step: 9, stage: "Despedida", coachAudio: "Pide el voucher por WhatsApp y despídete deseándole pronta recuperación.", coachVisual: "Objetivo: Evidencia + cierre humano.", advisor: "Cuando haga el abono, por favor envíeme la foto del voucher por WhatsApp para subirlo al sistema. Gracias por su tiempo, señora Rosa, y que se mejore mucho. Que tenga un buen día.", keywords: ["voucher", "foto", "whatsapp", "gracias", "mejore", "día"], client: "Que Dios lo bendiga, joven. Gracias." }
-        ];
-
-        const SCENARIOS = {
-            dinero:   { label: "Problemas de dinero", icon: "fa-coins",       color: "text-yellow-400", caso: "Roberto Ramos Castro", resumen: "Sin liquidez, trabajos eventuales y 4 hijos.", tecnica: "Oferta jerárquica (6 mil → 4 mil → 3 mil), espejo, escasez y abono de intención.", flow: FLOW_DINERO },
-            renuente: { label: "Renuente",            icon: "fa-user-slash",  color: "text-red-400",    caso: "Carlos Mendoza Vega",  resumen: "Defensivo, desconfía y dice que no pagará.",  tecnica: "Desarmar sin discutir, sondear el motivo real, consecuencias reales sin amenaza y concesión a cambio de compromiso.", flow: FLOW_RENUENTE },
-            salud:    { label: "Problemas de salud",  icon: "fa-heart-pulse", color: "text-pink-400",   caso: "Rosa Paredes Díaz",    resumen: "Operada recientemente, sin poder trabajar.",   tecnica: "Empatía genuina sin invadir, cuotas que respetan su recuperación y contacto pactado.", flow: FLOW_SALUD }
-        };
-        let currentScenario = 'dinero';
-        let strictFlow = SCENARIOS[currentScenario].flow;
-
-        // --- PERSONALIZACIÓN ---
+        // --- PERSONALIZACIÓN: nombre del asesor y banco según su cartera (los guarda asesor.html) ---
         let perfilEntreno = {};
         try { perfilEntreno = JSON.parse(localStorage.getItem('martec_entrenamiento') || '{}') || {}; } catch (e) {}
         const escHTML = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const NOMBRE_ASESOR = escHTML((perfilEntreno.nombre || '').trim() || '[tu nombre]');
         const BANCO = escHTML((perfilEntreno.banco || '').trim() || 'BCP');
-        Object.values(SCENARIOS).forEach(sc => sc.flow.forEach(p => {
+        strictFlow.forEach(p => {
             p.advisor = p.advisor.split('{ASESOR}').join(NOMBRE_ASESOR).split('{BANCO}').join(BANCO);
             p.keywords = p.keywords.map(k => k === '{BANCO_KW}' ? BANCO.toLowerCase() : k);
-        }));
+        });
 
-        // --- ESTADO Y MOTOR v10.5 ---
+        // --- ESTADO Y VARIABLES DE SEGURIDAD ---
         let state = {
             step: 0, active: false, botTalking: false, userTalking: false, coachTalking: false, paused: false,
             startTime: 0, metrics: [], mode: 'reading', stepTranscript: ''
@@ -243,48 +213,11 @@
 
         let audioCtx, recognition, synth;
         let finalTranscript = '';
+        
+        // Variables anti-crash
         let speechTimeout = null;
         let isTransitioning = false;
-        window.currentUtterance = null;
-
-        function renderScenarioList() {
-            document.getElementById('scenarioList').innerHTML = Object.keys(SCENARIOS).map(k => {
-                const sc = SCENARIOS[k];
-                return `<button class="scenario-btn ${k === currentScenario ? 'active' : ''}" onclick="selectScenario('${k}')">
-                    <div class="flex items-center gap-2 text-sm font-bold text-white"><i class="fas ${sc.icon} ${sc.color}"></i> ${sc.label}</div>
-                    <div class="text-xs text-slate-400 mt-1">${sc.resumen}</div>
-                </button>`;
-            }).join('');
-        }
-
-        function renderIntro() {
-            const sc = SCENARIOS[currentScenario];
-            document.getElementById('displayArea').innerHTML = `
-                <div class="text-center text-slate-400">
-                    <i class="fas ${sc.icon} text-5xl mb-4 ${sc.color}"></i>
-                    <p class="text-sm uppercase tracking-widest text-slate-500 mb-1">${sc.label}</p>
-                    <p class="text-xl mb-2">Caso: <b>${sc.caso}</b></p>
-                    <p class="text-sm text-slate-400 mb-4">${sc.resumen}</p>
-                    <div class="text-left bg-slate-800 border border-slate-700 rounded-lg p-3 mb-4">
-                        <span class="text-xs font-bold text-green-400 uppercase tracking-wider"><i class="fas fa-medal mr-1"></i> Gestión del asesor experto</span>
-                        <p class="text-sm text-slate-300 mt-1">${sc.tecnica}</p>
-                    </div>
-                    <p class="text-sm text-yellow-500">
-                        <i class="fas fa-info-circle"></i> El sistema evaluará <b>qué dijiste</b> vs <b>qué debías decir</b>.
-                    </p>
-                </div>`;
-        }
-
-        function selectScenario(key) {
-            if (state.active || !SCENARIOS[key]) return;
-            currentScenario = key;
-            strictFlow = SCENARIOS[key].flow;
-            state.step = 0; state.metrics = []; state.stepTranscript = ''; finalTranscript = '';
-            document.getElementById('transcript').innerHTML = '<span class="text-slate-600">[El historial de tu conversación aparecerá aquí...]</span>';
-            document.getElementById('keywordsList').innerHTML = '<span class="text-xs bg-slate-700 px-2 py-1 rounded text-slate-500">Esperando inicio...</span>';
-            renderScenarioList();
-            renderIntro();
-        }
+        window.currentUtterance = null; // Previene que Chrome borre el audio a la mitad (GC Bug)
 
         function setMode(mode) {
             state.mode = mode;
@@ -307,10 +240,10 @@
                 finalTranscript = '';
                 state.stepTranscript = '';
                 isTransitioning = false;
-                document.getElementById('transcript').innerHTML = '<span class="text-slate-600">[El historial de tu conversación aparecerá aquí...]</span>';
                 
                 uiSetRunning(true);
                 triggerCoachInstruction(); 
+
             } catch (e) { alert("Error: " + e.message); }
         }
 
@@ -333,9 +266,7 @@
                 state.paused = false;
                 if(audioCtx) audioCtx.resume();
                 if(synth) synth.resume();
-                if(!state.coachTalking && !state.botTalking && !isTransitioning) {
-                    try { recognition.start(); } catch(e) {}
-                }
+                if(!state.coachTalking && !state.botTalking && !isTransitioning) recognition.start();
                 
                 btn.innerHTML = '<i class="fas fa-pause mr-1"></i> PAUSAR';
                 btn.className = "bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transition text-sm";
@@ -356,7 +287,6 @@
             if (synth) synth.cancel();
             
             uiSetRunning(false);
-            updateStatusUI();
         }
 
         function triggerCoachInstruction() {
@@ -372,12 +302,11 @@
 
             const utter = new SpeechSynthesisUtterance(data.coachAudio);
             utter.lang = 'es-MX'; utter.rate = 1.0; utter.pitch = 0.8;    
-            window.currentUtterance = utter;
+            window.currentUtterance = utter; // Anti-GC Bug
             
             utter.onend = () => {
                 state.coachTalking = false;
-                const cb = document.getElementById('coachBubble');
-                if (cb) cb.classList.remove('active');
+                document.getElementById('coachBubble').classList.remove('active');
                 state.stepTranscript = ''; 
                 updateStatusUI();
                 
@@ -390,8 +319,11 @@
                 }
             };
             
+            // Fallback preventivo
             setTimeout(() => {
-                if(state.coachTalking && utter.onend) utter.onend();
+                if(state.coachTalking) {
+                    if(utter.onend) utter.onend();
+                }
             }, Math.max(4000, data.coachAudio.length * 90));
 
             window.speechSynthesis.speak(utter);
@@ -449,7 +381,7 @@
 
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'es-US'; utter.rate = 1.1;
-            window.currentUtterance = utter;
+            window.currentUtterance = utter; // Anti-GC Bug
             
             utter.onend = () => {
                 state.botTalking = false;
@@ -463,8 +395,11 @@
                 }, 800);
             };
             
+            // Fallback preventivo
             setTimeout(() => {
-                if(state.botTalking && utter.onend) utter.onend();
+                if(state.botTalking) {
+                    if(utter.onend) utter.onend();
+                }
             }, Math.max(4000, text.length * 90));
 
             window.speechSynthesis.speak(utter);
@@ -494,15 +429,18 @@
                         const statusFlow = document.getElementById('flowStatus');
                         if (statusFlow) statusFlow.innerHTML = "<span class='text-yellow-400'>⏳ Esperando pausa para avanzar...</span>";
 
+                        // DETECTOR DE SILENCIO (Debounce)
                         if(speechTimeout) clearTimeout(speechTimeout);
                         
                         if(state.stepTranscript.trim().length > 10) {
+                            // Espera 2.5 segundos de silencio para confirmar que el usuario terminó el párrafo
                             speechTimeout = setTimeout(() => {
                                 if (!state.botTalking && !state.coachTalking && !state.paused && !isTransitioning) {
                                     manualTrigger();
                                 }
                             }, 2500); 
                         }
+
                     } else {
                         inter += e.results[i][0].transcript;
                         if(speechTimeout) clearTimeout(speechTimeout);
@@ -584,7 +522,6 @@
 
         function uiSetRunning(isRunning) {
             document.getElementById('btnStart').classList.toggle('opacity-50', isRunning);
-            document.getElementById('scenarioList').classList.toggle('locked', isRunning);
             document.getElementById('btnStop').disabled = !isRunning;
             document.getElementById('btnStop').classList.toggle('opacity-50', !isRunning);
             
@@ -642,12 +579,6 @@
             modal.style.display = 'block';
         }
         function closeModal() { document.getElementById('supervisorModal').style.display = 'none'; }
-
-        // --- INICIO ---
-        renderScenarioList();
-        renderIntro();
-        uiSetRunning(false);
-        updateStatusUI();
     </script>
 </body>
 </html>
