@@ -56,8 +56,6 @@
         @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
         @keyframes shakeBubble { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 40%{transform:translateX(5px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
         .bot-shout { animation: shakeBubble 0.35s 5; }
-        @keyframes turnFlash { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,0.85); } 100% { box-shadow: 0 0 0 26px rgba(74,222,128,0); } }
-        .turn-flash .user-bubble { animation: turnFlash 0.9s 3; border-color: #4ade80; }
     </style>
 </head>
 <body class="h-screen flex flex-col p-4 overflow-hidden">
@@ -122,7 +120,7 @@
                             </span>
                         </div>
                         <div class="user-bubble shadow-xl">
-                            <p id="advisorText" class="text-2xl font-semibold leading-relaxed">...</p>
+                            <p id="advisorText" class="text-xl font-semibold leading-relaxed">...</p>
                         </div>
                     </div>
 
@@ -131,7 +129,7 @@
                             <i class="fas fa-dumbbell text-6xl text-blue-400"></i>
                         </div>
                         <h2 class="text-3xl text-white font-bold mb-3">Laboratorio de Objeciones</h2>
-                        <p class="text-slate-400 text-base max-w-md mb-8">El sistema avanzará automáticamente al detectar la solución. (Fórmula: Empatía + Alternativa + Beneficio)</p>
+                        <p class="text-slate-400 text-base max-w-md mb-8">El sistema avanzará automáticamente al detectar la solución. (Fórmula: Validar breve + Reencuadre + Beneficio de actuar hoy + Pregunta de cierre)</p>
                         <button id="btnStart" onclick="startSystem()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-10 rounded-full shadow-lg transition text-lg flex items-center gap-2">
                             <i class="fas fa-play"></i> COMENZAR ENTRENAMIENTO
                         </button>
@@ -153,28 +151,28 @@
     </div>
 
     <script>
-        // --- BASE DE DATOS DE 20 OBJECIONES REALES (NUEVO ENFOQUE: Empatía + Alternativa + Beneficio/Consecuencia) ---
+        // --- 20 OBJECIONES (ENFOQUE PERSUASIVO: Validación breve + Reencuadre + Beneficio de actuar hoy + Cierre con pregunta | 100% extrajudicial) ---
         const objectionsDB = [
-            { t: "No tengo dinero", e: "preocupado", q: "Ahorita estoy aguja, no tengo ni un sol.", a: "Entiendo perfectamente que la situación económica está difícil. Por eso, como alternativa le ofrezco fraccionar su deuda en cuotas muy pequeñas. Tomar este acuerdo le permitirá frenar el cobro de intereses y evitar que su calificación crediticia empeore.", s: "Empatía + Cuotas + Evitar Intereses", keywords: ["entiendo", "difícil", "alternativa", "fraccionar", "cuotas", "intereses", "calificación"] },
-            { t: "Sin trabajo", e: "triste", q: "Me botaron del trabajo, no tengo ingresos.", a: "Lamento mucho su situación laboral, Roberto. Precisamente para ayudarle, podemos reestructurar su cuenta con un plazo más largo. Así, cuando consiga empleo, su deuda no habrá crecido y mantendrá las puertas abiertas en el sistema financiero.", s: "Empatía + Reestructuración + Mantiene Crédito", keywords: ["lamento", "laboral", "ayudarle", "reestructurar", "plazo", "crecido", "sistema"] },
-            { t: "Fin de mes", e: "neutral", q: "Llámame el 30 cuando me paguen.", a: "Comprendo que sus ingresos recién llegan a fin de mes. Lo que le propongo es registrar hoy un compromiso formal de pago para esa fecha. Esto le garantiza asegurar el descuento actual y frena cualquier acción de cobranza judicial.", s: "Empatía + Compromiso a Fecha + Evita Legal", keywords: ["comprendo", "ingresos", "propongo", "registrar", "compromiso", "garantiza", "cobranza"] },
-            { t: "Intereses altos", e: "molesto", q: "Es un abuso lo que cobran de intereses.", a: "Entiendo su molestia por los intereses generados. Justamente mi llamada es para ofrecerle la anulación total de esos cobros si programamos el capital en cuotas. Esto le permite un ahorro significativo y cerrar este capítulo definitivamente.", s: "Empatía + Anulación + Ahorro", keywords: ["entiendo", "molestia", "ofrecerle", "anulación", "programamos", "cuotas", "ahorro"] },
-            { t: "Es estafa", e: "desconfiado", q: "No confío, seguro es estafa.", a: "Hace muy bien en ser precavido con su dinero. Le propongo acercarse directamente a la agencia bancaria más cercana con su DNI para validar esta campaña. Así tendrá la total seguridad del trámite y podrá recuperar su tranquilidad financiera.", s: "Validación + Derivar a Agencia + Seguridad", keywords: ["precavido", "dinero", "propongo", "agencia", "bancaria", "validar", "seguridad"] },
-            { t: "Monto muy alto", e: "asustado", q: "Esos 3 mil soles son impagables.", a: "Entiendo que ver el monto total asusta. Por eso, he habilitado una opción para dividir este saldo en partes más accesibles según su capacidad. De esta manera, usted evita el proceso de embargo preventivo y paga cómodamente.", s: "Empatía + Fraccionar + Evitar Embargo", keywords: ["entiendo", "asusta", "opción", "dividir", "accesibles", "evita", "embargo"] },
-            { t: "Tengo hijos", e: "preocupado", q: "Tengo 4 hijos que mantener, no me alcanza.", a: "Comprendo que su familia es la prioridad absoluta. Para no afectar su economía del hogar, le brindo la alternativa de un pago fraccionado a su medida. Así, asegura un buen historial crediticio que le servirá más adelante para proyectos familiares.", s: "Empatía + Fraccionamiento + Beneficio Futuro", keywords: ["comprendo", "familia", "prioridad", "alternativa", "fraccionado", "historial", "proyectos"] },
-            { t: "Enfermedad", e: "llorando", q: "Estoy gastando todo en medicinas.", a: "Siento mucho lo de su salud, eso es lo principal. Para evitarle preocupaciones adicionales, le ofrezco ingresar a un programa de reprogramación médica. Esto detendrá las llamadas de cobranza y le permitirá enfocarse al cien por ciento en su recuperación.", s: "Empatía + Reprogramación + Detener Llamadas", keywords: ["siento", "salud", "preocupaciones", "reprogramación", "médica", "detendrá", "recuperación"] },
-            { t: "Ya pagué", e: "molesto", q: "Yo ya pagué eso hace días.", a: "¡Comprendo, esa es una excelente noticia! Para solucionar este cruce de información, le pediré que por favor nos remita la constancia a nuestros canales oficiales. Esto actualizará su estado inmediatamente y evitará que su calificación siga afectada por error.", s: "Validación + Solicitud Evidencia + Corrección", keywords: ["comprendo", "excelente", "cruce", "remita", "constancia", "canales", "actualizará"] },
-            { t: "No es mi deuda", e: "fastidiado", q: "Ese es mi hermano, él no vive acá.", a: "Entiendo la situación. Como usted figura como titular o aval, le sugiero que coordinemos una reestructuración de la cuenta a plazos largos. Si no lo solucionamos, lamentablemente su nombre quedará reportado, impidiéndole sacar créditos a futuro.", s: "Empatía + Reestructuración + Consecuencia a Aval", keywords: ["entiendo", "titular", "aval", "sugiero", "reestructuración", "reportado", "créditos"] },
-            { t: "Me voy a quejar", e: "gritando", q: "Ya me tienen harto, los voy a denunciar.", a: "Comprendo su molestia y le pido las disculpas del caso. Precisamente para dejar de incomodarlo, le ofrezco un acuerdo de refinanciación con meses de gracia. Aceptar esta salida pacífica detendrá las gestiones de cobranza inmediatamente.", s: "Empatía/Disculpa + Refinanciación + Fin de Cobranza", keywords: ["comprendo", "molestia", "disculpas", "acuerdo", "refinanciación", "gracia", "detendrá"] },
-            { t: "Quincena", e: "neutral", q: "Hasta la quincena no tengo ni un sol.", a: "Entiendo que debe esperar a su quincena. Le propongo agendar formalmente el compromiso para esa fecha mediante nuestro sistema. Hacer esto hoy mismo le evitará el pase automático a la vía pre-judicial que estaba programado para esta semana.", s: "Empatía + Agendar Fecha + Evitar Pre-judicial", keywords: ["entiendo", "esperar", "quincena", "agendar", "formalmente", "evitará", "judicial"] },
-            { t: "Banco malo", e: "resentido", q: "Ese banco nunca me ayudó.", a: "Comprendo su descontento por malas experiencias pasadas. Para cambiar esa imagen, le ofrezco la opción de liquidar esta cuenta con condonación de moras. Es la mejor forma de desvincularse del banco favorablemente y sin arrastrar una calificación negativa.", s: "Empatía + Condonación + Desvinculación Positiva", keywords: ["comprendo", "descontento", "experiencias", "ofrezco", "condonación", "desvincularse", "negativa"] },
-            { t: "Abogado", e: "frio", q: "Hablen con mi abogado, no conmigo.", a: "Respeto su decisión de asesorarse. Sin embargo, le ofrezco una vía conciliatoria mediante un convenio de pago en cuotas sin intervención legal. Esto le evitará asumir costosos honorarios de abogados y un proceso judicial largo.", s: "Validación + Convenio + Ahorro Honorarios", keywords: ["respeto", "decisión", "asesorarse", "convenio", "cuotas", "evitará", "honorarios"] },
-            { t: "De viaje", e: "alegre", q: "Estoy de viaje, regreso el lunes.", a: "Entiendo que se encuentra fuera. Le ofrezco reprogramar la deuda para que su primera cuota venza cuando usted ya haya retornado. Así disfrutará su viaje sin llamadas de cobranza y mantendrá activo este descuento exclusivo.", s: "Empatía + Reprogramación + Mantener Descuento", keywords: ["entiendo", "fuera", "reprogramar", "primera", "cuota", "retornado", "descuento"] },
-            { t: "Infocorp", e: "resignado", q: "Ya estoy en rojo, ya qué importa.", a: "Comprendo su desánimo respecto a Infocorp. Como alternativa, si acordamos un plan de pagos escalonado, el banco reportará inmediatamente su buena voluntad. Esto mejorará progresivamente su score, permitiéndole reinsertarse al sistema financiero.", s: "Empatía + Pagos Escalonados + Mejora Score", keywords: ["comprendo", "desánimo", "alternativa", "escalonado", "reportará", "mejorará", "reinsertarse"] },
-            { t: "No quiero", e: "furioso", q: "No voy a pagar, hagan lo que quieran.", a: "Entiendo su postura inicial, Roberto. Le propongo que revisemos juntos un plan de sinceramiento donde solo pague el capital prestado. Tomar esta alternativa amigable le evitará el congelamiento de sus cuentas bancarias y un posible embargo.", s: "Empatía + Sinceramiento Capital + Evitar Embargo", keywords: ["entiendo", "postura", "propongo", "sinceramiento", "capital", "evitará", "congelamiento"] },
-            { t: "Solo una parte", e: "frio", q: "Solo tengo 500 soles, tómalo o déjalo.", a: "Valoro su honestidad sobre el monto del que dispone. Con esa cantidad, podemos establecer un fraccionamiento del saldo restante en pequeñas mensualidades. Así, usted se beneficia de la campaña de descuento sin descapitalizarse por completo.", s: "Validación + Fraccionar Saldo + Beneficio Descuento", keywords: ["valoro", "honestidad", "dispone", "establecer", "fraccionamiento", "restante", "beneficia"] },
-            { t: "Sin boleta", e: "resignado", q: "Trabajo el día a día, no tengo boleta.", a: "Entiendo cómo funciona el trabajo independiente. Por ello, le ofrezco una facilidad de pago sin evaluación de ingresos ni papeleos. Acogerse a esta modalidad le permitirá saldar la deuda a su propio ritmo, evitando penalidades diarias.", s: "Empatía + Cero Papeleos + Evitar Penalidades", keywords: ["entiendo", "independiente", "ofrezco", "evaluación", "papeleos", "ritmo", "penalidades"] },
-            { t: "Muy lejos", e: "fastidiado", q: "El banco me queda muy lejos.", a: "Comprendo la dificultad del traslado. Como solución, le genero un código para que pueda cancelar en cualquier agente o aplicación móvil. Hacerlo por estos canales le ahorrará tiempo y asegurará la liquidación de la deuda al instante.", s: "Empatía + Canales Digitales + Ahorro de Tiempo", keywords: ["comprendo", "dificultad", "solución", "código", "aplicación", "ahorrará", "liquidación"] }
+            { t: "No tengo dinero", e: "preocupado", q: "Ahorita estoy aguja, no tengo ni un sol.", a: "Justamente por eso lo llamo, Roberto: hoy puedo congelar sus intereses y partir su deuda en cuotas que sí pueda pagar. Cada mes que pasa sin acuerdo, la deuda crece y su calificación baja; con una primera cuota pequeña usted detiene ambas cosas desde hoy. ¿Con cuánto podría empezar este mes, aunque sea poco?", s: "Reencuadre + Congelar Intereses + Cierre con Monto", keywords: ["justamente", "congelar", "intereses", "cuotas", "calificación", "empezar"] },
+            { t: "Sin trabajo", e: "triste", q: "Me botaron del trabajo, no tengo ingresos.", a: "Roberto, justo ahora es cuando más le conviene asegurar esto: si la deuda sigue corriendo, cuando consiga empleo le costará mucho más. Hoy puedo congelarla y dejarle una cuota mínima con meses de gracia, para que su historial no se dañe y pueda volver a acceder a créditos apenas se estabilice. ¿Le dejo la primera cuota para dentro de 30 días?", s: "Reencuadre + Meses de Gracia + Proteger Historial", keywords: ["justo", "congelarla", "cuota", "gracia", "historial", "créditos"] },
+            { t: "Fin de mes", e: "neutral", q: "Llámame el 30 cuando me paguen.", a: "Perfecto, el 30 es una buena fecha. Pero una promesa de palabra no frena nada en el sistema; solo un compromiso registrado le asegura el descuento vigente y detiene las llamadas hasta ese día. Lo registro ahora mismo y usted solo cumple el 30. ¿Confirmamos el 30 y por qué monto?", s: "Aceptar Fecha + Registrar Compromiso + Asegurar Descuento", keywords: ["perfecto", "registrado", "compromiso", "descuento", "llamadas", "confirmamos"] },
+            { t: "Intereses altos", e: "molesto", q: "Es un abuso lo que cobran de intereses.", a: "Tiene razón en querer pagar menos, y por eso lo llamé: hoy puedo anular los intereses y moras si cierra el capital en cuotas. Es una oportunidad que no siempre está disponible; si no se formaliza, los cargos siguen sumándose cada mes. ¿Le conviene cerrar en 3 o en 6 cuotas?", s: "Dar la Razón + Anulación de Intereses + Escasez", keywords: ["razón", "anular", "intereses", "moras", "oportunidad", "cuotas"] },
+            { t: "Es estafa", e: "desconfiado", q: "No confío, seguro es estafa.", a: "Excelente que verifique, eso demuestra que cuida su dinero. No pague nada por teléfono: acérquese con su DNI a la agencia más cercana o llame al número oficial del reverso de su tarjeta y pida la campaña de regularización. Así lo confirma usted mismo. Hágalo hoy o mañana, porque el beneficio tiene fecha límite. ¿Cuál de los dos días le queda mejor?", s: "Validar + Verificación Oficial + Fecha Límite", keywords: ["verifique", "agencia", "oficial", "campaña", "beneficio", "fecha límite"] },
+            { t: "Monto muy alto", e: "asustado", q: "Esos 3 mil soles son impagables.", a: "Nadie pagaría 3 mil soles de golpe, y no tiene que hacerlo. Lo dividimos en cuotas a su medida y con descuento sobre los intereses. Si lo deja así, cada mes el monto sube y se vuelve más pesado. ¿Qué cuota mensual le resultaría cómoda: 150 o 200 soles?", s: "Reducir el Miedo + Fraccionar + Costo de Esperar", keywords: ["golpe", "dividimos", "cuotas", "descuento", "sube", "cuota"] },
+            { t: "Tengo hijos", e: "preocupado", q: "Tengo 4 hijos que mantener, no me alcanza.", a: "Justamente por sus cuatro hijos le conviene cerrar esto: una deuda abierta sigue creciendo y le cierra puertas cuando necesite un préstamo para una emergencia o un proyecto familiar. Con una cuota pequeña usted protege su historial y la tranquilidad de su hogar. ¿Cuánto podría separar al mes sin descuidar a los suyos?", s: "Familia como Motivo + Cuota Pequeña + Proteger Historial", keywords: ["justamente", "hijos", "creciendo", "préstamo", "cuota", "historial"] },
+            { t: "Enfermedad", e: "llorando", q: "Estoy gastando todo en medicinas.", a: "Lamento lo de su salud, Roberto. Lo último que necesita es una preocupación más. Si formalizamos hoy una cuota pequeña o una pausa de gracia, su cuenta queda marcada como en acuerdo y las llamadas de cobranza se detienen. Usted se enfoca en su recuperación y yo me encargo del resto. ¿Programamos la primera cuota para el próximo mes?", s: "Empatía Breve + Pausa de Gracia + Detener Llamadas", keywords: ["lamento", "salud", "gracia", "acuerdo", "llamadas", "recuperación"] },
+            { t: "Ya pagué", e: "molesto", q: "Yo ya pagué eso hace días.", a: "Si ya pagó, lo resolvemos hoy mismo. Envíe su constancia ahora por nuestros canales oficiales y la valido de inmediato para actualizar su cuenta y corregir su reporte. Mientras no figure en el sistema, sigue apareciendo como deuda pendiente. ¿Tiene la constancia a la mano o la busca ahora mientras seguimos en línea?", s: "Acción Inmediata + Solicitar Constancia + Corregir Reporte", keywords: ["resolvemos", "constancia", "oficiales", "valido", "reporte", "sistema"] },
+            { t: "No es mi deuda", e: "fastidiado", q: "Ese es mi hermano, él no vive acá.", a: "Entiendo, pero la deuda figura a su nombre como titular o aval, y el reporte afecta su calificación, no la de su hermano. Lo más práctico es cerrar hoy un acuerdo en cuotas para limpiar su historial, y luego usted se arregla con él. ¿Puede comunicarse con su hermano ahora para definir quién realiza el pago?", s: "Aclarar Responsabilidad + Acuerdo en Cuotas + Proteger Calificación", keywords: ["titular", "aval", "calificación", "acuerdo", "cuotas", "historial"] },
+            { t: "Me voy a quejar", e: "gritando", q: "Ya me tienen harto, los voy a denunciar.", a: "Tiene todo el derecho a reclamar y se lo respeto. Pero lo más rápido para que no lo vuelvan a llamar es cerrar su caso hoy: con un acuerdo de refinanciación con meses de gracia, su cuenta sale de gestión de cobranza y las llamadas se detienen. ¿Resolvemos ahora para que no lo molesten más?", s: "Respetar Derecho + Cerrar el Caso + Fin de Llamadas", keywords: ["derecho", "reclamar", "cerrar", "refinanciación", "gracia", "llamadas"] },
+            { t: "Quincena", e: "neutral", q: "Hasta la quincena no tengo ni un sol.", a: "Perfecto, la quincena es buen momento. Le dejo agendado el pago para ese día. Si queda abierto sin agendar, su cuenta sigue en gestión activa y las llamadas continúan; agendándolo hoy, las suspendo hasta su fecha. ¿Qué día exacto le abonan y qué monto podría cancelar?", s: "Aceptar Fecha + Agendar + Suspender Llamadas", keywords: ["perfecto", "quincena", "agendado", "gestión", "suspendo", "monto"] },
+            { t: "Banco malo", e: "resentido", q: "Ese banco nunca me ayudó.", a: "Tiene razón en exigir mejor trato, y por eso hoy quiero darle algo justo: la condonación de sus moras si liquida su cuenta. Es la forma de cerrar con este banco sin deuda, con su historial limpio y sin volver a recibir llamadas. ¿Lo cerramos hoy y se desvincula del banco?", s: "Dar la Razón + Condonación + Cerrar Relación", keywords: ["razón", "trato", "condonación", "moras", "liquida", "desvincula"] },
+            { t: "Abogado", e: "frio", q: "Hablen con mi abogado, no conmigo.", a: "Perfecto que se asesore, no hay problema. Mi propuesta es un descuento por convenio de pago directo, y puede pasarle la oferta a su abogado para que la revise. Cerrando por este canal ahorra gastos adicionales de cobranza y resuelve rápido. ¿Le dejo el detalle por escrito para que me confirme mañana?", s: "Respetar + Oferta Escrita + Ahorro de Gastos", keywords: ["perfecto", "asesore", "convenio", "descuento", "ahorra", "escrito"] },
+            { t: "De viaje", e: "alegre", q: "Estoy de viaje, regreso el lunes.", a: "Disfrute su viaje. Aprovechemos que lo tengo en línea: dejamos registrado hoy el acuerdo con la primera cuota para después de su regreso. Así mantiene su descuento exclusivo y no recibe más llamadas mientras está fuera. ¿Le programo el pago para el martes, ya de vuelta?", s: "Aprovechar el Momento + Cuota Posterior + Mantener Descuento", keywords: ["disfrute", "registrado", "primera", "cuota", "descuento", "martes"] },
+            { t: "Infocorp", e: "resignado", q: "Ya estoy en rojo, ya qué importa.", a: "Estar en Infocorp es justo la razón para actuar: mientras la deuda siga impaga, el reporte negativo se mantiene y se agrava. Al firmar un plan de pagos y cumplirlo, el banco actualiza su situación y su score mejora mes a mes. Lo que cuenta no es lo que ya pasó, sino cómo lo corrige. ¿Empezamos con una cuota pequeña este mes?", s: "Reencuadre Positivo + Plan de Pagos + Mejora de Score", keywords: ["infocorp", "razón", "plan", "pagos", "score", "mejora"] },
+            { t: "No quiero", e: "furioso", q: "No voy a pagar, hagan lo que quieran.", a: "Lo escucho, Roberto, y quiero ser claro y honesto: no pagar no hace desaparecer la deuda, solo la hace crecer con intereses y moras, y su reporte sigue afectándolo. Por eso le propongo lo más conveniente: pagar solo el capital, sin intereses ni moras, y cerrar este tema para siempre. Es la salida más barata que tendrá. ¿Le explico cuánto se ahorraría?", s: "Escuchar + Verdad Directa + Solo Capital", keywords: ["escucho", "claro", "crecer", "capital", "sin intereses", "ahorraría"] },
+            { t: "Solo una parte", e: "frio", q: "Solo tengo 500 soles, tómalo o déjalo.", a: "Gracias por ser directo. Con esos 500 soles tomo su pago inicial hoy y el saldo restante lo fraccionamos en cuotas pequeñas con descuento en intereses. Conviene hacerlo ahora, porque el descuento aplica a quienes abonan en esta etapa. ¿Realiza los 500 hoy por la app o prefiere mañana?", s: "Aceptar Oferta + Pago Inicial + Descuento Vigente", keywords: ["directo", "500", "inicial", "fraccionamos", "descuento", "hoy"] },
+            { t: "Sin boleta", e: "resignado", q: "Trabajo el día a día, no tengo boleta.", a: "No necesita boleta ni sustentar ingresos, para eso existe esta modalidad. Usted define la cuota y la fecha según lo que gana. Mientras antes entre, antes frena las penalidades diarias y las moras. ¿Cuánto podría aportar a la semana o al mes?", s: "Cero Papeleos + Cuota a su Medida + Frenar Penalidades", keywords: ["boleta", "modalidad", "cuota", "fecha", "penalidades", "aportar"] },
+            { t: "Muy lejos", e: "fastidiado", q: "El banco me queda muy lejos.", a: "No hace falta moverse, Roberto. Le genero ahora un código y paga desde su celular por la app o en cualquier agente, en dos minutos. Así hoy mismo queda cancelado y sin viaje. ¿Tiene la app del banco o prefiere un agente? Le dicto el código ahora.", s: "Eliminar Barrera + Pago Digital + Cierre Inmediato", keywords: ["moverse", "código", "celular", "app", "agente", "cancelado"] }
         ];
 
         let currentIndex = -1;
@@ -222,7 +220,7 @@
                 isPaused = true;
                 if(synth.speaking) synth.pause();
                 if(botAudio && !botAudio.paused) botAudio.pause();
-                resetRespuesta(); if(recognition) recognition.stop();
+                if(recognition) recognition.stop();
                 
                 btn.innerHTML = '<i class="fas fa-play mr-2"></i> CONTINUAR';
                 btn.className = "bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition shadow-lg flex items-center";
@@ -262,7 +260,7 @@
                 } else if (!synth.speaking) {
                     try { recognition.start(); } catch(e) {}
                     status.className = "text-sm font-mono text-green-400 flex items-center gap-2 status-listening bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
-                    status.innerHTML = `<i class="fas fa-microphone"></i> ¡TU TURNO! HABLA AHORA (LEE EL GUION)`; avisarTurno();
+                    status.innerHTML = `<i class="fas fa-microphone"></i> TU TURNO (LEE EL GUION)`;
                 }
             }
         }
@@ -272,7 +270,7 @@
             
             isTransitioning = false;
             pendingTransition = false;
-            resetRespuesta(); if(recognition) recognition.stop();
+            if(recognition) recognition.stop();
 
             document.querySelectorAll('.obj-list-item').forEach(el => el.classList.remove('active'));
             document.getElementById(`item-${index}`).classList.add('active');
@@ -314,16 +312,15 @@
             frio:       { label: 'Seco y firme', icon: '😑', color: '#cbd5e1', rate: 0.95, pitch: 0.75, vol: 1.00, rRamp: 0,     pRamp: 0,     jit: 0.02, pause: 320 }
         };
 
+        const BOT_SPEED = 1.3;   // multiplicador global de velocidad de la voz del cliente (1 = normal, 1.5 = muy rápido)
+        const PAUSE_SCALE = 0.6; // reduce las pausas entre frases (1 = original)
         let speechToken = 0;      // invalida audios anteriores (repetir, cambiar de caso, etc.)
         let resumeSpeech = null;  // continuación pendiente si se pausó entre tramos
         let botVoice = null;
-        const USAR_VOZ_PERSUASION = true; // misma voz del navegador que Persuasión (es-US, velocidad 1.1)
-        const USAR_AUDIOS_MP3 = false;    // true = usar audio/obj_XX.mp3 si existen (generar_audios.py)
         let botAudio = null;      // audio mp3 humano (carpeta audio/) si existe
 
         // Elige una voz en español: mejor local (Microsoft) y masculina; las voces "Google" ignoran tono y volumen
         function pickVoice() {
-            if (USAR_VOZ_PERSUASION) { botVoice = null; return; }
             const vs = synth.getVoices().filter(v => /^es/i.test(v.lang));
             if (!vs.length) return;
             const male = /raul|raúl|pablo|jorge|diego|carlos|juan|andres|andrés|alvaro|álvaro|pedro|miguel|male/i;
@@ -347,10 +344,10 @@
                 const wob = (i % 2 ? 1 : -1) * e.jit * 0.4;
                 return {
                     text: (i === 0 && e.prefix ? e.prefix : '') + t,
-                    rate:  clamp(e.rate + e.rRamp * p + wob * 0.5, 0.5, 2),
+                    rate:  clamp((e.rate + e.rRamp * p + wob * 0.5) * BOT_SPEED, 0.5, 2),
                     pitch: clamp(e.pitch + e.pRamp * p + wob, 0.1, 2),
                     vol:   clamp(e.vol, 0, 1),
-                    pause: e.pause + (i === 0 && emoKey === 'llorando' ? 300 : 0)
+                    pause: (e.pause + (i === 0 && emoKey === 'llorando' ? 300 : 0)) * PAUSE_SCALE
                 };
             });
         }
@@ -390,7 +387,7 @@
                 document.getElementById('userArea').classList.remove('hidden');
 
                 status.className = "text-sm font-mono text-green-400 flex items-center gap-2 status-listening bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
-                status.innerHTML = `<i class="fas fa-microphone"></i> ¡TU TURNO! HABLA AHORA (LEE EL GUION)`; avisarTurno();
+                status.innerHTML = `<i class="fas fa-microphone"></i> TU TURNO (LEE EL GUION)`;
 
                 try { recognition.start(); } catch(e) {}
             };
@@ -404,7 +401,7 @@
                 const utter = new SpeechSynthesisUtterance(c.text);
                 utter.lang = botVoice ? botVoice.lang : 'es-US';
                 if (botVoice) utter.voice = botVoice;
-                utter.rate = c.rate * 1.1; utter.pitch = c.pitch; utter.volume = c.vol;
+                utter.rate = c.rate; utter.pitch = c.pitch; utter.volume = c.vol;
                 window.currentBotUtterance = utter; // evita que Chrome lo borre a la mitad
 
                 let done = false;
@@ -420,10 +417,10 @@
 
             // 1) Si existe audio/obj_XX.mp3 se reproduce ese audio (voz humana/neural). 2) Si no, voz del navegador.
             const startTTS = () => speakChunk(0);
-            if (!USAR_AUDIOS_MP3) { startTTS(); return; }
             const src = `audio/obj_${String(currentIndex + 1).padStart(2, '0')}.mp3`;
             const a = new Audio(src);
             a.volume = 1;
+            a.preservesPitch = true; a.playbackRate = Math.min(BOT_SPEED, 1.5);
             botAudio = a;
             let fell = false;
             const fallback = () => { if (fell || token !== speechToken) return; fell = true; if (botAudio === a) botAudio = null; startTTS(); };
@@ -436,80 +433,50 @@
             if(currentIndex >= 0 && !isPaused) playBotAudio(objectionsDB[currentIndex].q, objectionsDB[currentIndex].e);
         }
 
-        // --- Respuesta del asesor: tolera pausas y avisa cuando es su turno ---
-        let answerBuffer = '';
-        let silenceTimer = null;
-        const SILENCE_MS = 3000; // silencio continuo (sin hablar) antes de pasar al siguiente
-
-        function resetRespuesta() {
-            answerBuffer = '';
-            if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
-        }
-
-        let beepCtx = null;
-        function avisarTurno() {
-            try {
-                beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
-                if (beepCtx.state === 'suspended') beepCtx.resume();
-                [[880, 0], [1175, 0.17]].forEach(([f, t]) => {
-                    const o = beepCtx.createOscillator(), g = beepCtx.createGain(), t0 = beepCtx.currentTime + t;
-                    o.type = 'sine'; o.frequency.value = f;
-                    g.gain.setValueAtTime(0.0001, t0);
-                    g.gain.exponentialRampToValueAtTime(0.4, t0 + 0.02);
-                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
-                    o.connect(g); g.connect(beepCtx.destination);
-                    o.start(t0); o.stop(t0 + 0.17);
-                });
-            } catch (e) {}
-            const ua = document.getElementById('userArea');
-            if (ua) { ua.classList.remove('turn-flash'); void ua.offsetWidth; ua.classList.add('turn-flash'); }
-            const hint = document.getElementById('micHint');
-            if (hint) hint.innerHTML = "<span class='text-green-400 font-bold'><i class='fas fa-microphone'></i> ¡Habla ahora!</span>";
-        }
-
         function initRecognition() {
             const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
             if(!Speech) return;
             
             recognition = new Speech();
             recognition.lang = 'es-PE';
-            recognition.continuous = true;
+            recognition.continuous = false;
             recognition.interimResults = true;
 
             recognition.onresult = (event) => {
-                if (isTransitioning || isPaused) return;
+                if(isTransitioning || isPaused) return;
 
-                let sigueHablando = false;
+                let transcript = '';
+                let isFinal = false;
+
                 for (let i = event.resultIndex; i < event.results.length; ++i) {
                     if (event.results[i].isFinal) {
-                        const t = event.results[i][0].transcript;
-                        answerBuffer += t + ' ';
-                    } else {
-                        sigueHablando = true;
+                        transcript = event.results[i][0].transcript;
+                        isFinal = true;
                     }
                 }
 
-                // Cualquier sonido nuevo reinicia la espera: una pausa corta no corta tu respuesta
-                if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+                // Auto-Avance al detectar lectura (>10 caracteres)
+                if (isFinal && transcript.trim().length > 10) {
+                    isTransitioning = true;
+                    recognition.stop(); 
 
-                if (sigueHablando) {
+                    const hint = document.getElementById('micHint');
+                    hint.innerHTML = `<span class='text-green-400 font-bold'><i class="fas fa-check-circle mr-1"></i> ¡Excelente manejo! Avanzando...</span>`;
+                    
+                    document.getElementById('statusIndicator').className = "text-sm font-mono text-blue-400 flex items-center gap-2 bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
+                    document.getElementById('statusIndicator').innerHTML = `<i class="fas fa-spinner fa-spin"></i> PROCESANDO...`;
+
+                    // Espera 2s para que termine de leer tranquilo
+                    setTimeout(() => {
+                        if(!isPaused) {
+                            nextObjection();
+                        } else {
+                            pendingTransition = true;
+                        }
+                    }, 2000);
+                    
+                } else if (!isFinal) {
                     document.getElementById('micHint').innerHTML = "<span class='text-yellow-400'><i class='fas fa-assistive-listening-systems'></i> Escuchando...</span>";
-                    return;
-                }
-
-                if (answerBuffer.trim().length > 10) {
-                    document.getElementById('micHint').innerHTML = "<span class='text-green-400'><i class='fas fa-check'></i> Te escucho... pasaré al siguiente si terminas de hablar</span>";
-                    silenceTimer = setTimeout(() => {
-                        if (isTransitioning || isPaused) return;
-                        isTransitioning = true;
-                        try { recognition.stop(); } catch (e) {}
-                        document.getElementById('micHint').innerHTML = "<span class='text-green-400 font-bold'><i class='fas fa-check-circle mr-1'></i> ¡Listo! Avanzando...</span>";
-                        document.getElementById('statusIndicator').className = "text-sm font-mono text-blue-400 flex items-center gap-2 bg-slate-900 px-4 py-1.5 rounded-full border border-slate-700";
-                        document.getElementById('statusIndicator').innerHTML = `<i class="fas fa-spinner fa-spin"></i> PROCESANDO...`;
-                        setTimeout(() => {
-                    if (!isPaused) { nextObjection(); } else { pendingTransition = true; }
-                        }, 1000);
-                    }, SILENCE_MS);
                 }
             };
             
