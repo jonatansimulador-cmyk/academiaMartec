@@ -1970,7 +1970,7 @@
     }
     const palabrasDe = d => { let ws = d.words; if (!ws && d.blocks) ws = d.blocks.flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words))); return (ws || []).map(x => ({ t: x.text, x0: x.bbox.x0, y0: x.bbox.y0, x1: x.bbox.x1, y1: x.bbox.y1 })); };
     // ---------- ranking Interbank: lectura CELDA POR CELDA siguiendo la cuadrícula (una celda vacía no corre las columnas) ----------
-    // devuelve las líneas oscuras de la tabla: filas [y0,y1] y las 11 líneas verticales de las 10 columnas
+    // devuelve las líneas oscuras de la tabla: filas [y0,y1] y las columnas: 10 (con Pendientes) u 8 (sin Pendientes; las 7 primeras son iguales)
     function cuadricula(d, W, H) {
       const osc = (x, y) => { const i = (y * W + x) * 4; return Math.max(d[i], d[i + 1], d[i + 2]) < 185; };
       const juntar = a => a.reduce((r, v) => { const u = r[r.length - 1]; if (u && v - u[1] <= 2) u[1] = v; else r.push([v, v]); return r; }, []);
@@ -1982,7 +1982,7 @@
       const vs = [];
       for (let x = 0; x < W; x++) { let n = 0; for (let y = y0; y <= y1; y++) if (osc(x, y)) n++; if (n > (y1 - y0 + 1) * 0.8) vs.push(x); }
       const V = juntar(vs).filter((l, i, a) => !i || l[0] - a[i - 1][1] > 12);
-      return V.length === 11 ? { filas, cols: V.slice(1).map((l, i) => [V[i][1] + 1, l[0] - 1]), arriba: H2[0][0] } : null;
+      return (V.length === 11 || V.length === 9) ? { filas, cols: V.slice(1).map((l, i) => [V[i][1] + 1, l[0] - 1]), arriba: H2[0][0] } : null;
     }
     // recorta una zona, la amplía y deja solo el texto oscuro; devuelve null si está vacía
     function recorte(bm, x0, y0, x1, y1, umbral, k = 4) {
