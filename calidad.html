@@ -1111,12 +1111,17 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
             <h3 style="margin:0; font-weight:800;">Evolutivo semanal por asesor</h3>
-            <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">Promedio de nota (/20) de cada semana, de lunes a domingo. Entre paréntesis, la cantidad de evaluaciones. La tendencia compara las dos últimas semanas con evaluaciones.</div>
+            <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">Promedio de nota (/20) por semana (lunes a domingo) o por día si eliges un rango de fechas. Entre paréntesis, la cantidad de evaluaciones. La tendencia compara los dos últimos períodos con evaluaciones.</div>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <select id="evo-sup" class="filter-input" onchange="renderizarEvolutivo()"></select>
             <input type="text" id="evo-busq" class="filter-input" placeholder="🔍 Buscar asesor o DNI..." onkeyup="renderizarEvolutivo()">
-            <select id="evo-sem" class="filter-input" onchange="renderizarEvolutivo()"><option value="4">Últimas 4 semanas</option><option value="8" selected>Últimas 8 semanas</option><option value="12">Últimas 12 semanas</option><option value="26">Últimas 26 semanas</option></select>
+            <select id="evo-sem" class="filter-input" onchange="cambioEvoModo()"><option value="4">Últimas 4 semanas</option><option value="8" selected>Últimas 8 semanas</option><option value="12">Últimas 12 semanas</option><option value="26">Últimas 26 semanas</option><option value="rango">📅 Rango de fechas</option></select>
+            <span id="evo-rango" style="display:none; gap:10px; flex-wrap:wrap; align-items:center;">
+              <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#475569;">Desde <input type="date" id="evo-desde" class="filter-input" onchange="renderizarEvolutivo()"></label>
+              <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#475569;">Hasta <input type="date" id="evo-hasta" class="filter-input" onchange="renderizarEvolutivo()"></label>
+              <select id="evo-agrup" class="filter-input" onchange="renderizarEvolutivo()"><option value="sem">Ver por semanas</option><option value="dia">Ver por días</option></select>
+            </span>
           </div>
         </div>
         <div id="evo-container"></div>
@@ -2070,33 +2075,59 @@
     const lunesDe = iso => { const [y, m, d] = iso.split('-').map(Number); return sumarDias(iso, -((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7)); };
     const dm = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
     const promedio = a => a.reduce((s, x) => s + x, 0) / a.length;
-    const semanasRango = () => { const n = parseInt(document.getElementById('evo-sem').value) || 8, hoy = lunesDe(isoLocal(new Date())); return Array.from({ length: n }, (_, i) => sumarDias(hoy, -7 * (n - 1 - i))); };
-    const notasPorSemana = evs => { const m = {}; evs.forEach(e => { const f = fechaISO(e.Fecha); if (!f) return; const w = lunesDe(f); (m[w] = m[w] || []).push(num(e.Nota)); }); return m; };
+    // Períodos del evolutivo: últimas N semanas, o un rango de fechas (agrupado por semanas o por días)
+    const evoPeriodos = () => {
+      const v = document.getElementById('evo-sem').value;
+      if (v !== 'rango') { const n = parseInt(v) || 8, hoy = lunesDe(isoLocal(new Date())); return Array.from({ length: n }, (_, i) => { const w = sumarDias(hoy, -7 * (n - 1 - i)); return { ini: w, fin: sumarDias(w, 6), lbl: 'Sem ' + dm(w), corto: dm(w), lblLargo: 'Sem. ' + dm(w) + ' – ' + dm(sumarDias(w, 6)) }; }); }
+      let d = document.getElementById('evo-desde').value, h = document.getElementById('evo-hasta').value;
+      if (!d && !h) { h = isoLocal(new Date()); d = sumarDias(h, -27); }
+      if (!d) d = sumarDias(h, -27);
+      if (!h) h = isoLocal(new Date());
+      if (d > h) [d, h] = [h, d];
+      const out = [];
+      if (document.getElementById('evo-agrup').value === 'dia') {
+        const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        for (let f = d, i = 0; f <= h && i < 62; f = sumarDias(f, 1), i++) { const [y, m, dd] = f.split('-').map(Number); const ds = DIAS[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]; out.push({ ini: f, fin: f, lbl: ds + ' ' + dm(f), corto: dm(f), lblLargo: ds + ' ' + dm(f) }); }
+      } else {
+        for (let w = lunesDe(d), i = 0; w <= h && i < 60; w = sumarDias(w, 7), i++) { const ini = w < d ? d : w, fin = sumarDias(w, 6) > h ? h : sumarDias(w, 6); out.push({ ini, fin, lbl: dm(ini) + ' – ' + dm(fin), corto: dm(ini), lblLargo: 'Del ' + dm(ini) + ' al ' + dm(fin) }); }
+      }
+      return out;
+    };
+    // agrupa las notas por período (clave = ini)
+    const notasPorPeriodo = (evs, per) => { const m = {}; evs.forEach(e => { const f = fechaISO(e.Fecha); if (!f) return; const p = per.find(x => f >= x.ini && f <= x.fin); if (p) (m[p.ini] = m[p.ini] || []).push(num(e.Nota)); }); return m; };
+    function cambioEvoModo() {
+      const r = document.getElementById('evo-sem').value === 'rango';
+      document.getElementById('evo-rango').style.display = r ? 'flex' : 'none';
+      if (r && !document.getElementById('evo-desde').value && !document.getElementById('evo-hasta').value) {
+        const h = isoLocal(new Date()); document.getElementById('evo-hasta').value = h; document.getElementById('evo-desde').value = sumarDias(h, -27);
+      }
+      renderizarEvolutivo();
+    }
     const evsDe = dni => evaluaciones.filter(e => kDni(e['DNI Asesor']) === kDni(dni));
     const r1 = n => Math.round(n * 10) / 10;
 
     function renderizarEvolutivo() {
-      const sem = semanasRango(), sup = document.getElementById('evo-sup').value, q = norm(document.getElementById('evo-busq').value);
+      const sem = evoPeriodos(), sup = document.getElementById('evo-sup').value, q = norm(document.getElementById('evo-busq').value);
       const lista = asesores.filter(a => (!sup || norm(a.Supervisor) === norm(sup)) && (!q || norm(a.Nombres).includes(q) || a.DNI.toString().includes(q)));
       const filas = lista.map(a => {
-        const por = notasPorSemana(evsDe(a.DNI)), cel = sem.map(w => por[w] ? promedio(por[w]) : null);
-        const enRango = [].concat(...sem.map(w => por[w] || []));
+        const por = notasPorPeriodo(evsDe(a.DNI), sem), cel = sem.map(p => por[p.ini] ? promedio(por[p.ini]) : null);
+        const enRango = [].concat(...sem.map(p => por[p.ini] || []));
         const idx = cel.map((v, i) => v == null ? -1 : i).filter(i => i >= 0);
         let tend = '<span style="color:#94a3b8;">—</span>';
         if (idx.length >= 2) { const d = cel[idx[idx.length - 1]] - cel[idx[idx.length - 2]]; tend = `<span style="font-weight:800; color:${d >= 0 ? '#15803d' : '#be123c'};">${d >= 0 ? '▲ +' : '▼ '}${r1(d)}</span>`; }
-        const celdas = cel.map((v, i) => `<td style="text-align:center;">${v == null ? '<span style="color:#cbd5e1;">—</span>' : badgeNota(v) + `<div style="font-size:10px; color:#64748b;">(${por[sem[i]].length})</div>`}</td>`).join('');
+        const celdas = cel.map((v, i) => `<td style="text-align:center;">${v == null ? '<span style="color:#cbd5e1;">—</span>' : badgeNota(v) + `<div style="font-size:10px; color:#64748b;">(${por[sem[i].ini].length})</div>`}</td>`).join('');
         return `<tr><td><b>${esc(a.Nombres)}</b><div style="font-size:11px; color:#64748b;">${esc(a.DNI)}</div></td><td style="font-size:12px;">${esc(a.Supervisor)}</td>${celdas}<td style="text-align:center;">${enRango.length ? badgeNota(promedio(enRango)) : '—'}</td><td style="text-align:center;">${tend}</td><td style="text-align:right;"><button class="btn-action btn-dark" style="padding:6px 12px; font-size:11px;" onclick="verEvolutivo('${esc(a.DNI)}')">📈 Ver</button></td></tr>`;
       }).join('');
-      document.getElementById('evo-container').innerHTML = `<table><thead><tr><th>Asesor</th><th>Supervisor</th>${sem.map(w => `<th style="text-align:center;">Sem ${dm(w)}</th>`).join('')}<th style="text-align:center;">Promedio</th><th style="text-align:center;">Tendencia</th><th></th></tr></thead><tbody>${filas || `<tr><td colspan="${sem.length + 5}" style="text-align:center; color:#64748b; font-weight:600; padding:24px;">Sin asesores.</td></tr>`}</tbody></table>`;
+      document.getElementById('evo-container').innerHTML = `<div style="overflow-x:auto;"><table><thead><tr><th>Asesor</th><th>Supervisor</th>${sem.map(p => `<th style="text-align:center; white-space:nowrap;">${p.lbl}</th>`).join('')}<th style="text-align:center;">Promedio</th><th style="text-align:center;">Tendencia</th><th></th></tr></thead><tbody>${filas || `<tr><td colspan="${sem.length + 5}" style="text-align:center; color:#64748b; font-weight:600; padding:24px;">Sin asesores.</td></tr>`}</tbody></table></div>`;
     }
 
     function verEvolutivo(dni) {
       const a = asesores.find(x => kDni(x.DNI) === kDni(dni)); if (!a) return;
-      const sem = semanasRango(), por = notasPorSemana(evsDe(dni));
-      const barras = sem.map(w => { const v = por[w] ? promedio(por[w]) : null; return `<div class="col">${v == null ? '' : r1(v)}<div class="b" style="height:${v == null ? 3 : Math.max(4, v / 20 * 100)}%; background:${v == null ? '#e2e8f0' : COLORES[calificar(v / 20)]};"></div><span>${dm(w)}</span></div>`; }).join('');
-      const filas = sem.filter(w => por[w]).reverse().map(w => { const n = por[w]; return `<tr><td>Sem. ${dm(w)} – ${dm(sumarDias(w, 6))}</td><td style="text-align:center;">${n.length}</td><td style="text-align:center;">${badgeNota(promedio(n))}</td><td style="text-align:center;">${badgeNota(Math.max(...n))}</td><td style="text-align:center;">${badgeNota(Math.min(...n))}</td></tr>`; }).join('') || '<tr><td colspan="5" style="text-align:center; color:#64748b; font-weight:600; padding:20px;">Sin evaluaciones en este periodo.</td></tr>';
-      document.getElementById('det-titulo').innerText = 'Evolutivo semanal · ' + a.Nombres;
-      document.getElementById('det-contenido').innerHTML = `<div style="font-size:12px; color:#64748b; font-weight:600;">Promedio de nota (/20) por semana, de lunes a domingo.</div><div class="bars">${barras}</div><table><thead><tr><th>Semana</th><th style="text-align:center;">Evaluaciones</th><th style="text-align:center;">Promedio</th><th style="text-align:center;">Mejor</th><th style="text-align:center;">Peor</th></tr></thead><tbody>${filas}</tbody></table>`;
+      const sem = evoPeriodos(), por = notasPorPeriodo(evsDe(dni), sem), porDia = sem.length && sem[0].ini === sem[0].fin;
+      const barras = sem.map(p => { const v = por[p.ini] ? promedio(por[p.ini]) : null; return `<div class="col">${v == null ? '' : r1(v)}<div class="b" style="height:${v == null ? 3 : Math.max(4, v / 20 * 100)}%; background:${v == null ? '#e2e8f0' : COLORES[calificar(v / 20)]};"></div><span>${p.corto}</span></div>`; }).join('');
+      const filas = sem.filter(p => por[p.ini]).reverse().map(p => { const n = por[p.ini]; return `<tr><td>${p.lblLargo}</td><td style="text-align:center;">${n.length}</td><td style="text-align:center;">${badgeNota(promedio(n))}</td><td style="text-align:center;">${badgeNota(Math.max(...n))}</td><td style="text-align:center;">${badgeNota(Math.min(...n))}</td></tr>`; }).join('') || '<tr><td colspan="5" style="text-align:center; color:#64748b; font-weight:600; padding:20px;">Sin evaluaciones en este periodo.</td></tr>';
+      document.getElementById('det-titulo').innerText = (porDia ? 'Evolutivo diario · ' : 'Evolutivo semanal · ') + a.Nombres;
+      document.getElementById('det-contenido').innerHTML = `<div style="font-size:12px; color:#64748b; font-weight:600;">Promedio de nota (/20) por ${porDia ? 'día' : 'semana'}.</div><div class="bars" style="${sem.length > 14 ? 'overflow-x:auto; gap:6px;' : ''}">${barras}</div><table><thead><tr><th>${porDia ? 'Día' : 'Semana'}</th><th style="text-align:center;">Evaluaciones</th><th style="text-align:center;">Promedio</th><th style="text-align:center;">Mejor</th><th style="text-align:center;">Peor</th></tr></thead><tbody>${filas}</tbody></table>`;
       document.getElementById('modal-detalle').style.display = 'flex';
     }
 
