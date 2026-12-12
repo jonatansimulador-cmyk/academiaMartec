@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Analista - Martec</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap');
+    :root {
+      --primary-grad: linear-gradient(135deg, #06b6d4 0%, #3b82f6 55%, #6366f1 100%);
+      --accent-grad: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+      --shadow-relief: 0 12px 30px -8px rgba(59,130,246,.14), 0 4px 12px -2px rgba(15,23,42,.05), inset 0 1px 0 #fff;
+    }
+    * { box-sizing: border-box; }
+    body, html { margin:0; padding:0; height:100%; font-family:'Outfit',sans-serif; color:#0f172a; display:flex; overflow:hidden;
+      background-color:#fff;
+      background-image: radial-gradient(circle at 18% 10%, rgba(6,182,212,.09) 0%, transparent 38%), radial-gradient(circle at 92% 88%, rgba(99,102,241,.11) 0%, transparent 40%); }
+    .sidebar { width:250px; background:#fff; display:flex; flex-direction:column; border-right:1px solid #e2e8f0; box-shadow:6px 0 30px rgba(37,99,235,.07); z-index:10; }
+    .sidebar-brand { padding:24px; display:flex; align-items:center; gap:12px; border-bottom:1px solid #f1f5f9; }
+    .brand-text h2 { margin:0; font-size:26px; font-weight:900; letter-spacing:-.8px; color:#000; line-height:1.05; }
+    .brand-text span { font-size:11px; color:#06b6d4; text-transform:uppercase; font-weight:800; letter-spacing:1.5px; }
+    .menu { list-style:none; padding:18px 14px; margin:0; flex:1; display:flex; flex-direction:column; }
+    .menu li { padding:13px 16px; margin-bottom:8px; cursor:pointer; border-radius:14px; color:#475569; font-weight:600; font-size:14px; display:flex; align-items:center; gap:12px; transition:all .25s ease; }
+    .menu li:hover { background:#f0f9ff; color:#2563eb; transform:translateX(4px); }
+    .menu li.active { background:var(--primary-grad); color:#fff; font-weight:700; box-shadow:0 10px 20px -6px rgba(59,130,246,.55), inset 0 1px 2px rgba(255,255,255,.35); }
+    .menu-logout { margin-top:auto; color:#e11d48 !important; }
+    .menu-logout:hover { background:#fff1f2 !important; color:#be123c !important; }
+    .main-wrapper { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+    .topbar { height:74px; background:rgba(255,255,255,.85); backdrop-filter:blur(12px); border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; padding:0 32px; }
+    .topbar-title { font-size:20px; font-weight:800; letter-spacing:-.4px; }
+    .topbar-user { display:flex; align-items:center; gap:12px; font-size:14px; font-weight:700; background:#fff; padding:6px 8px 6px 16px; border-radius:999px; border:1px solid #e2e8f0; box-shadow:0 4px 12px rgba(15,23,42,.05); }
+    .avatar { width:36px; height:36px; background:var(--primary-grad); border-radius:50%; color:#fff; display:flex; justify-content:center; align-items:center; font-weight:800; }
+    .main-content { flex:1; padding:28px 32px; overflow-y:auto; display:flex; flex-direction:column; gap:22px; }
+    .card { background:#fff; border:1px solid #e2e8f0; border-radius:20px; padding:24px; box-shadow:var(--shadow-relief); }
+    .card h3 { margin:0 0 4px; font-size:17px; font-weight:800; }
+    .muted { font-size:12px; color:#64748b; font-weight:600; }
+    .clock { font-size:44px; font-weight:900; background:var(--primary-grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin:6px 0 14px; }
+    .btn { padding:16px 30px; border:none; border-radius:12px; cursor:pointer; font-weight:800; font-size:15px; font-family:'Outfit',sans-serif; color:#fff; background:var(--accent-grad); box-shadow:0 8px 18px -5px rgba(16,185,129,.45), inset 0 1px 1px rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.12); transition:all .2s ease; }
+    .btn:hover { transform:translateY(-2px); }
+    .btn:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+    .estado-hoy { margin-top:14px; font-size:14px; font-weight:700; color:#475569; }
+    .filter-input { padding:11px 15px; border:1.5px solid #e2e8f0; border-radius:12px; font-size:13px; font-family:'Outfit',sans-serif; font-weight:600; outline:none; background:#f8fafc; }
+    .filter-input:focus { background:#fff; border-color:#3b82f6; box-shadow:0 0 0 4px rgba(59,130,246,.14); }
+    .toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+    .table-scroll { overflow:auto; margin-top:14px; }
+    table { width:100%; border-collapse:collapse; text-align:left; }
+    th { color:#64748b; background:#f8fafc; padding:13px 16px; font-size:11px; text-transform:uppercase; font-weight:800; letter-spacing:.8px; border-bottom:2px solid #e2e8f0; }
+    td { padding:13px 16px; font-size:13px; font-weight:600; color:#1e293b; border-bottom:1px solid #f1f5f9; }
+    tbody tr:hover { background:#f8fafc; }
+    .badge { padding:5px 12px; border-radius:999px; font-size:11px; font-weight:800; text-transform:uppercase; }
+    .b-A { background:#dcfce7; color:#15803d; } .b-T { background:#fef9c3; color:#a16207; } .b-F { background:#ffe4e6; color:#be123c; } .b-J { background:#e0f2fe; color:#0369a1; } .b-n { background:#f1f5f9; color:#475569; }
+    .empty { padding:36px; text-align:center; color:#64748b; font-weight:600; }
+    .saving-overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); backdrop-filter:blur(5px); display:none; justify-content:center; align-items:center; z-index:2000; }
+    .saving-box { background:#fff; padding:28px 42px; border-radius:20px; display:flex; flex-direction:column; align-items:center; box-shadow:0 20px 50px rgba(37,99,235,.25); font-weight:800; font-size:15px; }
+    .spinner { border:3px solid #e2e8f0; border-top:3px solid #3b82f6; border-radius:50%; width:34px; height:34px; animation:spin .9s linear infinite; margin-bottom:14px; }
+    @keyframes spin { 100% { transform:rotate(360deg); } }
+    .toast-msg { position:fixed; bottom:35px; left:50%; transform:translateX(-50%); color:#fff; padding:13px 26px; border-radius:999px; font-size:13px; font-weight:700; box-shadow:0 12px 28px rgba(15,23,42,.25); z-index:3000; display:none; }
+    .toast-msg.success { background:linear-gradient(135deg,#10b981,#059669); }
+    .toast-msg.error { background:linear-gradient(135deg,#f43f5e,#e11d48); }
+    .watermark { position:fixed; bottom:10px; right:16px; font-size:11px; color:#94a3b8; font-weight:700; z-index:9999; letter-spacing:.6px; text-transform:uppercase; }
+    @media (max-width:800px) { body,html { flex-direction:column; overflow:auto; } .sidebar { width:100%; } }
+  </style>
+</head>
+<body>
+  <div class="watermark">Desarrollado por Jonatan Santiago Guerrero</div>
+  <div id="saving-overlay" class="saving-overlay"><div class="saving-box"><div class="spinner"></div><span>Registrando asistencia...</span></div></div>
+  <div id="toast-msg" class="toast-msg"></div>
+
+  <div class="sidebar">
+    <div class="sidebar-brand">
+      <svg width="42" height="34" viewBox="0 0 120 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+        <path d="M40 16L14 48L40 80" stroke="#38D394" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M80 16L106 48L80 80" stroke="#38D394" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="60" y="29" width="27" height="27" transform="rotate(45 60 29)" fill="#000000"/>
+      </svg>
+      <div class="brand-text"><h2>martec</h2><span>Analista</span></div>
+    </div>
+    <ul class="menu">
+      <li class="active">✅ Mi Asistencia</li>
+      <li class="menu-logout" onclick="cerrarSesion()">🚪 Cerrar Sesión</li>
+    </ul>
+  </div>
+
+  <div class="main-wrapper">
+    <div class="topbar">
+      <div class="topbar-title">Mi Asistencia</div>
+      <div class="topbar-user"><span id="nombre-usuario">Analista</span><div class="avatar" id="avatar-usuario">A</div></div>
+    </div>
+
+    <div class="main-content">
+      <div class="card">
+        <h3>Marcar asistencia</h3>
+        <div class="muted" id="fecha-hoy"></div>
+        <div class="clock" id="reloj">--:--:--</div>
+        <button class="btn" id="btn-marcar" onclick="marcarAsistencia()">✅ MARCAR ASISTENCIA</button>
+        <div class="estado-hoy" id="estado-hoy"></div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div><h3>Mi registro de asistencia</h3><div class="muted">Historial de tus asistencias</div></div>
+          <input type="month" id="mes-registro" class="filter-input" onchange="renderRegistro()">
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Fecha</th><th>Estado</th><th>Motivo</th></tr></thead>
+          <tbody id="tbody-registro"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzyM3I6HcMcI6IwTjI7o9VEZvXYy4i6cEStZORsoBwoDzBP5EMxqYGjI47oyLyuGiue/exec';
+
+    let sesion = null;
+    try { sesion = JSON.parse(localStorage.getItem('martec_user')); } catch (e) {}
+    const rolSesion = ((sesion && sesion.rol) || '').toString().trim().toLowerCase();
+    if (!sesion || rolSesion !== 'analista') window.location.href = 'index.html';
+    function cerrarSesion() { localStorage.removeItem('martec_user'); window.location.href = 'index.html'; }
+
+    const miDNI = ((sesion && sesion.usuario) || '').toString().trim();
+    let miNombre = miDNI;
+    let asistencia = [];
+
+    const pad = n => String(n).padStart(2, '0');
+    const fechaHoyStr = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
+    const esc = s => (s == null ? '' : s).toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function mostrarToast(m, tipo = 'success') {
+      const t = document.getElementById('toast-msg'); t.innerText = m; t.className = 'toast-msg ' + tipo; t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 4000);
+    }
+    async function api(payload) {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+      const r = await res.json();
+      if (!r.success) throw new Error(r.message || 'Error en el servidor.');
+      return r;
+    }
+
+    function tickReloj() { const d = new Date(); document.getElementById('reloj').innerText = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+    setInterval(tickReloj, 1000); tickReloj();
+    document.getElementById('fecha-hoy').innerText = new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    function regHoy() { const f = fechaHoyStr(); return asistencia.find(r => r.DNI == miDNI && r.Fecha === f); }
+
+    function pintarHoy() {
+      const r = regHoy();
+      document.getElementById('btn-marcar').disabled = !!r;
+      document.getElementById('estado-hoy').innerText = r ? '✔ Tu asistencia de hoy ya fue registrada.' : 'Aún no has marcado tu asistencia de hoy.';
+    }
+
+    function claseEstado(e) {
+      const v = (e || '').toString().trim();
+      if (v === 'A' || v === 'Presente') return ['b-A', 'Asistió'];
+      if (v === 'T' || v === 'Tardanza') return ['b-T', 'Tardanza'];
+      if (v === 'F' || v === 'Falta') return ['b-F', 'Falta'];
+      if (v === 'Justificado' || v === 'Permiso' || v === 'J') return ['b-J', 'Justificado'];
+      return ['b-n', v || '-'];
+    }
+    function fechaAISO(f) {
+      const s = (f || '').toString();
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) { const [d, m, y] = s.split('/'); return `${y.slice(0, 4)}-${m}-${d}`; }
+      return s.slice(0, 10);
+    }
+
+    function renderRegistro() {
+      const mes = document.getElementById('mes-registro').value;
+      const mios = asistencia.filter(r => r.DNI == miDNI && (!mes || fechaAISO(r.Fecha).startsWith(mes)))
+        .sort((a, b) => fechaAISO(b.Fecha).localeCompare(fechaAISO(a.Fecha)));
+      const tb = document.getElementById('tbody-registro');
+      if (!mios.length) { tb.innerHTML = '<tr><td colspan="3" class="empty">Sin registros en este mes.</td></tr>'; return; }
+      tb.innerHTML = mios.map(r => { const [c, t] = claseEstado(r.Estado); return `<tr><td>${esc(r.Fecha)}</td><td><span class="badge ${c}">${esc(t)}</span></td><td>${esc(r.Motivo || '')}</td></tr>`; }).join('');
+    }
+
+    async function cargar() {
+      try {
+        const [rU, rA] = await Promise.all([api({ action: 'leer', tabla: 'Usuarios' }), api({ action: 'leer', tabla: 'Asistencia' })]);
+        asistencia = rA.data || [];
+        const yo = (rU.data || []).find(u => (u.DNI || '').toString().trim() === miDNI);
+        if (yo && yo.Nombres) miNombre = yo.Nombres;
+        document.getElementById('nombre-usuario').innerText = miNombre;
+        document.getElementById('avatar-usuario').innerText = (miNombre || 'A').charAt(0).toUpperCase();
+      } catch (e) { mostrarToast('❌ No se pudo cargar la asistencia.', 'error'); }
+      pintarHoy(); renderRegistro();
+    }
+
+    async function marcarAsistencia() {
+      if (regHoy()) return;
+      const reg = { DNI: miDNI, Nombres: miNombre, Fecha: fechaHoyStr(), Estado: 'A', Motivo: '' };
+      document.getElementById('saving-overlay').style.display = 'flex';
+      try {
+        await api({ action: 'guardar_asistencia', datos: [reg] });
+        asistencia.push(reg);
+        document.getElementById('saving-overlay').style.display = 'none';
+        mostrarToast('✅ Asistencia registrada');
+        pintarHoy(); renderRegistro();
+        cargar();
+      } catch (e) {
+        document.getElementById('saving-overlay').style.display = 'none';
+        mostrarToast('❌ ' + e.message, 'error');
+      }
+    }
+
+    (function init() {
+      const d = new Date();
+      document.getElementById('mes-registro').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+      cargar();
+    })();
+  </script>
+</body>
+</html>
