@@ -860,15 +860,17 @@
       $('nombre-usuario').innerText = yo.Nombres; PERF = pf;
       ES_BACK = esControl(D.cfgRes);
       const nom = norm(yo.Nombres), pri = norm((yo.Nombres || '').split(' ')[0]); // misma regla que el panel de supervisor
-      ASES = uu.data.filter(a => norm(a.Rol) === 'asesor' && norm(a.Estado) !== 'cesado' && (ES_BACK || norm(a.Supervisor) === nom || (pri && norm(a.Supervisor).includes(pri))));
+      // Aunque tenga "control de Calidad", solo ve asesores de SU cartera (un usuario sin cartera ve todo)
+      const miCart = yo.Cartera || '';
+      ASES = uu.data.filter(a => norm(a.Rol) === 'asesor' && norm(a.Estado) !== 'cesado' && (ES_BACK ? QC.carteraVisible(a.Cartera, miCart) : (norm(a.Supervisor) === nom || (pri && norm(a.Supervisor).includes(pri)))));
       const dnis = new Set(ASES.map(a => kDni(a.DNI)));
       if (!ev.ok) $('aviso').style.display = 'block';
       ALL = ev.data;
-      EVALS = ES_BACK ? ev.data : ev.data.filter(e => dnis.has(kDni(e['DNI Asesor'])));
+      EVALS = ev.data.filter(e => dnis.has(kDni(e['DNI Asesor']))); // solo evaluaciones de los asesores visibles (por cartera o por equipo)
       if (ES_BACK) {
         TITULOS.resumen = 'Resumen de Calidad · Todas las gestiones'; TITULOS.asesores = 'Todos los Asesores'; TITULOS.evals = 'Todas las Evaluaciones de Calidad';
         const sups = [...new Set(ASES.map(a => (a.Supervisor || '').trim()).filter(Boolean))].sort();
-        const cals = uu.data.filter(a => norm(a.Rol) === 'calidad');
+        const cals = uu.data.filter(a => norm(a.Rol) === 'calidad' && QC.carteraVisible(a.Cartera, miCart));
         $('f-sup').innerHTML = '<option value="">📁 Todos los supervisores</option>' + sups.map(s => `<option value="${E(s)}">${E(s)}</option>`).join('');
         $('f-cal').innerHTML = '<option value="">🎧 Todo el equipo de Calidad</option>' + cals.map(c => `<option value="${E(kDni(c.DNI))}">${E(c.Nombres)}</option>`).join('');
         $('f-sup').style.display = $('f-cal').style.display = 'inline-block'; $('th-sup').style.display = '';
