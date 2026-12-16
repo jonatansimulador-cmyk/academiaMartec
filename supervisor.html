@@ -1793,7 +1793,9 @@
             let sec = '';
             f.forEach(x => {
                 if (x.t === 'sec') { sec = x.n; return; }
-                if (x.t === 'grp') return;
+                if (x.t === 'grp' || x.t === 'tim' || x.t === 'bkh') return;
+                // Rankings de cartera (t:'cp' / 'vz'): el avance real está en "tot" (Total), no en "c"
+                if (x.t === 'cp' || x.t === 'vz') { const t = numOf(x.tot) || 0, mt = numOf(x.m) || 0; (porAs[tokN(x.n)] = porAs[tokN(x.n)] || []).push({ sec: sec || 'CARTERA', c: t, m: mt, d: t - mt }); return; }
                 (porAs[tokN(x.n)] = porAs[tokN(x.n)] || []).push({ sec, c: numOf(x.c) || 0, m: numOf(x.m) || 0, d: numOf(x.d) || 0 });
             });
         });
