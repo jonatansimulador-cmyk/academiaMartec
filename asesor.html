@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Portal del Asesor - Martec</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
@@ -1199,13 +1199,82 @@
     #mic-estado { margin-right:auto; font-size:12px; font-weight:800; }
     .entrena-barra button { padding:8px 14px; border:1.5px solid #e2e8f0; border-radius:10px; background:#ffffff; font-family:'Outfit',sans-serif; font-weight:700; font-size:12px; cursor:pointer; }
     #frame-entrenamiento { flex:1; width:100%; min-height:600px; border:0; border-radius:16px; background:#0f172a; }
+
+    /* ===== MENÚ OCULTABLE + RESPONSIVE MÓVIL ===== */
+    .sidebar { transition: margin-left .3s ease, transform .3s ease; }
+    .menu { overflow-y: auto; }
+    .btn-menu {
+      width: 42px; height: 42px; flex-shrink: 0;
+      border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc;
+      font-size: 20px; line-height: 1; cursor: pointer; color: #0f172a;
+      display: flex; align-items: center; justify-content: center; transition: .2s;
+    }
+    .btn-menu:hover { background: #f0f9ff; border-color: #3b82f6; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .topbar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0; z-index: 1900;
+      background: rgba(15, 23, 42, .45); backdrop-filter: blur(3px);
+    }
+
+    /* Escritorio: el menú se oculta deslizándose a la izquierda */
+    @media (min-width: 901px) {
+      body.sidebar-hidden .sidebar { margin-left: -265px; box-shadow: none; }
+      body.sidebar-hidden .jor-dock { transform: translateX(-50%); }
+    }
+
+    /* Móvil / tablet: el menú es un cajón que se abre sobre el contenido */
+    @media (max-width: 900px) {
+      body, html { height: 100dvh; }
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; height: 100dvh;
+        width: 82%; max-width: 290px; z-index: 2000;
+        transform: translateX(-105%);
+        box-shadow: 10px 0 40px rgba(15, 23, 42, .25);
+      }
+      body.sidebar-open .sidebar { transform: translateX(0); }
+      body.sidebar-open .sidebar-overlay { display: block; }
+
+      .topbar { height: 62px; padding: 0 12px; padding-top: env(safe-area-inset-top, 0px); gap: 8px; }
+      .topbar-title { font-size: 15px; }
+      .user-zone { gap: 8px; flex-shrink: 0; }
+      #nombre-asesor { display: none; }
+      .xp-text { font-size: 12px; }
+      .badge-rango { padding: 5px 9px; font-size: 10px; }
+      .bell-icon { width: 36px; height: 36px; font-size: 17px; }
+
+      .notif-panel { top: 66px; right: 8px; left: 8px; width: auto; }
+
+      .main-content { padding: 14px 12px 120px; }
+      .table-container { padding: 14px; border-radius: 16px; }
+      table { min-width: 520px; }
+      .materiales-grid { grid-template-columns: 1fr; gap: 16px; }
+
+      .modal-box { width: 96%; height: 92dvh; border-radius: 18px; }
+
+      .jor-dock {
+        left: 8px; right: 8px; bottom: 8px; transform: none !important;
+        justify-content: center; flex-wrap: wrap; padding: 8px 10px; border-radius: 16px;
+      }
+      .jor-btn { padding: 11px 14px; font-size: 12px; }
+      .watermark { display: none; }
+      .entrena-barra button { flex: 1 1 45%; }
+      #frame-entrenamiento { min-height: 70dvh; }
+    }
+
+    @media (max-width: 480px) {
+      .badge-rango { display: none; }
+      .asis-card { min-width: 100%; }
+    }
   </style>
 </head>
 <body>
   
   <div class="watermark">Desarrollado por Jonatan Santiago Guerrero</div>
 
-  <div class="sidebar">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="cerrarMenuMovil()"></div>
+
+  <div class="sidebar" id="sidebar">
     <div class="sidebar-brand">
       <svg width="42" height="34" viewBox="0 0 120 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
         <path d="M40 16L14 48L40 80" stroke="#38D394" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1236,7 +1305,10 @@
 
   <div class="main-wrapper">
     <div class="topbar">
-      <div class="topbar-title" id="titulo-seccion">Centro de Capacitación</div>
+      <div class="topbar-left">
+        <button type="button" class="btn-menu" id="btn-menu" onclick="toggleMenu()" aria-label="Mostrar u ocultar menú">☰</button>
+        <div class="topbar-title" id="titulo-seccion">Centro de Capacitación</div>
+      </div>
       <div class="user-zone">
          <button type="button" class="asis-chip" id="asis-chip" onclick="abrirAvisoAsistencia()"></button>
          <div class="badge-rango" id="rango-asesor">NOVATO</div>
@@ -1995,6 +2067,27 @@
         window.open('capacitacion.html', '_blank');
     }
 
+
+    /* ===== MENÚ LATERAL: ocultar / mostrar ===== */
+    function esMovil() { return window.matchMedia('(max-width: 900px)').matches; }
+    function toggleMenu() {
+        if (esMovil()) {
+            document.body.classList.toggle('sidebar-open');
+        } else {
+            const oculto = document.body.classList.toggle('sidebar-hidden');
+            try { localStorage.setItem('menuOculto', oculto ? '1' : '0'); } catch (e) {}
+        }
+    }
+    function cerrarMenuMovil() { document.body.classList.remove('sidebar-open'); }
+    (function initMenu() {
+        try { if (!esMovil() && localStorage.getItem('menuOculto') === '1') document.body.classList.add('sidebar-hidden'); } catch (e) {}
+        // al elegir una opción en móvil, se cierra el menú
+        document.addEventListener('click', function (e) {
+            if (esMovil() && e.target.closest('.menu li')) cerrarMenuMovil();
+        });
+        window.addEventListener('resize', function () { if (!esMovil()) cerrarMenuMovil(); });
+    })();
+
     function switchTab(tab) {
         document.querySelectorAll('.menu li').forEach(el => el.classList.remove('active'));
         document.getElementById('tab-' + tab.toLowerCase()).classList.add('active');
@@ -2036,10 +2129,11 @@
     function normalizarEstadoAsis(val) {
         if (!val) return '';
         const v = val.toString().trim();
-        if (v === 'Presente' || v === 'A') return 'A';
-        if (v === 'Tardanza' || v === 'T') return 'T';
-        if (v === 'Falta' || v === 'F') return 'F';
-        if (v === 'Permiso' || v === 'Justificado' || v === 'J') return 'Justificado';
+        const k = v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (['presente', 'a', 'asistio', 'asistencia', 'puntual', 'asistio puntual'].includes(k)) return 'A';
+        if (['tardanza', 't', 'tarde'].includes(k)) return 'T';
+        if (['falta', 'f', 'ausente', 'inasistencia'].includes(k)) return 'F';
+        if (['permiso', 'justificado', 'j', 'justificada', 'licencia'].includes(k)) return 'Justificado';
         return v;
     }
 
@@ -2100,13 +2194,25 @@
         return { dd: g('day'), mm: g('month'), yyyy: g('year'), h: g('hour') === '24' ? '00' : g('hour'), mi: g('minute'), s: g('second') };
     }
 
+    const sinCeros = x => (x || '').toString().trim().replace(/^0+/, '');
+
     function normFecha(f) {
         if (f == null) return '';
         const t = f.toString().trim();
         if (!t) return '';
-        let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-        if (m) return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`;
-        m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const pad = x => x.toString().padStart(2, '0');
+        let m;
+        // dd/mm/yyyy o dd-mm-yyyy (con o sin hora al final)
+        m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T].*)?$/);
+        if (m) return `${pad(m[1])}/${pad(m[2])}/${m[3]}`;
+        // dd/mm/yy
+        m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2})$/);
+        if (m) return `${pad(m[1])}/${pad(m[2])}/20${m[3]}`;
+        // yyyy-mm-dd o yyyy/mm/dd (con hora tipo "2026-12-17 08:00:00")
+        m = t.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?: .*)?$/);
+        if (m) return `${pad(m[3])}/${pad(m[2])}/${m[1]}`;
+        // ISO a medianoche UTC: es la fecha tal cual (evita que se corra al día anterior en Lima)
+        m = t.match(/^(\d{4})-(\d{2})-(\d{2})T00:00:00(?:\.0+)?Z$/);
         if (m) return `${m[3]}/${m[2]}/${m[1]}`;
         const d = new Date(t);
         if (!isNaN(d)) { const q = partesLima(d); return `${q.dd}/${q.mm}/${q.yyyy}`; }
@@ -2361,26 +2467,47 @@
     }
 
     // Se llama cuando ya se cargaron perfil y asistencia
-    function verificarAsistenciaPropia(lecturaOk) {
+    // La asistencia cuenta con que exista el ESTADO de hoy (la hora es opcional: el admin/super puede registrar solo el estado).
+    async function verificarAsistenciaPropia(lecturaOk) {
         const dni = (dataAsesor.usuario || '').toString().trim();
         if (!dni) return;
         const n = ahoraLima();
         if (!esDiaLaborableHoy(n)) return; // domingo o feriado: no se marca
 
-        const reg = registroHoy();
-        if (reg) {
+        const yaMarcada = () => {
+            const reg = registroHoy();
+            if (!reg) return false;
             const est = normalizarEstadoAsis(reg.Estado);
             recordarMarcadoHoy(est);
             chipSegunEstado(est);
-            return;
-        }
+            actualizarPanelJornada();
+            return true;
+        };
+        if (yaMarcada()) return;
 
         let marcadoLocal = null;
         try { marcadoLocal = localStorage.getItem(claveMarcadoHoy()); } catch (e) {}
-        if (marcadoLocal && !lecturaOk) { chipSegunEstado(marcadoLocal); return; }
+        if (marcadoLocal) { chipSegunEstado(marcadoLocal); return; }
 
+        // Doble verificación con el servidor antes de pedir que marque (evita avisos falsos por una lectura incompleta)
+        setChipAsistencia('pendiente', '⏳ Verificando asistencia...');
+        let lecturaFresca = false;
+        for (let intento = 0; intento < 2 && !lecturaFresca; intento++) {
+            try {
+                const r = await leerVarios(['Asistencia'], { Asistencia: { DNI: dni } });
+                if (r.Asistencia && r.Asistencia.success) {
+                    lecturaFresca = true;
+                    miAsistencia = (r.Asistencia.data || []).filter(a => sinCeros(a.DNI) === sinCeros(dni)).map(normalizarRegistroAsis);
+                    sincronizarConLocalHoy();
+                }
+            } catch (e) {}
+        }
+        if (yaMarcada()) { renderizarMiAsistencia(); return; }
+
+        try { console.info('[Asistencia] Sin registro reconocido para hoy', `${n.dd}/${n.mm}/${n.yyyy}`, '| últimos registros leídos:', miAsistencia.slice(-3).map(r => ({ Fecha: r.Fecha, Estado: r.Estado }))); } catch (e) {}
         setChipAsistencia('pendiente', '⏰ Marcar asistencia');
-        if (!avisoAsisYaMostrado) {
+        // Si no se pudo leer el servidor no se asume que falta marcar: el aviso solo sale cuando se confirmó que no hay registro
+        if (lecturaFresca && !avisoAsisYaMostrado) {
             avisoAsisYaMostrado = true;
             abrirAvisoAsistencia();
         }
@@ -2508,7 +2635,7 @@
         }
 
         if (dataAsis.success) {
-            miAsistencia = dniActual ? (dataAsis.data || []).filter(a => (a.DNI || '').toString().trim() === dniActual).map(normalizarRegistroAsis) : [];
+            miAsistencia = dniActual ? (dataAsis.data || []).filter(a => sinCeros(a.DNI) === sinCeros(dniActual)).map(normalizarRegistroAsis) : [];
         }
         sincronizarConLocalHoy();
         verificarAsistenciaPropia(!!dataAsis.success);
