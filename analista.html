@@ -91,6 +91,7 @@
       <div class="card">
         <h3>Marcar asistencia</h3>
         <div class="muted" id="fecha-hoy"></div>
+        <div class="muted" style="color:#6366f1;">⏰ Los sábados el ingreso es a las 09:00 (puntual hasta las 09:05).</div>
         <div class="clock" id="reloj">--:--:--</div>
         <button class="btn" id="btn-marcar" onclick="marcarAsistencia()">✅ MARCAR ASISTENCIA</button>
         <div class="estado-hoy" id="estado-hoy"></div>
@@ -123,6 +124,23 @@
     let asistencia = [];
 
     const pad = n => String(n).padStart(2, '0');
+
+    // Los sábados TODOS ingresan a las 9:00 am (5 min de tolerancia: puntual hasta 09:05:59)
+    const HORA_INGRESO_SABADO = '09:00';
+    const LIMITE_SABADO_MIN = 9 * 60 + 5;
+    function ahoraLima() {
+      const partes = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).formatToParts(new Date());
+      const g = t => partes.find(p => p.type === t).value;
+      const h = g('hour') === '24' ? '00' : g('hour');
+      return { dd: g('day'), mm: g('month'), yyyy: g('year'), h, mi: g('minute'), s: g('second'),
+               minutosDia: parseInt(h, 10) * 60 + parseInt(g('minute'), 10) };
+    }
+    function esSabadoLima(n) {
+      return new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10)).getDay() === 6;
+    }
     const fechaHoyStr = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
     const esc = s => (s == null ? '' : s).toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -186,13 +204,15 @@
 
     async function marcarAsistencia() {
       if (regHoy()) return;
-      const reg = { DNI: miDNI, Nombres: miNombre, Fecha: fechaHoyStr(), Estado: 'A', Motivo: '' };
+      const n = ahoraLima();
+      const tarde = esSabadoLima(n) && n.minutosDia > LIMITE_SABADO_MIN;
+      const reg = { DNI: miDNI, Nombres: miNombre, Fecha: fechaHoyStr(), Estado: tarde ? 'T' : 'A', Motivo: '', Hora: `${n.h}:${n.mi}:${n.s}` };
       document.getElementById('saving-overlay').style.display = 'flex';
       try {
         await api({ action: 'guardar_asistencia', datos: [reg] });
         asistencia.push(reg);
         document.getElementById('saving-overlay').style.display = 'none';
-        mostrarToast('✅ Asistencia registrada');
+        mostrarToast(tarde ? `⚠️ Asistencia registrada con tardanza (ingreso sábados ${HORA_INGRESO_SABADO})` : '✅ Asistencia registrada');
         pintarHoy(); renderRegistro();
         cargar();
       } catch (e) {
