@@ -2144,7 +2144,7 @@
         const [year, month] = mesInput.value.split('-').map(Number);
 
         const m = ((perfilBD && perfilBD.HoraIngreso) || '').toString().trim().match(/^(\d{1,2}):(\d{2})/);
-        document.getElementById('asis-hora-ingreso').innerText = m ? `${m[1].padStart(2, '0')}:${m[2]}` : 'No asignada';
+        document.getElementById('asis-hora-ingreso').innerText = (m ? `${m[1].padStart(2, '0')}:${m[2]}` : 'No asignada') + ' (Sáb: 09:00)';
 
         const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
         const hoyMid = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
@@ -2409,6 +2409,7 @@
     let avisoAsisYaMostrado = false;
     const TOLERANCIA_MIN = 5;            // minutos de tolerancia sobre la hora de ingreso del asesor
     const HORA_INGRESO_DEFECTO = '08:00'; // si el asesor aún no tiene hora de ingreso asignada
+    const HORA_INGRESO_SABADO = '09:00';  // los sábados TODOS ingresan a las 9:00 am (ignora la hora asignada)
 
     function ahoraLima() {
         const partes = new Intl.DateTimeFormat('en-GB', {
@@ -2434,7 +2435,9 @@
 
     // Horario propio: hora de ingreso del asesor + tolerancia. Es puntual hasta HH:(MM+5):59.
     function infoHorarioAsesor() {
-        const raw = ((perfilBD && perfilBD.HoraIngreso) || '').toString().trim();
+        const nHoy = ahoraLima();
+        const esSabado = new Date(parseInt(nHoy.yyyy, 10), parseInt(nHoy.mm, 10) - 1, parseInt(nHoy.dd, 10)).getDay() === 6;
+        const raw = esSabado ? HORA_INGRESO_SABADO : ((perfilBD && perfilBD.HoraIngreso) || '').toString().trim();
         const m = raw.match(/^(\d{1,2}):(\d{2})/) || HORA_INGRESO_DEFECTO.match(/^(\d{1,2}):(\d{2})/);
         const ingresoMin = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
         const limiteMin = ingresoMin + TOLERANCIA_MIN;
