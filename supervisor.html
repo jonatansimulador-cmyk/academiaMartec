@@ -1089,7 +1089,7 @@
          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:1px solid #f1f5f9; padding-bottom:16px;">
            <div>
              <h3 style="margin:0; font-weight:800;">Control de Asistencia Mensual</h3>
-             <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">A: Asistió • T: Tardanza • F: Falta • Justificado (con motivo). "Hora ingreso" es la hora a la que debe llegar el asesor (referencia). Las asistencias guardadas no pueden modificarse.</div>
+             <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">A: Asistió • T: Tardanza • F: Falta • Justificado (con motivo). "Hora ingreso" es la hora a la que debe llegar el asesor (referencia); los sábados todos ingresan a las 09:00. Las asistencias guardadas no pueden modificarse.</div>
            </div>
            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
              <input type="month" id="asis-mes" class="filter-input" onchange="renderizarMatrizAsistencia()">
@@ -1320,6 +1320,13 @@
     let miNombreCompleto = '';
     let relojAsisInterval = null;
     const HORA_LIMITE_MIN = 8 * 60 + 5; // 08:05 -> hasta 08:05:59 es puntual
+    const HORA_INGRESO_SABADO = '09:00'; // los sábados TODOS ingresan a las 9:00 am
+    const LIMITE_SABADO_MIN = 9 * 60 + 5; // 09:05 -> hasta 09:05:59 es puntual
+    function esSabadoLima(n) {
+        return new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10)).getDay() === 6;
+    }
+    function limiteHoyMin(n) { return esSabadoLima(n) ? LIMITE_SABADO_MIN : HORA_LIMITE_MIN; }
+    function limiteHoyTxt(n) { return esSabadoLima(n) ? '09:05' : '08:05'; }
 
     // Feriados de Perú (fijos MM-DD + Semana Santa)
     const FERIADOS_FIJOS_PE = [
@@ -1488,8 +1495,10 @@
         const dt = new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10));
         document.getElementById('fx-date').innerText = `${dias[dt.getDay()]} ${parseInt(n.dd, 10)} de ${meses[dt.getMonth()]} de ${n.yyyy}`;
 
+        document.getElementById('fx-sub').innerText =
+            `Antes de comenzar tu jornada debes registrar tu ingreso. Puntual hasta las ${limiteHoyTxt(n)}.`;
         const st = document.getElementById('fx-status');
-        if (n.minutosDia > HORA_LIMITE_MIN) {
+        if (n.minutosDia > limiteHoyMin(n)) {
             st.className = 'fx-status late';
             st.innerText = 'Si marcas ahora: TARDANZA';
         } else {
@@ -1513,7 +1522,7 @@
 
     async function marcarAsistenciaPropia() {
         const n = ahoraLima();
-        const estado = n.minutosDia > HORA_LIMITE_MIN ? 'T' : 'A';
+        const estado = n.minutosDia > limiteHoyMin(n) ? 'T' : 'A';
         const btn = document.getElementById('fx-btn-marcar');
         btn.disabled = true;
         btn.innerText = 'Registrando...';
@@ -1539,7 +1548,7 @@
             document.getElementById('fx-ring').innerText = tarde ? '⚠️' : '✅';
             document.getElementById('fx-title').innerText = tarde ? 'Asistencia registrada (Tardanza)' : '¡Asistencia registrada!';
             document.getElementById('fx-sub').innerText = tarde
-                ? `Marcaste a las ${registro.Hora}, después de las 08:05.`
+                ? `Marcaste a las ${registro.Hora}, después de las ${limiteHoyTxt(n)}.`
                 : `Marcaste a las ${registro.Hora}. Eres puntual, ¡buen trabajo!`;
             document.getElementById('fx-status').style.display = 'none';
             btn.style.display = 'none';
@@ -2292,7 +2301,7 @@
             const dt = new Date(y, m - 1, d);
             const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             const ddmmyyyy = `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
-            dias.push({ iso, ddmmyyyy, label: `${diasSemana[dt.getDay()]} ${String(d).padStart(2, '0')}` });
+            dias.push({ iso, ddmmyyyy, sab: dt.getDay() === 6, label: `${diasSemana[dt.getDay()]} ${String(d).padStart(2, '0')}` });
             return dias;
         }
 
@@ -2308,7 +2317,7 @@
             if (FERIADOS_FIJOS_PE.includes(mmdd) || FERIADOS_MOVILES_PE.includes(iso)) continue; // Sin feriados
 
             const ddmmyyyy = `${String(d).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
-            dias.push({ iso, ddmmyyyy, label: `${diasSemana[dt.getDay()]} ${String(d).padStart(2, '0')}` });
+            dias.push({ iso, ddmmyyyy, sab: dt.getDay() === 6, label: `${diasSemana[dt.getDay()]} ${String(d).padStart(2, '0')}` });
         }
         return dias;
     }
@@ -2334,9 +2343,9 @@
             return;
         }
 
-        let html = `<table class="asis-matrix"><thead><tr><th class="col-sticky">${asisSubTab === 'inactivos' ? '' : '<input type="checkbox" class="chk-asesor" id="chk-asis-todos" title="Seleccionar todos" onchange="toggleSeleccionTodosAsis(this.checked)">'}Asesor / DNI</th><th class="col-sticky2">Hora ingreso</th>`;
+        let html = `<table class="asis-matrix"><thead><tr><th class="col-sticky">${asisSubTab === 'inactivos' ? '' : '<input type="checkbox" class="chk-asesor" id="chk-asis-todos" title="Seleccionar todos" onchange="toggleSeleccionTodosAsis(this.checked)">'}Asesor / DNI</th><th class="col-sticky2">Hora ingreso<div style="font-size:10px; font-weight:700; color:#6366f1;">Sáb: ${HORA_INGRESO_SABADO}</div></th>`;
         dias.forEach(dia => {
-            html += `<th>${dia.label}</th>`;
+            html += dia.sab ? `<th style="background:#eef2ff;">${dia.label}<div style="font-size:10px; font-weight:700; color:#6366f1;">⏰ ${HORA_INGRESO_SABADO}</div></th>` : `<th>${dia.label}</th>`;
         });
         html += `</tr></thead><tbody>`;
 
@@ -2346,7 +2355,7 @@
             const dniKey = a.DNI.toString();
             const horaIng = dniKey in cambiosPendientesHoraIngreso ? cambiosPendientesHoraIngreso[dniKey] : normalizarHoraIngreso(a.HoraIngreso);
             const horaDis = asisSubTab === 'inactivos' ? 'disabled' : '';
-            html += `<td class="col-sticky2"><input type="time" class="hora-ingreso" value="${horaIng}" ${horaDis} title="Hora a la que debe ingresar este asesor (referencia)" onchange="onCambioHoraIngreso('${a.DNI}', this)"></td>`;
+            html += `<td class="col-sticky2"><input type="time" class="hora-ingreso" value="${horaIng}" ${horaDis} title="Hora a la que debe ingresar este asesor (referencia)" onchange="onCambioHoraIngreso('${a.DNI}', this)"><div style="font-size:10px; font-weight:700; color:#6366f1; text-align:center;" title="Los sábados todos ingresan a las ${HORA_INGRESO_SABADO}">Sáb: ${HORA_INGRESO_SABADO}</div></td>`;
 
             dias.forEach(dia => {
                 const key = `${a.DNI}|${dia.ddmmyyyy}`;
@@ -2519,7 +2528,7 @@
         }
       };
 
-      const headers = ['N°', 'DNI', 'ASESOR', 'SUPERVISOR', 'HORA INGRESO', ...dias.map(d => d.label.toUpperCase())];
+      const headers = ['N°', 'DNI', 'ASESOR', 'SUPERVISOR', 'HORA INGRESO', ...dias.map(d => d.label.toUpperCase() + (d.sab ? ` (${HORA_INGRESO_SABADO})` : ''))];
       const totalCols = headers.length;
 
       // Fila 0: Título principal
