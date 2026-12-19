@@ -121,6 +121,7 @@
         <div class="card">
           <h3>Marcar asistencia</h3>
           <div class="muted" id="fecha-hoy"></div>
+          <div class="muted" style="color:#6366f1;">⏰ Los sábados el ingreso es a las 09:00 (puntual hasta las 09:05).</div>
           <div class="clock" id="reloj">--:--:--</div>
           <div style="display:flex; gap:12px; flex-wrap:wrap;">
             <button class="btn btn-big" id="btn-ingreso" onclick="marcar('ingreso')">▶ MARCAR INGRESO</button>
@@ -223,6 +224,24 @@
     const fechaHoyStr = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
     const horaStr = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
+    // Los sábados TODOS ingresan a las 9:00 am (5 min de tolerancia: puntual hasta 09:05:59)
+    const HORA_INGRESO_SABADO = '09:00';
+    const LIMITE_SABADO_MIN = 9 * 60 + 5;
+    function ahoraLima() {
+      const partes = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(new Date());
+      const g = t => partes.find(p => p.type === t).value;
+      const h = g('hour') === '24' ? '00' : g('hour');
+      return { dd: g('day'), mm: g('month'), yyyy: g('year'), minutosDia: parseInt(h, 10) * 60 + parseInt(g('minute'), 10) };
+    }
+    function ingresoTardeSabado() {
+      const n = ahoraLima();
+      const esSabado = new Date(parseInt(n.yyyy, 10), parseInt(n.mm, 10) - 1, parseInt(n.dd, 10)).getDay() === 6;
+      return esSabado && n.minutosDia > LIMITE_SABADO_MIN;
+    }
+
     function mostrarGuardando(t = 'Guardando información...') { document.getElementById('saving-text').innerText = t; document.getElementById('saving-overlay').style.display = 'flex'; }
     function ocultarGuardando() { document.getElementById('saving-overlay').style.display = 'none'; }
     function mostrarToast(m, tipo = 'success') {
@@ -311,9 +330,10 @@
       if (tipo === 'ingreso' && previo['Hora Ingreso']) return;
       if (tipo === 'salida' && (!previo['Hora Ingreso'] || previo['Hora Salida'])) return;
       const hora = horaStr();
+      const tarde = tipo === 'ingreso' && !previo.Estado && ingresoTardeSabado();
       const reg = {
         DNI: miDNI, Nombres: miNombre, Fecha: fechaHoyStr(),
-        Estado: previo.Estado ? previo.Estado : 'A', Motivo: previo.Motivo || '',
+        Estado: previo.Estado ? previo.Estado : (tarde ? 'T' : 'A'), Motivo: previo.Motivo || '',
         'Hora Ingreso': tipo === 'ingreso' ? hora : (previo['Hora Ingreso'] || ''),
         'Hora Salida': tipo === 'salida' ? hora : (previo['Hora Salida'] || '')
       };
@@ -323,7 +343,7 @@
         const i = asistencia.findIndex(r => r.DNI == miDNI && r.Fecha === reg.Fecha);
         if (i >= 0) asistencia[i] = Object.assign({}, asistencia[i], reg); else asistencia.push(reg);
         ocultarGuardando();
-        mostrarToast(`✅ ${tipo === 'ingreso' ? 'Ingreso' : 'Salida'} registrado a las ${hora}`);
+        mostrarToast(tarde ? `⚠️ Ingreso registrado a las ${hora} con tardanza (ingreso sábados ${HORA_INGRESO_SABADO})` : `✅ ${tipo === 'ingreso' ? 'Ingreso' : 'Salida'} registrado a las ${hora}`);
         pintarHoy(); renderRegistro();
         cargarAsistenciaPropia();
       } catch (e) { ocultarGuardando(); mostrarToast('❌ ' + e.message, 'error'); }
