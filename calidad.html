@@ -1359,7 +1359,7 @@
       const [year, month] = mesInput.value.split('-').map(Number);
 
       const m = ((perfil && perfil.HoraIngreso) || '').toString().trim().match(/^(\d{1,2}):(\d{2})/);
-      document.getElementById('asis-hora-ingreso').innerText = m ? `${m[1].padStart(2, '0')}:${m[2]}` : '08:00';
+      document.getElementById('asis-hora-ingreso').innerText = (m ? `${m[1].padStart(2, '0')}:${m[2]}` : '08:00') + ` (Sáb: ${HORA_INGRESO_SABADO})`;
 
       const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
       const hoyMid = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
@@ -1606,11 +1606,14 @@
     let avisoAsisYaMostrado = false;
     const TOLERANCIA_MIN = 5;
     const HORA_INGRESO_DEFECTO = '08:00';
+    const HORA_INGRESO_SABADO = '09:00'; // los sábados TODOS ingresan a las 9:00 am
 
 
 
     function infoHorarioPropio() {
-      const raw = ((perfil && perfil.HoraIngreso) || '').toString().trim();
+      const nHoy = ahoraLima();
+      const esSabado = new Date(parseInt(nHoy.yyyy, 10), parseInt(nHoy.mm, 10) - 1, parseInt(nHoy.dd, 10)).getDay() === 6;
+      const raw = esSabado ? HORA_INGRESO_SABADO : ((perfil && perfil.HoraIngreso) || '').toString().trim();
       const m = raw.match(/^(\d{1,2}):(\d{2})/) || HORA_INGRESO_DEFECTO.match(/^(\d{1,2}):(\d{2})/);
       const ingresoMin = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
       const limiteMin = ingresoMin + TOLERANCIA_MIN;
