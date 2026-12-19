@@ -277,14 +277,28 @@
     // ---------- Asistencia propia ----------
     function regHoy() { const f = fechaHoyStr(); return asistencia.find(r => r.DNI == miDNI && r.Fecha === f); }
 
+    // La hoja puede guardar las horas como 'Hora'/'HoraSalida' (igual que los otros paneles) o como 'Hora Ingreso'/'Hora Salida'
+    function aHHMM(v) { const m = (v == null ? '' : v).toString().match(/(\d{1,2}):(\d{2})/); return m ? `${pad(parseInt(m[1], 10))}:${m[2]}` : ''; }
+    const horaIng = r => aHHMM(r && (r['Hora Ingreso'] || r.Hora));
+    const horaSal = r => aHHMM(r && (r['Hora Salida'] || r.HoraSalida));
+    const estadoReg = r => ((r && r.Estado) || '').toString().trim();
+    // Ya tiene asistencia hoy si hay hora de ingreso O un estado (por ejemplo, marcado por el supervisor o el admin)
+    const yaRegistradoHoy = r => !!(r && (horaIng(r) || estadoReg(r)));
+
     function pintarHoy() {
       const r = regHoy() || {};
-      const ing = r['Hora Ingreso'] || '', sal = r['Hora Salida'] || '';
+      const ing = horaIng(r), sal = horaSal(r), est = estadoReg(r);
+      const registrado = yaRegistradoHoy(r);
+      const sinJornada = ['F', 'Falta', 'J', 'Justificado', 'Permiso'].includes(est); // falta/justificado: no hay jornada que cerrar
       document.getElementById('hoy-ingreso').innerText = ing || '--:--';
       document.getElementById('hoy-salida').innerText = sal || '--:--';
-      document.getElementById('hoy-estado').innerText = sal ? 'Jornada completa' : (ing ? 'En jornada' : 'Sin marcar');
-      document.getElementById('btn-ingreso').disabled = !!ing;
-      document.getElementById('btn-salida').disabled = !ing || !!sal;
+      let txt = 'Sin marcar';
+      if (sal) txt = 'Jornada completa';
+      else if (ing) txt = 'En jornada';
+      else if (registrado) txt = claseEstado(est)[1];
+      document.getElementById('hoy-estado').innerText = txt;
+      document.getElementById('btn-ingreso').disabled = registrado;
+      document.getElementById('btn-salida').disabled = !registrado || sinJornada || !!sal;
     }
 
     function claseEstado(e) {
@@ -309,7 +323,7 @@
       if (!mios.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">Sin registros en este mes.</td></tr>'; return; }
       tb.innerHTML = mios.map(r => {
         const [c, t] = claseEstado(r.Estado);
-        return `<tr><td>${esc(r.Fecha)}</td><td>${esc(r['Hora Ingreso'] || '-')}</td><td>${esc(r['Hora Salida'] || '-')}</td><td><span class="badge ${c}">${esc(t)}</span></td><td>${esc(r.Motivo || '')}</td></tr>`;
+        return `<tr><td>${esc(r.Fecha)}</td><td>${esc(horaIng(r) || '-')}</td><td>${esc(horaSal(r) || '-')}</td><td><span class="badge ${c}">${esc(t)}</span></td><td>${esc(r.Motivo || '')}</td></tr>`;
       }).join('');
     }
 
@@ -327,16 +341,19 @@
 
     async function marcar(tipo) {
       const previo = regHoy() || {};
-      if (tipo === 'ingreso' && previo['Hora Ingreso']) return;
-      if (tipo === 'salida' && (!previo['Hora Ingreso'] || previo['Hora Salida'])) return;
+      if (tipo === 'ingreso' && yaRegistradoHoy(previo)) return;
+      if (tipo === 'salida' && (!yaRegistradoHoy(previo) || horaSal(previo))) return;
       const hora = horaStr();
       const tarde = tipo === 'ingreso' && !previo.Estado && ingresoTardeSabado();
       const reg = {
         DNI: miDNI, Nombres: miNombre, Fecha: fechaHoyStr(),
         Estado: previo.Estado ? previo.Estado : (tarde ? 'T' : 'A'), Motivo: previo.Motivo || '',
-        'Hora Ingreso': tipo === 'ingreso' ? hora : (previo['Hora Ingreso'] || ''),
-        'Hora Salida': tipo === 'salida' ? hora : (previo['Hora Salida'] || '')
+        'Hora Ingreso': tipo === 'ingreso' ? hora : horaIng(previo),
+        'Hora Salida': tipo === 'salida' ? hora : horaSal(previo)
       };
+      // Mismos nombres de columna que usan los demás paneles (así la hoja y la lectura coinciden)
+      reg.Hora = reg['Hora Ingreso'];
+      reg.HoraSalida = reg['Hora Salida'];
       mostrarGuardando(tipo === 'ingreso' ? 'Registrando ingreso...' : 'Registrando salida...');
       try {
         await api({ action: 'guardar_asistencia', datos: [reg] });
