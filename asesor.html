@@ -447,12 +447,65 @@
       text-transform: uppercase;
     }
     
+    .materiales-wrap { width: 100%; padding-bottom: 40px; }
+    .mat-filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+    .mat-buscar { font: 600 14px 'Outfit', sans-serif; color: #0f172a; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 999px; padding: 11px 18px; flex: 1 1 240px; min-width: 0; }
+    .mat-buscar:focus { border-color: #3b82f6; outline: 3px solid rgba(59,130,246,.2); }
+    .mat-select { flex: 0 1 230px; }
+    .mat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mat-chip { font: 700 13px 'Outfit', sans-serif; border: 1.5px solid #e2e8f0; background: #fff; color: #475569; border-radius: 999px; padding: 10px 15px; cursor: pointer; }
+    .mat-chip[aria-pressed="true"] { background: #0f172a; border-color: #0f172a; color: #fff; }
+    .mat-titulo { margin: 0 0 14px; font-size: 18px; font-weight: 800; }
+    .mat-titulo span { font-size: 12px; background: #e2e8f0; border-radius: 999px; padding: 2px 9px; vertical-align: 2px; }
+    .mat-reto { display: flex; align-items: center; gap: 18px; padding: 20px 24px; margin-bottom: 18px; border-radius: 22px; color: #fff; background: linear-gradient(120deg, #4f46e5, #2563eb, #06b6d4, #4f46e5); background-size: 300% 100%; animation: mat-fondo 10s linear infinite; }
+    .mat-reto > div:not(.mat-avance) { flex: 1; min-width: 0; }
+    .mat-reto b { display: block; font-size: 20px; font-weight: 800; }
+    .mat-reto span { font-size: 13px; font-weight: 600; }
+    .mat-reto strong { font-size: 34px; font-weight: 900; }
+    .mat-reto .mat-reto-icono { font-size: 44px; animation: mat-flota 2.5s ease-in-out infinite; }
+    .mat-avance { height: 10px; margin-top: 8px; border-radius: 99px; background: rgba(255,255,255,.28); overflow: hidden; }
+    .mat-avance i { display: block; height: 100%; border-radius: 99px; background: #ffd84d; transition: width .6s ease; }
+    .mat-bloque { margin-bottom: 30px; }
+    .mc-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+    .mc { --c1: #0ea5e9; --c2: #6366f1; display: flex; flex-direction: column; text-align: left; padding: 0; font-family: 'Outfit', sans-serif; color: #0f172a; background: #fff; border: 2px solid transparent; border-radius: 22px; overflow: hidden; cursor: pointer; box-shadow: 0 8px 22px -10px rgba(15,23,42,.25); transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+    .mc:hover, .mc:focus-visible { transform: translateY(-8px) scale(1.015); border-color: var(--c1); box-shadow: 0 24px 40px -14px var(--c1); outline: none; }
+    .mc-video, .mc-audio { --c1: #7c3aed; --c2: #ec4899; }
+    .mc-pdf { --c1: #e11d48; --c2: #fb923c; }
+    .mc-word { --c1: #1d4ed8; --c2: #38bdf8; }
+    .mc-excel { --c1: #047857; --c2: #34d399; }
+    .mc-powerpoint { --c1: #c2410c; --c2: #fbbf24; }
+    .mc-imagen { --c1: #6d28d9; --c2: #60a5fa; }
+    .mc-portada { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, var(--c1), var(--c2)); }
+    .mc-portada img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+    .mc:hover img { transform: scale(1.1); }
+    .mc-portada::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -70%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); }
+    .mc:hover .mc-portada::after { left: 130%; transition: left .7s ease; }
+    .mc-icono { font-size: 58px; filter: drop-shadow(0 8px 10px rgba(0,0,0,.3)); animation: mat-flota 3s ease-in-out infinite; }
+    .mc-formato, .mc-sello { position: absolute; z-index: 2; top: 10px; font-size: 11px; font-weight: 800; padding: 4px 11px; border-radius: 99px; }
+    .mc-formato { left: 10px; background: rgba(15,23,42,.65); color: #fff; }
+    .mc-sello { right: 10px; }
+    .mc-visto { background: #dcfce7; color: #15803d; }
+    .mc-nuevo { background: #ffd84d; color: #7c2d12; animation: mat-late 1.2s ease-in-out infinite; }
+    .mc-play { position: absolute; z-index: 2; right: 12px; bottom: 12px; width: 46px; height: 46px; padding-left: 3px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fff; color: var(--c1); font-size: 18px; animation: mat-onda 1.8s ease-out infinite; }
+    .mc-cuerpo { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+    .mc-titulo { font-size: 15px; font-weight: 800; line-height: 1.35; text-transform: uppercase; overflow-wrap: anywhere; }
+    .mc-desc { font-size: 12px; color: #64748b; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .mc .mat-exam-badge { margin-top: 0; }
+    .mc-boton { margin-top: auto; text-align: center; font-size: 13px; font-weight: 800; color: #fff; padding: 11px; border-radius: 12px; background: linear-gradient(90deg, var(--c1), var(--c2)); }
+    .mat-animar .mc { animation: mat-entra .5s ease backwards; animation-delay: calc(var(--n) * 70ms); }
+    @keyframes mat-entra { from { opacity: 0; transform: translateY(24px) scale(.95); } }
+    @keyframes mat-fondo { to { background-position: 300% 0; } }
+    @keyframes mat-flota { 50% { transform: translateY(-7px); } }
+    @keyframes mat-late { 50% { transform: scale(1.12); } }
+    @keyframes mat-onda { from { box-shadow: 0 0 0 0 rgba(255,255,255,.85); } to { box-shadow: 0 0 0 16px rgba(255,255,255,0); } }
+    @media (prefers-reduced-motion: reduce) { .materiales-wrap *, .materiales-wrap *::after { animation: none !important; transition: none !important; } }
+    .mat-vacio { color: #64748b; font-weight: 600; text-align: center; padding: 24px; margin: 0; }
+
     .materiales-grid { 
       width: 100%;
       display: grid; 
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
-      gap: 26px; 
-      padding-bottom: 40px; 
+      grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); 
+      gap: 18px; 
     }
     
     .card { 
@@ -1341,7 +1394,7 @@
       </div>
 
       <!-- VISTA MATERIALES -->
-      <div class="materiales-grid" id="grid-materiales" style="display: none;"></div>
+      <div class="materiales-wrap" id="grid-materiales" style="display: none;"></div>
 
       <!-- VISTA HISTORIAL NOTAS -->
       <div class="table-container" id="vista-historial">
@@ -2092,7 +2145,7 @@
         document.querySelectorAll('.menu li').forEach(el => el.classList.remove('active'));
         document.getElementById('tab-' + tab.toLowerCase()).classList.add('active');
         
-        document.getElementById('grid-materiales').style.display = tab === 'Material' ? 'grid' : 'none';
+        document.getElementById('grid-materiales').style.display = tab === 'Material' ? 'block' : 'none';
         document.getElementById('vista-examen').style.display = tab === 'Examen' ? 'block' : 'none';
         document.getElementById('vista-historial').style.display = tab === 'Historial' ? 'block' : 'none';
         document.getElementById('vista-asistencia').style.display = tab === 'Asistencia' ? 'block' : 'none';
@@ -2717,53 +2770,138 @@
         return { ex, estado: 'desaprobado', nota: notaUlt };
     }
 
+    // Video o lectura según el enlace y el nombre del archivo
+    function formatoMaterial(m) {
+        const url = (m.URL || '').toLowerCase(), arch = (m.Archivo || '').toLowerCase();
+        const es = ext => new RegExp('\\.(' + ext + ')(\\?|#|$)').test(url) || new RegExp('\\.(' + ext + ')$').test(arch);
+        if (/youtube\.com|youtu\.be|vimeo\.com|loom\.com|tiktok\.com/.test(url)) return 'Video';
+        if (es('mp3|wav|m4a|aac')) return 'Audio';
+        if (es('mp4|webm|ogg|mov|avi|mkv')) return 'Video';
+        if (es('pdf')) return 'PDF';
+        if (es('doc|docx')) return 'Word';
+        if (es('xls|xlsx|csv')) return 'Excel';
+        if (es('ppt|pptx')) return 'PowerPoint';
+        if (es('jpg|jpeg|png|gif|webp|bmp')) return 'Imagen';
+        if (url.includes('/video/upload/')) return 'Video';
+        // enlaces (Drive, etc.): no dicen qué son, así que manda el título
+        return /v[ií]deo/i.test((m.Titulo || '') + ' ' + arch) ? 'Video' : 'Enlace';
+    }
+    const esVideo = f => f === 'Video' || f === 'Audio';
+
+    let matLista = [];
+    const matFiltro = { q: '', tipo: 'todo', formato: '', pendiente: false };
+    const escMat = v => (v == null ? '' : v).toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const sinTildes = v => (v || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const idYouTube = url => ((url || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/) || [])[1];
+
     function renderizarMateriales(materiales) {
-        const grid = document.getElementById('grid-materiales'); 
-        grid.innerHTML = '';
-        
-        if (materiales.length === 0) {
-            return grid.innerHTML = '<p style="text-align:center; color:gray; width:100%;">No hay materiales en este momento.</p>';
-        }
-        
-        const svgDoc = `<svg class="preview-icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4 14h-6v-2h6v2zm2-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>`;
-
-        materiales.forEach(mat => {
-            const isYouTube = mat.URL && (mat.URL.includes('youtube.com') || mat.URL.includes('youtu.be'));
-            let previewHTML = '';
-            
-            if (isYouTube) {
-                let vid = mat.URL.includes('v=') ? mat.URL.split('v=')[1].split('&')[0] : mat.URL.split('youtu.be/')[1].split('?')[0];
-                previewHTML = `<img src="https://img.youtube.com/vi/${vid}/maxresdefault.jpg" onerror="this.src='https://img.youtube.com/vi/${vid}/hqdefault.jpg'"><div class="play-icon">▶</div>`;
-            } else {
-                previewHTML = `<div class="tech-pattern"></div><div class="tech-glow"></div>${svgDoc}`;
-            }
-
-            const infoEx = obtenerEstadoExamenMaterial(mat.ID);
-            let badgeExHTML = '';
-            if (infoEx) {
-              if (infoEx.estado === 'pendiente') badgeExHTML = `<span class="mat-exam-badge mat-exam-pendiente">📝 Incluye Evaluación</span>`;
-              else if (infoEx.estado === 'aprobado') badgeExHTML = `<span class="mat-exam-badge mat-exam-aprobado">✅ Aprobado (${infoEx.nota} Pts)</span>`;
-              else if (infoEx.estado === 'retest') badgeExHTML = `<span class="mat-exam-badge mat-exam-retest">🔄 Retest Habilitado</span>`;
-              else badgeExHTML = `<span class="mat-exam-badge mat-exam-desaprobado">❌ Desaprobado (${infoEx.nota} Pts)</span>`;
-            }
-            
-            const urlSegura = mat.URL ? mat.URL.replace(/'/g, "\\'") : '';
-            const archivoSeguro = mat.Archivo ? mat.Archivo.replace(/'/g, "\\'") : '';
-            const idMatSeguro = mat.ID ? mat.ID.toString().replace(/'/g, "\\'") : '';
-            
-            grid.innerHTML += `
-              <div class="card">
-                <div class="card-preview">${previewHTML}</div>
-                <div class="card-body">
-                  <h3 class="card-title">${mat.Titulo}</h3>
-                  <p class="card-desc">${mat.Descripcion||''}</p>
-                  ${badgeExHTML}
-                </div>
-                <div class="card-footer">
-                  <button class="btn-ver" onclick="abrirReproductor('${urlSegura}', '${mat.Titulo.replace(/'/g, "\\'")}', '${archivoSeguro}', '${idMatSeguro}')">▶ VER MATERIAL</button>
-                </div>
-              </div>`;
+        matLista = materiales.map(m => ({ ...m, formato: formatoMaterial(m) }));
+        const cont = document.getElementById('grid-materiales');
+        if (!matLista.length) return cont.innerHTML = '<p class="mat-vacio">No hay materiales en este momento.</p>';
+        const formatos = [...new Set(matLista.map(m => m.formato).filter(f => !esVideo(f)))].sort();
+        cont.innerHTML = `
+          <div class="mat-reto" id="mat-reto"></div>
+          <div class="mat-filtros">
+            <input type="search" id="mat-buscar" class="mat-buscar" placeholder="🔍 Buscar por título o tema..." aria-label="Buscar material">
+            <div class="mat-chips">
+              <button type="button" class="mat-chip" data-tipo="todo">Todo</button>
+              <button type="button" class="mat-chip" data-tipo="video">🎬 Videos (${matLista.filter(m => esVideo(m.formato)).length})</button>
+              <button type="button" class="mat-chip" data-tipo="lectura">📖 Lecturas (${matLista.filter(m => !esVideo(m.formato)).length})</button>
+              <button type="button" class="mat-chip" data-pendiente>📝 Por evaluar</button>
+            </div>
+            ${formatos.length > 1 ? `<select id="mat-formato" class="mat-buscar mat-select" aria-label="Formato de lectura"><option value="">Todo formato de lectura</option>${formatos.map(f => `<option>${f}</option>`).join('')}</select>` : ''}
+          </div>
+          <div id="mat-resultados"></div>`;
+        Object.assign(matFiltro, { q: '', tipo: 'todo', formato: '', pendiente: false });
+        cont.querySelector('#mat-buscar').oninput = e => { matFiltro.q = e.target.value; pintarMateriales(); };
+        const sel = cont.querySelector('#mat-formato');
+        if (sel) sel.onchange = () => { matFiltro.formato = sel.value; if (sel.value) matFiltro.tipo = 'lectura'; pintarMateriales(); };
+        cont.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => {
+            matFiltro.tipo = b.dataset.tipo;
+            if (matFiltro.tipo !== 'lectura') { matFiltro.formato = ''; if (sel) sel.value = ''; }
+            pintarMateriales();
         });
+        cont.querySelector('[data-pendiente]').onclick = () => { matFiltro.pendiente = !matFiltro.pendiente; pintarMateriales(); };
+        pintarMateriales();
+    }
+
+    function insigniaExamen(m) {
+        const x = obtenerEstadoExamenMaterial(m.ID);
+        if (!x) return '';
+        const txt = { pendiente: '📝 Incluye Evaluación', aprobado: `✅ Aprobado (${x.nota} Pts)`, retest: '🔄 Retest Habilitado', desaprobado: `❌ Desaprobado (${x.nota} Pts)` }[x.estado];
+        return `<span class="mat-exam-badge mat-exam-${x.estado}">${txt}</span>`;
+    }
+    // Portada real cuando el enlace lo permite; si falla, queda la portada de color
+    function portadaMaterial(m) {
+        const url = m.URL || '', yt = idYouTube(url);
+        if (yt) return `https://img.youtube.com/vi/${yt}/hqdefault.jpg`;
+        if (url.includes('res.cloudinary.com') && /\/(video|image)\/upload\//.test(url) && m.formato !== 'Audio') {
+            const tr = m.formato === 'Video' ? 'so_2,' : m.formato === 'PDF' ? 'pg_1,' : '';
+            return url.replace('/upload/', `/upload/${tr}c_fill,w_600,h_340/`).replace(/\.\w+(\?.*)?$/, '.jpg');
+        }
+        const drive = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
+        if (drive) return `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w600`;
+        return m.formato === 'Imagen' ? url : '';
+    }
+    // Materiales ya abiertos por este asesor (se recuerdan en este equipo)
+    function claveVistos() { try { return 'mat_vistos_' + JSON.parse(localStorage.getItem('martec_user')).usuario; } catch (e) { return 'mat_vistos'; } }
+    function leerVistos() { try { return new Set(JSON.parse(localStorage.getItem(claveVistos())) || []); } catch (e) { return new Set(); } }
+    const claveMat = m => String(m.ID || m.URL);
+    function abrirMaterial(i) {
+        const m = matLista[i], vistos = leerVistos();
+        vistos.add(claveMat(m));
+        try { localStorage.setItem(claveVistos(), JSON.stringify([...vistos])); } catch (e) {}
+        pintarMateriales(false);
+        abrirReproductor(m.URL || '', m.Titulo || '', m.Archivo || '', (m.ID || '').toString());
+    }
+    const ICONOS = { Video: '🎬', Audio: '🎧', PDF: '📕', Word: '📘', Excel: '📊', PowerPoint: '📙', Imagen: '🖼️', Enlace: '🔗' };
+    function cajaMaterial(m, n, vistos) {
+        const i = matLista.indexOf(m), foto = portadaMaterial(m), visto = vistos.has(claveMat(m));
+        // el ID se genera con la fecha de creación
+        const nuevo = !visto && Number(m.ID) > 1e12 && Date.now() - Number(m.ID) < 7 * 864e5;
+        const accion = m.formato === 'Video' ? 'Ver video' : m.formato === 'Audio' ? 'Escuchar' : 'Leer ahora';
+        return `<button type="button" class="mc mc-${m.formato.toLowerCase()}" style="--n:${n}" onclick="abrirMaterial(${i})">
+            <span class="mc-portada">
+              <span class="mc-icono" aria-hidden="true">${ICONOS[m.formato]}</span>
+              ${foto ? `<img src="${escMat(foto)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+              <span class="mc-formato">${m.formato}</span>
+              ${visto ? '<span class="mc-sello mc-visto">✓ Visto</span>' : nuevo ? '<span class="mc-sello mc-nuevo">¡Nuevo!</span>' : ''}
+              ${esVideo(m.formato) ? '<span class="mc-play" aria-hidden="true">▶</span>' : ''}
+            </span>
+            <span class="mc-cuerpo">
+              <span class="mc-titulo">${escMat(m.Titulo)}</span>
+              ${m.Descripcion ? `<span class="mc-desc">${escMat(m.Descripcion)}</span>` : ''}
+              ${insigniaExamen(m)}
+              <span class="mc-boton">${accion}</span>
+            </span>
+          </button>`;
+    }
+    function pintarMateriales(animar = true) {
+        const cont = document.getElementById('grid-materiales');
+        cont.querySelectorAll('[data-tipo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tipo === matFiltro.tipo));
+        cont.querySelector('[data-pendiente]').setAttribute('aria-pressed', matFiltro.pendiente);
+        const palabras = sinTildes(matFiltro.q).split(/\s+/).filter(Boolean);
+        const l = matLista.filter(m => {
+            const texto = sinTildes(m.Titulo + ' ' + (m.Descripcion || ''));
+            const x = matFiltro.pendiente ? obtenerEstadoExamenMaterial(m.ID) : null;
+            return palabras.every(p => texto.includes(p))
+              && (!matFiltro.formato || m.formato === matFiltro.formato)
+              && (!matFiltro.pendiente || (x && (x.estado === 'pendiente' || x.estado === 'retest')));
+        });
+        const vistos = leerVistos();
+        const hechos = matLista.filter(m => vistos.has(claveMat(m))).length, total = matLista.length, pc = Math.round(hechos / total * 100);
+        document.getElementById('mat-reto').innerHTML = `
+            <span class="mat-reto-icono" aria-hidden="true">${hechos === total ? '🏆' : '🚀'}</span>
+            <div><b>${hechos === total ? '¡Completaste todo el material!' : hechos ? '¡Vas muy bien, sigue así!' : '¡Empieza tu capacitación hoy!'}</b>
+            <span>Has visto ${hechos} de ${total} materiales</span>
+            <div class="mat-avance"><i style="width:${pc}%"></i></div></div>
+            <strong>${pc}%</strong>`;
+        const videos = l.filter(m => esVideo(m.formato)), lecturas = l.filter(m => !esVideo(m.formato));
+        const bloque = (titulo, lista, clase) => `<section class="mat-bloque ${clase}"><h3 class="mat-titulo">${titulo} <span>${lista.length}</span></h3>
+            ${lista.length ? `<div class="mc-grid">${lista.map((m, n) => cajaMaterial(m, n, vistos)).join('')}</div>` : '<p class="mat-vacio">No hay resultados aquí. Prueba con otra búsqueda o quita un filtro.</p>'}</section>`;
+        const t = matFiltro.tipo, res = document.getElementById('mat-resultados');
+        res.className = animar ? 'mat-animar' : '';
+        res.innerHTML = (t !== 'lectura' ? bloque('🎬 Videos', videos, 'es-video') : '') + (t !== 'video' ? bloque('📖 Lecturas', lecturas, 'es-lectura') : '');
     }
 
     async function renderizarPDFEnModal(url, contenedor) {
@@ -2818,9 +2956,8 @@
         document.getElementById('modal-general').style.display = 'flex';
 
         if (urlLower.includes('youtube.com') || urlLower.includes('youtu.be')) {
-            let embed = urlLower.includes('youtube.com')
-                ? `https://www.youtube.com/embed/${url.split('v=')[1].split('&')[0]}`
-                : `https://www.youtube.com/embed/${url.split('youtu.be/')[1].split('?')[0]}`;
+            const vid = idYouTube(url);
+            const embed = vid ? `https://www.youtube.com/embed/${vid}` : url;
             content.innerHTML = `<iframe src="${embed}" style="width: 100%; height: 100%; border: none;" allowfullscreen></iframe>`;
         } else if (/\.(mp4|webm|ogg|mov)(\?|$)/.test(urlLower) || /\.(mp4|webm|ogg|mov)$/.test(archLower) || urlLower.includes('/video/upload/')) {
             content.innerHTML = `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#000;"><video src="${url}" controls autoplay style="max-width:100%; max-height:100%; width:100%; height:100%;"></video></div>`;
