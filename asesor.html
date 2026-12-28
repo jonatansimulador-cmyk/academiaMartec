@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <script src="martec.carga.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Portal del Asesor - Martec</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -1577,6 +1578,7 @@
 
       <!-- VISTA INGRESO A EVALUACIÓN -->
       <div class="table-container" id="vista-examen" style="padding:40px; text-align:center;">
+        <div id="mis-asignados"></div>
          <div id="pantalla-ingreso">
              <h2 style="font-weight:800; margin-top:0;">Acceso a Evaluación</h2>
              <p style="color:#64748b;">Ingresa el código que te brindó tu supervisor para entrar a la sala.</p>
@@ -1803,6 +1805,7 @@
 
     // Estado de evaluación en vivo
     let personajeElegido = '🧑‍🚀';
+    let registroSala = null;
     let intervalLobby = null;
     let resultadoIdActual = '';
     let indicePreguntaActual = 0;
@@ -2158,6 +2161,7 @@
         document.getElementById('vista-speech').style.display = tab === 'Speech' ? 'block' : 'none';
         if (tab === 'Wsp') iniciarWsp();
         if (tab === 'Speech') nombrarAsesorEnSpeech();
+        if (tab === 'Examen') cargarAsignados();
         if (tab === 'Asistencia') renderizarMiAsistencia();
         document.getElementById('vista-entrenamiento').style.display = tab === 'Entrenamiento' ? 'flex' : 'none';
         document.querySelector('.main-content').classList.toggle('modo-entrenamiento', tab === 'Entrenamiento');
@@ -3020,6 +3024,7 @@
         const tbody = document.getElementById('body-historial-asesor'); 
         tbody.innerHTML = '';
         
+        resultados = resultados.filter(r => !esAsignadoSinRendir(r));
         if (resultados.length === 0) {
             return tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 20px;">Aún no has rendido ninguna evaluación.</td></tr>';
         }
@@ -3094,6 +3099,16 @@
         document.getElementById('footer-char').innerText = emoji;
         document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('selected'));
         if (btn) btn.classList.add('selected');
+        guardarAvatarEnSala();
+    }
+
+    // Envía el personaje elegido para que el capacitador lo vea en la sala.
+    // Los envíos van en fila para que quede el último elegido.
+    let colaAvatar = Promise.resolve();
+    function guardarAvatarEnSala() {
+        if (!registroSala || document.getElementById('arena-lobby').style.display === 'none') return;
+        const datos = Object.assign({}, registroSala, { Avatar: personajeElegido });
+        colaAvatar = colaAvatar.then(() => fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar', tabla: 'Resultados', datos }) })).catch(() => {});
     }
 
     function detenerLobbyPolling() {
@@ -3106,6 +3121,36 @@
     function salirDeArena() {
         detenerLobbyPolling();
         document.getElementById('quiz-arena').style.display = 'none';
+    }
+
+    // ---- Exámenes que te asignaron (sin necesidad de código) ----
+    const sinRespuestas = r => { try { return !JSON.parse(r.Detalle || '[]').length; } catch (e) { return true; } };
+    const esAsignadoSinRendir = r => (r.Retest || '').toString().trim() === 'Asignado' && sinRespuestas(r);
+    function pintarAsignados() {
+        const caja = document.getElementById('mis-asignados');
+        const ultimo = {};
+        misResultadosGlobal.forEach(r => ultimo[(r.ID_Examen || '').toString()] = r);
+        const lista = examenesList.filter(e => {
+            const r = ultimo[(e.ID || '').toString()], st = (e.Estado || '').toString().trim().toLowerCase();
+            return r && (st === 'activo' || st === 'esperando')
+                && (sinRespuestas(r) || (r.Retest || '').toString().trim() === 'Si');
+        });
+        caja.innerHTML = lista.length ? `<div style="max-width:700px; margin:0 auto 22px; display:grid; gap:12px;">
+            <h3 style="margin:0; font-size:18px; font-weight:800;">📌 Tienes ${lista.length} examen(es) por rendir</h3>
+            ${lista.map(e => `<div style="display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#fff; border:2px solid #8b5cf6; border-radius:18px; padding:16px 20px;">
+              <b style="flex:1; min-width:200px; font-size:14px;">📝 ${escMat(e.Titulo)}</b>
+              <button type="button" class="btn-action" style="background:linear-gradient(135deg,#7c3aed,#ec4899);" data-cod="${escMat(e.Codigo)}" onclick="iniciarExamen(this.dataset.cod)">▶ Rendir ahora</button>
+            </div>`).join('')}</div>` : '';
+    }
+    async function cargarAsignados() {
+        pintarAsignados();
+        try {
+            const [ex, res] = await Promise.all(['Examenes', 'Resultados'].map(async tabla => (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'leer', tabla }) })).json()));
+            const dni = (dataAsesor.usuario || '').toString().trim();
+            if (ex.success) examenesList = (ex.data || []).filter(e => carteraVisible(e.Cartera, miCartera));
+            if (res.success && dni) misResultadosGlobal = (res.data || []).filter(r => (r.DNI || '').toString().trim() === dni);
+            pintarAsignados();
+        } catch (e) {}
     }
 
     async function iniciarExamen(codigoDirecto = null) {
@@ -3204,8 +3249,10 @@
                 Detalle: JSON.stringify([]),
                 Fecha: new Date().toLocaleTimeString('es-PE'),
                 Feedback: '',
-                Retest: ''
+                Retest: '',
+                Avatar: personajeElegido
             };
+            registroSala = registroInicial;
             await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guardar', tabla: 'Resultados', datos: registroInicial }) });
 
             // Preparar UI de la Arena
@@ -3345,7 +3392,8 @@
             Detalle: JSON.stringify(detalleRespuestasActual),
             Fecha: new Date().toLocaleTimeString('es-PE'),
             Feedback: '',
-            Retest: ''
+            Retest: '',
+            Avatar: personajeElegido
         };
 
         const esUltima = (indicePreguntaActual + 1 >= preguntasExamen.length);
