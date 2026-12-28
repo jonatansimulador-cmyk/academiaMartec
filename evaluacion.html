@@ -798,7 +798,7 @@
       <div class="brand-text"><h2>martec</h2><span>Evaluaciones</span></div>
     </div>
     <ul class="menu">
-      <li onclick="window.location.href='admin.html'">🔙 Volver al Dashboard</li>
+      <li onclick="volverDashboard()">🔙 Volver al Dashboard</li>
       <li id="nav-lista" class="active" onclick="mostrarVista('lista')">📚 Mis Evaluaciones</li>
       <li id="nav-informes" onclick="mostrarVista('lista', 'Finalizado')">📊 Informes Finalizados</li>
     </ul>
@@ -1992,5 +1992,15 @@
       return { titulo: tituloDetectado, preguntas: preguntas };
     }
   </script>
+<script>
+  // Cada rol regresa a su propio panel
+  function volverDashboard() {
+    let u = {};
+    try { u = JSON.parse(localStorage.getItem('martec_user')) || {}; } catch (e) {}
+    const rol = (u.rol || '').toString().trim().toLowerCase();
+    const esCapacitacion = ['capacitacion', 'capacitación', 'capacitador'].includes(rol);
+    window.location.href = esCapacitacion ? 'capacitacion.html' : 'admin.html';
+  }
+</script>
 </body>
 </html>
