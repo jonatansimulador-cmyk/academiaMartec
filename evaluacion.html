@@ -773,6 +773,11 @@
     }
 
     @keyframes spin { 100% { transform: rotate(360deg); } }
+      #lobby-participantes .lobby-player { display:flex; flex-direction:column; align-items:center; padding-top:14px; min-width:0; }
+    #lobby-participantes .lobby-figura { font-size:88px; line-height:1; position:relative; z-index:2; filter:drop-shadow(0 14px 18px rgba(59,130,246,.3)); animation:lobbyFlota 2.4s ease-in-out infinite; }
+    #lobby-participantes .lobby-podio { margin-top:-8px; width:100%; max-width:200px; min-height:54px; box-sizing:border-box; padding:10px 14px; border-radius:50%; background:linear-gradient(135deg,#ec4899 0%,#8b5cf6 55%,#3b82f6 100%); color:#fff; font-size:12px; font-weight:800; text-align:center; display:flex; align-items:center; justify-content:center; }
+    @keyframes lobbyFlota { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-12px); } }
+    @media (prefers-reduced-motion: reduce) { #lobby-participantes .lobby-figura { animation:none; } }
   </style>
 </head>
 <body>
@@ -878,6 +883,7 @@
               <button class="btn btn-outline" style="color:#e11d48;" onclick="eliminarExamen(examenSeleccionado.ID)">🗑️ Borrar</button>
             </div>
             <div style="display:flex; gap:10px; align-items:center;">
+              <button class="btn btn-excel" onclick="abrirAsignar(examenSeleccionado.ID)">👥 Asignar asesores</button>
               <button class="btn btn-magenta" id="btn-det-empezar" onclick="abrirSalaDeEspera()">▶ Empezar ahora</button>
             </div>
           </div>
@@ -1072,7 +1078,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzyM3I6HcMcI6IwTjI7o9VEZvXYy4i6cEStZORsoBwoDzBP5EMxqYGjI47oyLyuGiue/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycby-mmkxPyhIAeWGYozh79S_hogyTimGnXTltqF5mlcwKoZNYRvgWxlx8BRdVLcCeaQG/exec';
     // ---- Carteras: varias separadas por ";". Un usuario SIN cartera ve todo; un dato SIN cartera (o "TODAS") lo ve cualquiera ----
     const carteraTokens = s => (s == null ? '' : s).toString().split(/[;|]/).map(x => x.trim().toUpperCase()).filter(Boolean);
     const carteraVisible = (item, usuario) => { const u = carteraTokens(usuario); if (!u.length) return true; const i = carteraTokens(item); return !i.length || i.includes('TODAS') || i.some(c => u.includes(c)); };
@@ -1270,7 +1276,7 @@
             </div>
             <div class="activity-actions">
               ${btnPrincipal}
-              <button class="btn btn-outline" title="Clonar" onclick="duplicarExamen('${ex.ID}')">📋</button>
+              <button class="btn btn-magenta" onclick="abrirAsignar('${ex.ID}')">👥 Asignar</button>
               <button class="btn btn-outline" title="Eliminar" style="color:#e11d48;" onclick="eliminarExamen('${ex.ID}')">🗑️</button>
             </div>
           </div>
@@ -1409,7 +1415,7 @@
         const data = await res.json();
         if (!data.success) return;
 
-        const participantes = (data.data || []).filter(r => (r.ID_Examen || '').toString() === examenSeleccionado.ID.toString());
+        const participantes = (data.data || []).filter(r => (r.ID_Examen || '').toString() === examenSeleccionado.ID.toString() && sinRespuestas(r) && !esAsignadoSinRendir(r));
         document.getElementById('lobby-count').innerText = participantes.length;
 
         const grid = document.getElementById('lobby-participantes');
@@ -1418,16 +1424,16 @@
           return;
         }
 
-        grid.innerHTML = '';
-        participantes.forEach(p => {
-          const inicial = (p.Nombres || 'A').charAt(0).toUpperCase();
-          grid.innerHTML += `
-            <div class="participant-chip">
-              <div class="participant-avatar">${inicial}</div>
-              <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.Nombres || p.DNI}</div>
-            </div>
-          `;
-        });
+        // solo se vuelve a dibujar si algo cambió, para no cortar la animación cada 3 segundos
+        const html = participantes.map(p => `
+            <div class="lobby-player">
+              <div class="lobby-figura">${escapeHTML(p.Avatar || '🧑‍🚀')}</div>
+              <div class="lobby-podio">${escapeHTML((p.Nombres || p.DNI || '').toString().split(' ').slice(0, 2).join(' '))}</div>
+            </div>`).join('');
+        if (grid.dataset.html !== html || !grid.querySelector('.lobby-player')) {
+          grid.dataset.html = html;
+          grid.innerHTML = html;
+        }
       } catch (e) {}
     }
 
@@ -1487,8 +1493,6 @@
       const totalPregs = pregs.length;
       const puntajeMax = pregs.reduce((acc, p) => acc + (parseInt(p.Puntaje) || 0), 0) || 20;
       const notaMinima = parseFloat(examenSeleccionado.NotaMinima) || 14;
-      const totalEst = resultadosActuales.length;
-
       const filas = resultadosActuales.map(r => {
         let det = [];
         try { det = JSON.parse(r.Detalle || '[]'); } catch (e) { det = []; }
@@ -1499,8 +1503,10 @@
       });
 
       filas.sort((a, b) => b.nota - a.nota);
+      const rendidas = filas.filter(f => !esAsignadoSinRendir(f.raw));
+      const totalEst = rendidas.length;
 
-      const promPrecision = totalEst > 0 ? Math.round(filas.reduce((acc, f) => acc + f.pct, 0) / totalEst) : 0;
+      const promPrecision = totalEst > 0 ? Math.round(rendidas.reduce((acc, f) => acc + f.pct, 0) / totalEst) : 0;
       const tasaFin = totalEst > 0 ? Math.round((filas.filter(f => f.completado).length / totalEst) * 100) : 0;
 
       document.getElementById('kpi-precision').innerText = promPrecision + '%';
@@ -1538,7 +1544,9 @@
         const estadoRetest = (f.raw.Retest || '').toString().trim();
         let colRetestHTML = '';
 
-        if (!f.completado) {
+        if (esAsignadoSinRendir(f.raw)) {
+          colRetestHTML = `<span class="badge badge-esperando">⏳ Asignado, sin rendir</span>`;
+        } else if (!f.completado) {
           colRetestHTML = `<span class="badge badge-borrador">En curso</span>`;
         } else if (aprobado) {
           colRetestHTML = `<span class="badge badge-activo">✅ Aprobado</span>`;
@@ -1638,7 +1646,7 @@
           Participante: r.Nombres,
           Puntos: nota,
           Precision: pct,
-          Condicion: nota >= notaMinima ? 'Aprobado' : 'Desaprobado',
+          Condicion: esAsignadoSinRendir(r) ? 'Sin rendir' : (nota >= notaMinima ? 'Aprobado' : 'Desaprobado'),
           Retest: r.Retest || 'No',
           Fecha_Hora: r.Fecha
         };
@@ -1846,6 +1854,139 @@
         ocultarGuardando();
         mostrarToast('❌ Error al guardar el examen.', 'error');
       }
+    }
+
+    /* ================= ASIGNAR EL MISMO EXAMEN (sin clonar) ================= */
+    const sinRespuestas = r => { try { return !JSON.parse(r.Detalle || '[]').length; } catch (e) { return true; } };
+    const marcaRetest = r => (r.Retest || '').toString().trim();
+    const esAsignadoSinRendir = r => marcaRetest(r) === 'Asignado' && sinRespuestas(r);
+    const tienePendiente = r => !!r && (esAsignadoSinRendir(r) || (marcaRetest(r) === 'Si' && !sinRespuestas(r)));
+    let asig = null;
+    const sinTilde = v => (v || '').toString().trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const supDe = u => (u.Supervisor || '').toString().trim().toUpperCase();
+    // En capacitación: lo dice su Estado, Condición, Etapa, Cargo o Supervisor, o su rol es "asesor en capacitación".
+    // El rol "capacitacion" a secas es el del capacitador, por eso no cuenta.
+    const enCapacitacion = u => [u.Estado, u.Condicion, u.Etapa, u.Cargo, u.Supervisor].some(v => sinTilde(v).includes('capacitacion'))
+      || /asesor.*capacitacion/.test(sinTilde(u.Rol));
+
+    async function apiTabla(payload) {
+      const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) })).json();
+      if (!r.success) throw new Error(r.message || 'Error en el servidor.');
+      return r;
+    }
+    const ultimoPorDNI = (lista, idExamen) => {
+      const m = {};
+      lista.filter(r => (r.ID_Examen || '').toString() === idExamen.toString()).forEach(r => m[(r.DNI || '').toString().trim()] = r);
+      return m;
+    };
+
+    async function abrirAsignar(idExamen) {
+      const ex = examenesGlobal.find(e => e.ID === idExamen);
+      if (!ex) return;
+      if (!preguntasCache.some(p => p.ID_Examen === ex.ID)) return mostrarToast('❌ Este examen no tiene preguntas.', 'error');
+      mostrarGuardando('Cargando asesores...');
+      let resultados;
+      try { resultados = (await apiTabla({ action: 'leer', tabla: 'Resultados' })).data || []; }
+      catch (e) { ocultarGuardando(); return mostrarToast('❌ No se pudo cargar la lista.', 'error'); }
+      ocultarGuardando();
+      const previos = ultimoPorDNI(resultados, ex.ID);
+      const asesores = _rawUsr.filter(u => (sinTilde(u.Rol) === 'asesor' || enCapacitacion(u))
+          && (sinTilde(u.Estado || 'Activo') === 'activo' || sinTilde(u.Estado).includes('capacitacion'))
+          && carteraVisible(ex.Cartera, u.Cartera) && carteraVisible(u.Cartera, miCartera))
+        .sort((a, b) => (a.Nombres || '').toString().localeCompare((b.Nombres || '').toString()));
+      asig = { ex, asesores, previos, marcados: new Set() };
+
+      let m = document.getElementById('modal-asignar');
+      if (!m) { m = document.createElement('div'); m.id = 'modal-asignar'; document.body.appendChild(m); }
+      m.style.cssText = 'position:fixed; inset:0; z-index:1500; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:16px;';
+      m.innerHTML = `<div role="dialog" aria-label="Asignar examen" style="background:#fff; border-radius:22px; width:600px; max-width:100%; max-height:90vh; display:flex; flex-direction:column; overflow:hidden;">
+          <div style="padding:20px 24px 12px;">
+            <h3 style="margin:0 0 4px; font-size:19px;">👥 Asignar examen</h3>
+            <div style="font-size:13px; font-weight:600; color:#64748b;">${escapeHTML(ex.Titulo)}</div>
+            <input type="search" id="asig-buscar" placeholder="🔍 Buscar asesor, DNI o supervisor..." oninput="pintarAsignar()" style="width:100%; box-sizing:border-box; margin-top:12px; padding:11px 15px; border:1.5px solid #e2e8f0; border-radius:12px; font:600 13px 'Outfit',sans-serif;">
+            <select id="asig-filtro" aria-label="Filtrar asesores" onchange="pintarAsignar()" style="width:100%; box-sizing:border-box; margin-top:8px; padding:10px 12px; border:1.5px solid #e2e8f0; border-radius:12px; background:#fff; font:600 13px 'Outfit',sans-serif;">
+              <option value="">Todos los asesores (${asesores.length})</option>
+              <option value="cap">En capacitación (${asesores.filter(enCapacitacion).length})</option>
+              <optgroup label="Por supervisor">
+                ${[...new Set(asesores.map(supDe))].sort().map(s => `<option value="s:${escapeHTML(s)}">${escapeHTML(s || 'Sin supervisor')} (${asesores.filter(u => supDe(u) === s).length})</option>`).join('')}
+              </optgroup>
+            </select>
+            <label style="display:flex; gap:8px; align-items:center; margin-top:12px; font-size:13px; font-weight:700; cursor:pointer;"><input type="checkbox" id="asig-todos" onchange="marcarTodos(this.checked)"> Seleccionar todos los que se ven</label>
+          </div>
+          <div id="asig-lista" style="overflow:auto; flex:1; min-height:120px; border-top:1px solid #f1f5f9; border-bottom:1px solid #f1f5f9;"></div>
+          <div style="padding:12px 24px 0; display:grid; gap:6px; font-size:13px; font-weight:700;">
+            <label style="display:flex; gap:8px; cursor:pointer;"><input type="radio" name="asig-modo" value="sala" checked> 🚪 Con sala de espera: yo doy inicio</label>
+            <label style="display:flex; gap:8px; cursor:pointer;"><input type="radio" name="asig-modo" value="libre"> 🕒 Libre: cada asesor rinde cuando entra</label>
+          </div>
+          <div style="padding:14px 24px; display:flex; justify-content:flex-end; gap:10px;">
+            <button class="btn btn-outline" onclick="cerrarAsignar()">Cancelar</button>
+            <button class="btn btn-magenta" id="asig-ok" onclick="guardarAsignacion()">Asignar</button>
+          </div>
+        </div>`;
+      pintarAsignar();
+    }
+    function cerrarAsignar() { const m = document.getElementById('modal-asignar'); if (m) m.remove(); asig = null; }
+    const dniDe = u => (u.DNI || '').toString().trim();
+    function visiblesAsignar() {
+      const q = document.getElementById('asig-buscar').value.trim().toLowerCase();
+      const f = document.getElementById('asig-filtro').value;
+      return asig.asesores.filter(u => (!f || (f === 'cap' ? enCapacitacion(u) : supDe(u) === f.slice(2)))
+        && (!q || `${u.Nombres} ${u.DNI} ${u.Supervisor || ''}`.toLowerCase().includes(q)));
+    }
+    function marcarTodos(si) {
+      visiblesAsignar().filter(u => !tienePendiente(asig.previos[dniDe(u)])).forEach(u => si ? asig.marcados.add(dniDe(u)) : asig.marcados.delete(dniDe(u)));
+      pintarAsignar();
+    }
+    function marcarUno(dni, si) { si ? asig.marcados.add(dni) : asig.marcados.delete(dni); actualizarBotonAsignar(); }
+    function actualizarBotonAsignar() {
+      const b = document.getElementById('asig-ok'), n = asig.marcados.size;
+      b.disabled = !n; b.style.opacity = n ? 1 : .5; b.innerText = n ? `Asignar a ${n}` : 'Asignar';
+    }
+    function pintarAsignar() {
+      const lista = visiblesAsignar();
+      document.getElementById('asig-lista').innerHTML = lista.length ? lista.map(u => {
+        const dni = dniDe(u), r = asig.previos[dni], pend = tienePendiente(r);
+        const estado = pend ? '<span class="badge badge-esperando">⏳ Pendiente</span>'
+          : r && !sinRespuestas(r) ? `<span class="badge badge-activo">Ya rindió: ${escapeHTML(r.Nota)} pts</span>` : '';
+        return `<label style="display:flex; align-items:center; gap:12px; padding:11px 24px; border-bottom:1px solid #f8fafc; cursor:${pend ? 'default' : 'pointer'};">
+          <input type="checkbox" data-dni="${escapeHTML(dni)}" ${asig.marcados.has(dni) ? 'checked' : ''} ${pend ? 'disabled' : ''} onchange="marcarUno(this.dataset.dni, this.checked)">
+          <span style="flex:1; min-width:0; font-size:13px; font-weight:700;">${escapeHTML(u.Nombres || dni)}<br><small style="color:#64748b; font-weight:600;">${escapeHTML(dni)}${u.Supervisor ? ' · ' + escapeHTML(u.Supervisor) : ''}</small></span>${estado}</label>`;
+      }).join('') : '<div style="padding:30px; text-align:center; color:#64748b; font-weight:600;">No se encontraron asesores.</div>';
+      actualizarBotonAsignar();
+      const libres = lista.filter(u => !tienePendiente(asig.previos[dniDe(u)]));
+      document.getElementById('asig-todos').checked = !!libres.length && libres.every(u => asig.marcados.has(dniDe(u)));
+    }
+
+    async function guardarAsignacion() {
+      if (!asig || !asig.marcados.size) return;
+      const { ex, asesores, marcados } = asig;
+      const conSala = document.querySelector('input[name="asig-modo"]:checked').value === 'sala';
+      mostrarGuardando('Asignando examen...');
+      try {
+        // se vuelve a leer para no pisar lo que alguien haya rendido mientras tanto
+        const previos = ultimoPorDNI((await apiTabla({ action: 'leer', tabla: 'Resultados' })).data || [], ex.ID);
+        const filas = [], avisos = [], base = Date.now(), hoy = new Date().toLocaleDateString('es-PE');
+        asesores.filter(u => marcados.has(dniDe(u))).forEach((u, i) => {
+          const r = previos[dniDe(u)];
+          if (tienePendiente(r)) return;
+          if (!r) filas.push({ ID: `${base}-${i}`, ID_Examen: ex.ID, DNI: dniDe(u), Nombres: u.Nombres || dniDe(u), Nota: 0, Detalle: '[]', Fecha: hoy, Feedback: '', Retest: 'Asignado' });
+          // si ya lo rindió, se le habilita otro intento y se conserva la nota anterior
+          else filas.push(Object.assign({}, r, { Retest: sinRespuestas(r) ? 'Asignado' : 'Si' }));
+          avisos.push({ ID: `${base}-n${i}`, DNI: dniDe(u), Mensaje: `Tienes un examen asignado: ${ex.Titulo}`, Estado: 'No', Fecha: hoy });
+        });
+        if (filas.length) await apiTabla({ action: 'guardar_lote', tabla: 'Resultados', datos: filas });
+        const estado = conSala ? 'Esperando' : 'Activo';
+        if (ex.Estado !== estado) {
+          ex.Estado = estado;
+          await apiTabla({ action: 'guardar', tabla: 'Examenes', datos: ex });
+        }
+        if (avisos.length) await apiTabla({ action: 'guardar_lote', tabla: 'Notificaciones', datos: avisos }).catch(() => {});
+        cerrarAsignar(); ocultarGuardando();
+        renderizarBiblioteca();
+        if (examenSeleccionado && examenSeleccionado.ID === ex.ID && document.getElementById('det-titulo').offsetParent) abrirDetalleExamen(ex.ID);
+        mostrarToast(`✅ Examen asignado a ${filas.length} asesor(es)`);
+        if (conSala) { examenSeleccionado = ex; abrirSalaDeEspera(); }
+      } catch (e) { ocultarGuardando(); mostrarToast('❌ ' + e.message, 'error'); }
     }
 
     async function duplicarExamen(idBase) {
