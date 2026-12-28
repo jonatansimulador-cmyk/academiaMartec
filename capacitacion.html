@@ -171,12 +171,14 @@
           <div class="toolbar">
             <div><h3>Material de capacitación</h3><div class="muted">Archivos y enlaces que ven los asesores</div></div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <select id="filtro-tipo" class="filter-input" onchange="renderMateriales()" aria-label="Tipo"><option value="">Videos y lecturas</option><option value="video">🎬 Solo videos</option><option value="lectura">📖 Solo lecturas</option></select>
+              <select id="filtro-cartera" class="filter-input" onchange="renderMateriales()" aria-label="Cartera"><option value="">Todas las carteras</option></select>
               <input type="text" id="busq-mat" class="filter-input" placeholder="🔍 Buscar material..." onkeyup="renderMateriales()">
               <button class="btn" onclick="abrirModalMaterial()">+ NUEVO MATERIAL</button>
             </div>
           </div>
           <div class="table-scroll"><table>
-            <thead><tr><th>Título</th><th>Descripción</th><th>Archivo</th><th>Cartera</th><th>Enlace</th><th>Estado</th><th style="text-align:right;">Acciones</th></tr></thead>
+            <thead><tr><th>Tipo</th><th>Título</th><th>Descripción</th><th>Archivo</th><th>Cartera</th><th>Enlace</th><th>Estado</th><th style="text-align:right;">Acciones</th></tr></thead>
             <tbody id="tbody-materiales"></tbody>
           </table></div>
         </div>
@@ -464,6 +466,24 @@
       carteraSync();
     }
 
+    // Video o lectura según el enlace y el nombre del archivo
+    function formatoMaterial(m) {
+        const url = (m.URL || '').toLowerCase(), arch = (m.Archivo || '').toLowerCase();
+        const es = ext => new RegExp('\\.(' + ext + ')(\\?|#|$)').test(url) || new RegExp('\\.(' + ext + ')$').test(arch);
+        if (/youtube\.com|youtu\.be|vimeo\.com|loom\.com|tiktok\.com/.test(url)) return 'Video';
+        if (es('mp3|wav|m4a|aac')) return 'Audio';
+        if (es('mp4|webm|ogg|mov|avi|mkv')) return 'Video';
+        if (es('pdf')) return 'PDF';
+        if (es('doc|docx')) return 'Word';
+        if (es('xls|xlsx|csv')) return 'Excel';
+        if (es('ppt|pptx')) return 'PowerPoint';
+        if (es('jpg|jpeg|png|gif|webp|bmp')) return 'Imagen';
+        if (url.includes('/video/upload/')) return 'Video';
+        // enlaces (Drive, etc.): no dicen qué son, así que manda el título
+        return /v[ií]deo/i.test((m.Titulo || '') + ' ' + arch) ? 'Video' : 'Enlace';
+    }
+    const esVideo = f => f === 'Video' || f === 'Audio';
+
     async function cargarMateriales() {
       try {
         const r = await api({ action: 'leer', tabla: 'Materiales' }); materiales = r.data || [];
@@ -473,14 +493,23 @@
     }
     function renderMateriales() {
       const q = document.getElementById('busq-mat').value.toLowerCase();
-      vistaMateriales = materiales.filter(m => !q || Object.values(m).join(' ').toLowerCase().includes(q));
+      const tipo = document.getElementById('filtro-tipo').value, selC = document.getElementById('filtro-cartera'), cart = selC.value;
+      const carteras = [...new Set(materiales.flatMap(m => carteraTokens(m.Cartera)))].filter(c => c !== 'TODAS').sort();
+      selC.innerHTML = '<option value="">Todas las carteras</option>' + carteras.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      selC.value = carteras.includes(cart) ? cart : '';
+      vistaMateriales = materiales.filter(m => {
+        const c = carteraTokens(m.Cartera);
+        return (!q || Object.values(m).join(' ').toLowerCase().includes(q))
+          && (!tipo || (tipo === 'video') === esVideo(formatoMaterial(m)))
+          && (!selC.value || !c.length || c.includes('TODAS') || c.includes(selC.value));
+      });
       const tb = document.getElementById('tbody-materiales');
-      if (!vistaMateriales.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">No se encontraron materiales.</td></tr>'; return; }
+      if (!vistaMateriales.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">No se encontraron materiales.</td></tr>'; return; }
       tb.innerHTML = vistaMateriales.map((m, i) => {
         const oculto = m.Estado === 'Oculto';
         const bg = oculto ? '#f1f5f9' : '#dcfce7', col = oculto ? '#64748b' : '#15803d', br = oculto ? '#cbd5e1' : '#86efac';
         return `<tr>
-          <td>${esc(m.Titulo)}</td><td>${esc(m.Descripcion)}</td><td>${esc(m.Archivo)}</td><td>${esc(m.Cartera || 'TODAS')}</td>
+          <td style="white-space:nowrap;">${esVideo(formatoMaterial(m)) ? '🎬' : '📖'} ${formatoMaterial(m)}</td><td>${esc(m.Titulo)}</td><td>${esc(m.Descripcion)}</td><td>${esc(m.Archivo)}</td><td>${esc(m.Cartera || 'TODAS')}</td>
           <td>${m.URL ? `<a href="${esc(m.URL)}" target="_blank" class="btn btn-dark" style="padding:5px 10px; font-size:11px;">🔗 Ver Link</a>` : ''}</td>
           <td><select onchange="estadoMaterial(${i}, this.value)" style="padding:6px 12px; border-radius:999px; font-size:11px; font-weight:800; text-transform:uppercase; border:1px solid ${br}; background:${bg}; color:${col}; cursor:pointer; outline:none; appearance:none;">
             <option value="Activo" ${!oculto ? 'selected' : ''}>ACTIVO</option><option value="Oculto" ${oculto ? 'selected' : ''}>OCULTO</option></select></td>
