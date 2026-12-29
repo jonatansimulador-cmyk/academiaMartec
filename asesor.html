@@ -2765,6 +2765,9 @@
 
         const ultimo = intentosCompletos[intentosCompletos.length - 1];
         const notaUlt = parseFloat(ultimo.Nota) || 0;
+        if (esDetalleEncuesta(ultimo.Detalle)) {
+          return { ex, estado: 'aprobado', nota: notaUlt, encuesta: true };
+        }
         if (notaUlt >= notaMin) {
           return { ex, estado: 'aprobado', nota: notaUlt };
         }
@@ -2829,10 +2832,15 @@
         pintarMateriales();
     }
 
+    // Una encuesta se guarda sin respuesta correcta
+    function esDetalleEncuesta(json) {
+        try { const d = JSON.parse(json || '[]'); return d.length > 0 && d.every(x => !x.corr); } catch (e) { return false; }
+    }
     function insigniaExamen(m) {
         const x = obtenerEstadoExamenMaterial(m.ID);
         if (!x) return '';
         const txt = { pendiente: '📝 Incluye Evaluación', aprobado: `✅ Aprobado (${x.nota} Pts)`, retest: '🔄 Retest Habilitado', desaprobado: `❌ Desaprobado (${x.nota} Pts)` }[x.estado];
+        if (x.encuesta) return `<span class="mat-exam-badge mat-exam-aprobado">✅ Encuesta respondida</span>`;
         return `<span class="mat-exam-badge mat-exam-${x.estado}">${txt}</span>`;
     }
     // Portada real cuando el enlace lo permite; si falla, queda la portada de color
@@ -2993,7 +3001,7 @@
             `;
           } else if (infoEx.estado === 'aprobado') {
             footerMat.innerHTML = `
-              <span style="color:#4ade80; font-size:13px; font-weight:800;">✅ Ya aprobaste la evaluación de este material con ${infoEx.nota} Pts.</span>
+              <span style="color:#4ade80; font-size:13px; font-weight:800;">${infoEx.encuesta ? '✅ Ya respondiste la encuesta de este material.' : `✅ Ya aprobaste la evaluación de este material con ${infoEx.nota} Pts.`}</span>
             `;
           } else {
             footerMat.innerHTML = `
@@ -3048,7 +3056,7 @@
             tbody.innerHTML += `
               <tr>
                 <td style="font-weight:700;">${tituloExamen}</td>
-                <td><span style="background:#dcfce7; color:#15803d; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:800;">${r.Nota} Pts</span></td>
+                <td><span style="background:#dcfce7; color:#15803d; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:800;">${esDetalleEncuesta(r.Detalle) ? 'Encuesta' : r.Nota + ' Pts'}</span></td>
                 <td>${r.Fecha}</td>
                 <td>${botonAccion}</td>
               </tr>`;
@@ -3071,6 +3079,7 @@
             const detalle = JSON.parse(jsonStr.replace(/&quot;/g, '"').replace(/&#39;/g, "'"));
             detalle.forEach((d, i) => {
                 const ok = d.resp === d.corr; 
+                if (!d.corr) { content.innerHTML += `<div class="eval-row"><div style="font-weight:700; font-size:14px; margin-bottom:6px;">${i+1}. ${d.preg}</div><div style="font-size:13px;">Respondiste: <b>${d.resp}</b></div></div>`; return; }
                 const c = ok ? 'color:#15803d;' : 'color:#be123c;';
                 
                 content.innerHTML += `
@@ -3421,6 +3430,11 @@
             document.getElementById('res-char').innerText = aprobado ? '🏆' : personajeElegido;
             document.getElementById('nota-final-arena').innerText = notaAcumulada + ' Pts';
             document.getElementById('res-estado-msg').innerText = aprobado ? '¡Felicidades, Aprobaste!' : 'Evaluación Completada';
+            if (detalleRespuestasActual.every(d => !d.corr)) {
+                document.getElementById('res-char').innerText = personajeElegido;
+                document.getElementById('nota-final-arena').innerText = '¡Gracias!';
+                document.getElementById('res-estado-msg').innerText = 'Encuesta enviada';
+            }
             document.getElementById('arena-status-text').innerText = '✅ Evaluación Finalizada';
             document.getElementById('arena-result').style.display = 'block';
         }
