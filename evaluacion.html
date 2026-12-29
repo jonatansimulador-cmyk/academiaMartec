@@ -778,6 +778,7 @@
     #lobby-participantes .lobby-podio { margin-top:-8px; width:100%; max-width:200px; min-height:54px; box-sizing:border-box; padding:10px 14px; border-radius:50%; background:linear-gradient(135deg,#ec4899 0%,#8b5cf6 55%,#3b82f6 100%); color:#fff; font-size:12px; font-weight:800; text-align:center; display:flex; align-items:center; justify-content:center; }
     @keyframes lobbyFlota { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-12px); } }
     @media (prefers-reduced-motion: reduce) { #lobby-participantes .lobby-figura { animation:none; } }
+    #modal-examen.es-encuesta .solo-examen { display:none !important; }
   </style>
 </head>
 <body>
@@ -1048,6 +1049,13 @@
               </select>
             </div>
             <div class="form-group">
+              <label>📋 Tipo de evaluación</label>
+              <select id="ex-tipo" onchange="cambiarTipo()">
+                <option value="examen">Examen (con respuesta correcta y nota)</option>
+                <option value="encuesta">Encuesta (solo opiniones, sin nota)</option>
+              </select>
+            </div>
+            <div class="form-group solo-examen">
               <label>🎯 Nota Mínima Aprobatoria (Para habilitar Retest)</label>
               <input type="number" id="ex-notaminima" value="14" min="1">
             </div>
@@ -1514,6 +1522,8 @@
       document.getElementById('kpi-estudiantes').innerText = totalEst;
       document.getElementById('kpi-preguntas').innerText = totalPregs;
 
+      const encuesta = esEncuesta(pregs);
+      if (encuesta) document.getElementById('kpi-precision').innerText = '-';
       let headHTML = `<tr><th>Participante</th><th>Puntos<br><span style="font-size:10px; font-weight:600; color:#64748b;">Mínima: ${notaMinima} / ${puntajeMax}</span></th><th>Estado / Retest</th>`;
       pregs.forEach((p, idx) => {
         let aciertos = 0;
@@ -1527,7 +1537,7 @@
         });
         const qPct = respondidos > 0 ? Math.round((aciertos / respondidos) * 100) : 0;
         const pctCls = qPct >= 80 ? 'pct-high' : (qPct >= 50 ? 'pct-mid' : 'pct-low');
-        headHTML += `<th>Q${idx + 1}<br><span class="q-pct-pill ${pctCls}">${qPct}%</span></th>`;
+        headHTML += `<th style="min-width:200px; max-width:260px; white-space:normal; vertical-align:top;">Q${idx + 1} ${encuesta ? '' : `<span class="q-pct-pill ${pctCls}">${qPct}%</span>`}<div style="margin-top:6px; font-size:12px; font-weight:600; line-height:1.35; text-transform:none;">${escapeHTML((p.Pregunta || '').toString())}</div></th>`;
       });
       headHTML += `</tr>`;
       document.getElementById('matrix-head').innerHTML = headHTML;
@@ -1548,6 +1558,8 @@
           colRetestHTML = `<span class="badge badge-esperando">⏳ Asignado, sin rendir</span>`;
         } else if (!f.completado) {
           colRetestHTML = `<span class="badge badge-borrador">En curso</span>`;
+        } else if (encuesta) {
+          colRetestHTML = `<span class="badge badge-activo">✅ Respondida</span>`;
         } else if (aprobado) {
           colRetestHTML = `<span class="badge badge-activo">✅ Aprobado</span>`;
         } else if (estadoRetest === 'Si') {
@@ -1563,17 +1575,21 @@
             <div style="font-weight:800; color:#0f172a;">${f.raw.DNI}_${f.raw.Nombres}</div>
             <div style="font-size:11px; color:#64748b;">${f.raw.Fecha || ''}</div>
           </td>
-          <td style="white-space:nowrap;">${f.nota} <span style="color:#64748b; font-weight:600;">(${f.pct}%)</span></td>
+          <td style="white-space:nowrap;">${encuesta ? '-' : `${f.nota} <span style="color:#64748b; font-weight:600;">(${f.pct}%)</span>`}</td>
           <td style="white-space:nowrap;">${colRetestHTML}</td>`;
 
+        const alternativa = (p, letra) => escapeHTML(`${letra}) ${p['Opcion' + letra] || ''}`);
+        const estiloCelda = 'style="white-space:normal; vertical-align:top; font-size:12px; line-height:1.35;"';
         pregs.forEach((p, idx) => {
           const respObj = f.det[idx];
           if (!respObj || !respObj.resp || respObj.resp === '-') {
             bodyHTML += `<td class="cell-pending">•</td>`;
+          } else if (encuesta) {
+            bodyHTML += `<td ${estiloCelda}>${alternativa(p, respObj.resp)}</td>`;
           } else if (respObj.resp === respObj.corr) {
-            bodyHTML += `<td class="cell-ok" title="Respondió: ${respObj.resp}">✓</td>`;
+            bodyHTML += `<td class="cell-ok" ${estiloCelda}>✓ ${alternativa(p, respObj.resp)}</td>`;
           } else {
-            bodyHTML += `<td class="cell-bad" title="Respondió: ${respObj.resp} | Correcta: ${respObj.corr}">✕</td>`;
+            bodyHTML += `<td class="cell-bad" ${estiloCelda}>✕ ${alternativa(p, respObj.resp)}<div style="margin-top:6px; color:#15803d;">Correcta: ${alternativa(p, respObj.corr)}</div></td>`;
           }
         });
         bodyHTML += `</tr>`;
@@ -1629,40 +1645,153 @@
       }
     }
 
-    function descargarReporteExcel() {
+    function cargarExcelJS() {
+      if (window.ExcelJS) return Promise.resolve();
+      return new Promise((ok, mal) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+        sc.onload = ok;
+        sc.onerror = () => { sc.remove(); mal(new Error('sin conexión')); };
+        document.head.appendChild(sc);
+      });
+    }
+
+    async function descargarReporteExcel() {
       if (!examenSeleccionado || resultadosActuales.length === 0) {
         return mostrarToast('❌ No hay resultados para exportar.', 'error');
       }
+      try { await cargarExcelJS(); }
+      catch (e) { return mostrarToast('❌ No se pudo cargar el generador de Excel. Revisa tu conexión.', 'error'); }
 
-      const pregs = preguntasCache.filter(p => p.ID_Examen === examenSeleccionado.ID);
-      const puntajeMax = pregs.reduce((acc, p) => acc + (parseInt(p.Puntaje) || 0), 0) || 20;
-      const notaMinima = parseFloat(examenSeleccionado.NotaMinima) || 14;
-
-      const exportData = resultadosActuales.map(r => {
-        const nota = parseFloat(r.Nota) || 0;
-        const pct = puntajeMax > 0 ? Math.round((nota / puntajeMax) * 100) + '%' : '0%';
-        let row = {
-          DNI: r.DNI,
-          Participante: r.Nombres,
-          Puntos: nota,
-          Precision: pct,
-          Condicion: esAsignadoSinRendir(r) ? 'Sin rendir' : (nota >= notaMinima ? 'Aprobado' : 'Desaprobado'),
-          Retest: r.Retest || 'No',
-          Fecha_Hora: r.Fecha
-        };
+      const ex = examenSeleccionado;
+      const pregs = preguntasCache.filter(p => p.ID_Examen === ex.ID);
+      const puntajeMax = pregs.reduce((a, p) => a + (parseInt(p.Puntaje) || 0), 0) || 20;
+      const notaMinima = parseFloat(ex.NotaMinima) || 14;
+      const alt = (p, l) => `${l}) ${p['Opcion' + l] || ''}`;
+      const filas = resultadosActuales.map(r => {
         let det = [];
-        try { det = JSON.parse(r.Detalle || '[]'); } catch (e) {}
-        pregs.forEach((p, idx) => {
-          const d = det[idx];
-          row[`Q${idx + 1}`] = !d ? 'Sin responder' : (d.resp === d.corr ? `Correcta (${d.resp})` : `Incorrecta (${d.resp} / Era ${d.corr})`);
+        try { det = JSON.parse(r.Detalle || '[]') || []; } catch (e) {}
+        const nota = parseFloat(r.Nota) || 0;
+        const rindio = !esAsignadoSinRendir(r);
+        const cond = !rindio ? 'Sin rendir' : det.length < pregs.length ? 'En curso' : nota >= notaMinima ? 'Aprobado' : 'Desaprobado';
+        return { r, det, nota, rindio, cond };
+      }).sort((a, b) => (b.rindio - a.rindio) || (b.nota - a.nota));
+      const rendidas = filas.filter(f => f.rindio);
+      const encuesta = esEncuesta(pregs);
+      if (encuesta) filas.forEach(f => { if (f.cond === 'Aprobado' || f.cond === 'Desaprobado') f.cond = 'Respondida'; });
+      const contar = c => filas.filter(f => f.cond === c).length;
+
+      const relleno = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
+      const linea = { style: 'thin', color: { argb: 'FFE2E8F0' } };
+      const pintar = (celda, fondo, color, negrita, centro) => {
+        if (fondo) celda.fill = relleno(fondo);
+        celda.font = { name: 'Calibri', size: 11, bold: !!negrita, color: { argb: 'FF' + color } };
+        celda.alignment = { vertical: 'middle', horizontal: centro ? 'center' : 'left', wrapText: true };
+        celda.border = { top: linea, bottom: linea, left: linea, right: linea };
+      };
+      const titulo = (ws, cols, texto) => {
+        ws.mergeCells(1, 1, 1, cols);
+        ws.mergeCells(2, 1, 2, cols);
+        ws.getCell('A1').value = texto;
+        ws.getCell('A2').value = `Código: ${ex.Codigo}  •  Nota mínima: ${notaMinima} de ${puntajeMax}  •  Generado: ${new Date().toLocaleString('es-PE')}`;
+        pintar(ws.getCell('A1'), '0F172A', 'FFFFFF', true);
+        ws.getCell('A1').font = { name: 'Calibri', size: 18, bold: true, color: { argb: 'FFFFFFFF' } };
+        pintar(ws.getCell('A2'), '1E293B', 'CBD5E1');
+        ws.getRow(1).height = 34;
+        ws.getRow(2).height = 20;
+      };
+      const encabezado = (ws, fila, textos, alto) => {
+        textos.forEach((t, i) => { const c = ws.getCell(fila, i + 1); c.value = t; pintar(c, '6D28D9', 'FFFFFF', true, true); });
+        ws.getRow(fila).height = alto;
+      };
+      const hoja = { pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } };
+      const wb = new ExcelJS.Workbook();
+
+      // Hoja 1: resumen y análisis por pregunta
+      const res = wb.addWorksheet('Resumen', { ...hoja, views: [{ showGridLines: false }] });
+      res.columns = [{ width: 24 }, { width: 62 }, { width: 45 }, { width: 14 }, { width: 14 }, { width: 14 }];
+      titulo(res, 6, `INFORME DE EVALUACIÓN: ${ex.Titulo || ex.Nombre || ex.Codigo}`);
+      const promedio = rendidas.length ? rendidas.reduce((a, f) => a + f.nota / puntajeMax, 0) / rendidas.length : 0;
+      [['Asesores en lista', filas.length], ['Rindieron', rendidas.length], ['Aprobados', contar('Aprobado')],
+       ['Desaprobados', contar('Desaprobado')], ['En curso', contar('En curso')], ['Sin rendir', contar('Sin rendir')], ['Precisión promedio', promedio]]
+        .filter(([n]) => !encuesta || !['Aprobados', 'Desaprobados', 'Precisión promedio'].includes(n))
+        .forEach(([nombre, valor], i) => {
+          const a = res.getCell(4 + i, 1), b = res.getCell(4 + i, 2);
+          a.value = nombre; b.value = valor;
+          pintar(a, 'F1F5F9', '0F172A', true); pintar(b, null, '0F172A', true);
         });
-        return row;
+      res.getCell('B10').numFmt = '0%';
+      if (encuesta) {
+        // en una encuesta se cuenta cuántos eligieron cada alternativa
+
+
+        encabezado(res, 11, ['N.º', 'Pregunta', 'Alternativa', 'Respuestas', '%'], 24);
+        let n = 12;
+        pregs.forEach((p, i) => {
+          const resp = rendidas.map(f => f.det[i]).filter(d => d && d.resp && d.resp !== '-');
+          ['A', 'B', 'C', 'D'].filter(l => p['Opcion' + l]).forEach(l => {
+            const total = resp.filter(d => d.resp === l).length;
+            const fila = res.getRow(n++);
+            fila.values = [`Q${i + 1}`, p.Pregunta, alt(p, l), total, resp.length ? total / resp.length : 0];
+            for (let c = 1; c <= 5; c++) pintar(fila.getCell(c), i % 2 ? 'F8FAFC' : null, '0F172A', c === 1, c !== 2 && c !== 3);
+            fila.getCell(5).numFmt = '0%';
+          });
+        });
+      } else {
+      encabezado(res, 12, ['N.º', 'Pregunta', 'Respuesta correcta', 'Aciertos', 'Errores', '% de acierto'], 24);
+      pregs.forEach((p, i) => {
+        const resp = rendidas.map(f => f.det[i]).filter(d => d && d.resp && d.resp !== '-');
+        const ok = resp.filter(d => d.resp === d.corr).length;
+        const pct = resp.length ? ok / resp.length : 0;
+        const fila = res.getRow(13 + i);
+        fila.values = [`Q${i + 1}`, p.Pregunta, alt(p, p.Correcta), ok, resp.length - ok, pct];
+        for (let c = 1; c <= 6; c++) pintar(fila.getCell(c), i % 2 ? 'F8FAFC' : null, '0F172A', c === 1, c !== 2 && c !== 3);
+        fila.getCell(6).numFmt = '0%';
+        pintar(fila.getCell(6), pct >= 0.8 ? 'DCFCE7' : pct >= 0.5 ? 'FEF3C7' : 'FEE2E2', '0F172A', true, true);
       });
 
-      const ws = XLSX.utils.json_to_sheet(exportData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Resultados');
-      XLSX.writeFile(wb, `Informe_${examenSeleccionado.Codigo}_${new Date().toISOString().split('T')[0]}.xlsx`);
+      }
+
+      // Hoja 2: detalle por asesor con pregunta y respuesta
+      const usuarios = new Map((_rawUsr || []).map(u => [(u.DNI || '').toString().trim(), u]));
+      const det = wb.addWorksheet('Respuestas', { ...hoja, views: [{ state: 'frozen', xSplit: 2, ySplit: 4, showGridLines: false }] });
+      const cab = ['DNI', 'Participante', 'Supervisor', 'Cartera', 'Puntos', 'Precisión', 'Condición', 'Retest', 'Fecha / hora', ...pregs.flatMap((p, i) => encuesta ? [`Q${i + 1}. ${p.Pregunta}`] : [`Q${i + 1}. ${p.Pregunta}`, `Q${i + 1}. Respuesta correcta`])];
+      det.columns = [13, 38, 26, 20, 10, 11, 15, 12, 15, ...pregs.flatMap(() => encuesta ? [42] : [42, 34])].map(width => ({ width }));
+      titulo(det, 9, 'DETALLE DE RESPUESTAS POR ASESOR');
+      const lineas = Math.max(2, ...pregs.map(p => Math.ceil(String(p.Pregunta || '').length / 40) + 1));
+      encabezado(det, 4, cab, Math.min(lineas * 16, 160));
+      filas.forEach((f, n) => {
+        const fila = det.getRow(5 + n);
+        const celdas = pregs.map((p, i) => {
+          const d = f.det[i];
+          if (!d || !d.resp || d.resp === '-') return { texto: 'Sin responder', fondo: null, color: '94A3B8' };
+          if (encuesta) return { texto: alt(p, d.resp), fondo: null, color: '0F172A' };
+          return d.resp === d.corr
+            ? { texto: `✓ ${alt(p, d.resp)}`, fondo: 'DCFCE7', color: '166534' }
+            : { texto: `✗ ${alt(p, d.resp)}`, correcta: alt(p, d.corr), fondo: 'FEE2E2', color: '991B1B' };
+        });
+        const u = usuarios.get((f.r.DNI || '').toString().trim()) || {};
+        fila.values = [String(f.r.DNI || ''), f.r.Nombres, u.Supervisor || 'Sin supervisor', u.Cartera || ex.Cartera || '-', f.nota, f.nota / puntajeMax, f.cond, f.rindio ? (f.r.Retest || 'No') : '-', f.r.Fecha, ...celdas.flatMap(c => encuesta ? [c.texto] : [c.texto, c.correcta || ''])];
+        if (encuesta) fila.values = fila.values.slice(1).map((v, i) => i === 4 || i === 5 ? '-' : v);
+        const cebra = n % 2 ? 'F8FAFC' : null;
+        for (let c = 1; c <= 9; c++) pintar(fila.getCell(c), cebra, '0F172A', c === 2, c < 2 || c > 4);
+        fila.getCell(6).numFmt = '0%';
+        const tono = { Aprobado: ['DCFCE7', '166534'], Desaprobado: ['FEE2E2', '991B1B'], 'En curso': ['FEF3C7', '92400E'] }[f.cond] || ['F1F5F9', '64748B'];
+        pintar(fila.getCell(7), tono[0], tono[1], true, true);
+        celdas.forEach((c, i) => {
+          pintar(fila.getCell(10 + (encuesta ? i : 2 * i)), c.fondo || cebra, c.color);
+          if (!encuesta) pintar(fila.getCell(11 + 2 * i), c.correcta ? 'FFFFFF' : cebra, '166534', true);
+        });
+        fila.height = f.rindio ? 48 : 20;
+      });
+      det.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + filas.length, column: cab.length } };
+
+      const blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Informe_${ex.Codigo}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
     /* ================= CREAR / EDITAR / IMPORTAR WORD ================= */
@@ -1671,7 +1800,15 @@
       document.getElementById('input-word-examen').click();
     }
 
+    const esEncuesta = pregs => pregs.length > 0 && pregs.every(p => !(p.Correcta || '').toString().trim());
+    function cambiarTipo(tipo) {
+      const sel = document.getElementById('ex-tipo');
+      if (tipo) sel.value = tipo;
+      document.getElementById('modal-examen').classList.toggle('es-encuesta', sel.value === 'encuesta');
+    }
+
     function abrirModalExamen() {
+      cambiarTipo('examen');
       document.getElementById('titulo-modal-ex').innerText = 'Crear Nuevo Examen';
       document.getElementById('ex-id').value = '';
       document.getElementById('ex-titulo').value = '';
@@ -1700,6 +1837,7 @@
       contadorPreguntas = 0;
 
       const pregs = preguntasCache.filter(p => p.ID_Examen === examenSeleccionado.ID);
+      cambiarTipo(esEncuesta(pregs) ? 'encuesta' : 'examen');
       if (pregs.length > 0) pregs.forEach(p => agregarPreguntaUI(p));
       else agregarPreguntaUI();
 
@@ -1742,7 +1880,7 @@
           <div class="form-group"><label>Opción C</label><input type="text" class="input-opc" value="${opC}"></div>
           <div class="form-group"><label>Opción D (Opcional)</label><input type="text" class="input-opd" value="${opD}"></div>
         </div>
-        <div class="q-grid">
+        <div class="q-grid solo-examen">
           <div class="form-group">
             <label>Respuesta Correcta</label>
             <select class="input-corr">
@@ -1811,8 +1949,8 @@
           OpcionB: cards[i].querySelector('.input-opb').value.trim(),
           OpcionC: cards[i].querySelector('.input-opc').value.trim(),
           OpcionD: cards[i].querySelector('.input-opd').value.trim(),
-          Correcta: cards[i].querySelector('.input-corr').value,
-          Puntaje: cards[i].querySelector('.input-pts').value
+          Correcta: document.getElementById('ex-tipo').value === 'encuesta' ? '' : cards[i].querySelector('.input-corr').value,
+          Puntaje: document.getElementById('ex-tipo').value === 'encuesta' ? '0' : cards[i].querySelector('.input-pts').value
         });
       }
 
