@@ -295,6 +295,27 @@
     .asis-card.hora .lbl, .asis-card.hora .val { color:#ffffff; }
     .asis-card.c-A .val { color:#15803d; } .asis-card.c-T .val { color:#854d0e; }
     .asis-card.c-F .val { color:#be123c; } .asis-card.c-J .val { color:#0369a1; }
+    .asis-card { animation:asisEntra .5s ease both; transition:transform .2s, box-shadow .2s; }
+    .asis-card:hover { transform:translateY(-4px); box-shadow:0 12px 24px rgba(59,130,246,.18); }
+    .asis-card:nth-child(2) { animation-delay:.07s; } .asis-card:nth-child(3) { animation-delay:.14s; }
+    .asis-card:nth-child(4) { animation-delay:.21s; } .asis-card:nth-child(5) { animation-delay:.28s; }
+    .asis-barra { height:12px; border-radius:99px; background:#e2e8f0; overflow:hidden; margin:8px 0 6px; }
+    .asis-barra i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#06b6d4,#6366f1,#ec4899); animation:asisLlena 1s ease both; }
+    .asis-semana { margin:22px 0 10px; font-size:12px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:.8px; }
+    .asis-dia { --c:#94a3b8; display:flex; flex-wrap:wrap; align-items:center; gap:16px; padding:12px 18px; margin-bottom:10px; border:1.5px solid #e2e8f0; border-left:6px solid var(--c); border-radius:16px; background:#fff; animation:asisEntra .45s ease both; transition:transform .2s, box-shadow .2s; }
+    .asis-dia:hover { transform:translateX(6px); box-shadow:0 8px 22px rgba(15,23,42,.1); }
+    .asis-dia.A { --c:#22c55e; } .asis-dia.T { --c:#eab308; } .asis-dia.F { --c:#f43f5e; } .asis-dia.J { --c:#0ea5e9; }
+    .asis-dia.hoy { border-color:#6366f1; border-left-color:var(--c); box-shadow:0 0 0 4px rgba(99,102,241,.14); }
+    .asis-fecha { width:84px; } .asis-fecha b { display:block; font-size:26px; line-height:1; } .asis-fecha span { font-size:11px; color:#64748b; font-weight:700; }
+    .asis-estado { width:120px; }
+    .asis-horas { display:grid; grid-template-columns:repeat(4,minmax(90px,1fr)); gap:8px; flex:1; min-width:220px; }
+    .asis-hora { background:#f8fafc; border-radius:10px; padding:6px 10px; font-size:14px; font-weight:800; }
+    .asis-hora small { display:block; font-size:10px; color:#64748b; text-transform:uppercase; }
+    .asis-motivo { width:100%; font-size:12px; color:#0369a1; background:#e0f2fe; border-radius:10px; padding:7px 12px; }
+    @media (max-width:700px) { .asis-horas { grid-template-columns:repeat(2,1fr); flex-basis:100%; } }
+    @keyframes asisEntra { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+    @keyframes asisLlena { from { width:0; } }
+    @media (prefers-reduced-motion:reduce) { .asis-card, .asis-dia, .asis-barra i { animation:none; } }
     .asis-badge { display:inline-block; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; text-transform:uppercase; }
     .asis-badge.A { background:#dcfce7; color:#15803d; }
     .asis-badge.T { background:#fef9c3; color:#854d0e; }
@@ -1320,7 +1341,14 @@
       .badge-rango { display: none; }
       .asis-card { min-width: 100%; }
     }
-  </style>
+    .carpetas { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:18px; margin-top:14px; }
+  .carpeta { position:relative; text-align:left; cursor:pointer; border:none; border-radius:6px 18px 18px 18px; padding:22px 20px; margin-top:12px; color:#fff; font-family:inherit; background:linear-gradient(135deg,#3b82f6,#6366f1); transition:transform .2s, box-shadow .2s; animation:carpetaEntra .4s ease both; }
+  .carpeta::before { content:""; position:absolute; top:-12px; left:0; width:45%; height:12px; border-radius:10px 10px 0 0; background:#3b82f6; }
+  .carpeta:hover { transform:translateY(-6px); box-shadow:0 14px 26px rgba(59,130,246,.35); }
+  .carpeta i { display:block; font-style:normal; font-size:40px; margin-bottom:10px; } .carpeta b { display:block; font-size:16px; } .carpeta span { font-size:12px; opacity:.85; }
+  .carpeta-volver { border:1.5px solid #e2e8f0; background:#fff; color:#0f172a; border-radius:999px; padding:8px 16px; font-weight:800; cursor:pointer; font-family:inherit; margin:6px 10px 6px 0; }
+  @keyframes carpetaEntra { from { opacity:0; transform:translateY(14px); } }
+</style>
 </head>
 <body>
   
@@ -1429,12 +1457,8 @@
            <div class="asis-card c-F"><div class="lbl">Faltas</div><div class="val" id="asis-cnt-F">0</div></div>
            <div class="asis-card c-J"><div class="lbl">Justificadas</div><div class="val" id="asis-cnt-J">0</div></div>
          </div>
-         <table>
-           <thead>
-             <tr><th>Fecha</th><th>Día</th><th>Estado</th><th>Ingreso</th><th>Ini. almuerzo</th><th>Fin almuerzo</th><th>Salida</th><th>Motivo</th></tr>
-           </thead>
-           <tbody id="body-asistencia-asesor"></tbody>
-         </table>
+         <div id="asis-resumen"></div>
+          <div id="body-asistencia-asesor" style="padding-bottom:80px;"></div>
       </div>
 
       <!-- VISTA GRABACIÓN DE CONTRATO (solo cartera BCP) -->
@@ -2207,7 +2231,7 @@
         const hoyMid = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
         const total = new Date(year, month, 0).getDate();
         const cnt = { A: 0, T: 0, F: 0, J: 0 };
-        let filas = '';
+        let filas = [];
 
         for (let d = 1; d <= total; d++) {
             const dt = new Date(year, month - 1, d);
@@ -2227,15 +2251,36 @@
             else if (est === 'Justificado') { badge = '<span class="asis-badge J">Justificado</span>'; cnt.J++; }
             else badge = '<span class="asis-badge S">Sin registro</span>';
 
-            const hh = v => (v && v.toString().trim()) ? v : '-';
-            filas += `<tr><td>${ddmmyyyy}</td><td>${diasSemana[dt.getDay()]}</td><td>${badge}</td><td>${reg ? hh(reg.Hora) : '-'}</td><td>${reg ? hh(reg.InicioAlmuerzo) : '-'}</td><td>${reg ? hh(reg.FinAlmuerzo) : '-'}</td><td>${reg ? hh(reg.HoraSalida) : '-'}</td><td>${est === 'Justificado' && reg.Motivo ? reg.Motivo : '-'}</td></tr>`;
+            const esc = v => (v || '').toString().replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const horas = [['Ingreso', 'Hora'], ['Ini. almuerzo', 'InicioAlmuerzo'], ['Fin almuerzo', 'FinAlmuerzo'], ['Salida', 'HoraSalida']]
+                .map(([t, k]) => `<div class="asis-hora"><small>${t}</small>${esc(reg && reg[k]) || '-'}</div>`).join('');
+            const motivo = reg && reg.Motivo;
+            const esHoy = dt.getTime() === hoyMid.getTime();
+            filas.push({ lunes: d - dt.getDay() + 1, clase: `${est === 'Justificado' ? 'J' : est}${esHoy ? ' hoy' : ''}`,
+                html: `<div class="asis-fecha"><b>${String(d).padStart(2, '0')}</b><span>${esHoy ? 'HOY' : diasSemana[dt.getDay()]}</span></div>
+                <div class="asis-estado">${badge}</div><div class="asis-horas">${horas}</div>
+                ${motivo && motivo.toString().trim() ? `<div class="asis-motivo">📝 ${esc(motivo)}</div>` : ''}` });
         }
 
         document.getElementById('asis-cnt-A').innerText = cnt.A;
         document.getElementById('asis-cnt-T').innerText = cnt.T;
         document.getElementById('asis-cnt-F').innerText = cnt.F;
         document.getElementById('asis-cnt-J').innerText = cnt.J;
-        document.getElementById('body-asistencia-asesor').innerHTML = filas || '<tr><td colspan="8" style="text-align:center; padding:20px;">No hay días para mostrar en este mes.</td></tr>';
+        // del día más reciente al más antiguo, agrupado por semana
+        let semana = null;
+        const lista = filas.reverse().map((fl, i) => {
+            const titulo = fl.lunes === semana ? '' : `<div class="asis-semana">Semana del ${new Date(year, month - 1, fl.lunes).toLocaleDateString('es-PE', { day: 'numeric', month: 'long' })}</div>`;
+            semana = fl.lunes;
+            return `${titulo}<div class="asis-dia ${fl.clase}" style="animation-delay:${Math.min(i * 0.05, 0.8)}s">${fl.html}</div>`;
+        }).join('') || '<p style="text-align:center; padding:20px;">No hay días para mostrar en este mes.</p>';
+        const marcados = cnt.A + cnt.T + cnt.F;
+        const pct = marcados ? Math.round(cnt.A / marcados * 100) : 0;
+        const resumen = marcados ? `<b>${pct === 100 ? '🏆' : pct >= 80 ? '🔥' : '💪'} Puntualidad del mes: ${pct}%</b><div class="asis-barra"><i style="width:${pct}%"></i></div>` : '';
+        // solo se redibuja si cambió algo, para no repetir la animación sin motivo
+        [['asis-resumen', resumen], ['body-asistencia-asesor', lista]].forEach(([id, html]) => {
+            const el = document.getElementById(id);
+            if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+        });
         actualizarPanelJornada();
     }
 
@@ -2801,12 +2846,40 @@
     const sinTildes = v => (v || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const idYouTube = url => ((url || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/) || [])[1];
 
+    const CARPETA_INICIAL = 'Capacitación Inicial';
+    const carpetaDe = m => (m.Carpeta || '').toString().trim() || 'Otros materiales';
+    // Capacitación Inicial siempre aparece primero; "Otros materiales" al final
+    function listaCarpetas(lista) {
+      const extra = [...new Set(lista.map(carpetaDe))].filter(c => c !== CARPETA_INICIAL && c !== 'Otros materiales').sort();
+      return [CARPETA_INICIAL, ...extra, ...(lista.some(m => carpetaDe(m) === 'Otros materiales') ? ['Otros materiales'] : [])];
+    }
+    const textoSeguro = v => (v || '').toString().replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const htmlCarpetas = lista => `<div class="carpetas">${listaCarpetas(lista).map(c => { const n = lista.filter(m => carpetaDe(m) === c).length;
+      return `<button type="button" class="carpeta" data-carpeta="${textoSeguro(c)}"><i>📁</i><b>${textoSeguro(c)}</b><span>${n} material${n === 1 ? '' : 'es'}</span></button>`; }).join('')}</div>`;
+
+    let carpetaAbierta = null;
     function renderizarMateriales(materiales) {
+        const caja = document.getElementById('grid-materiales');
+        if (materiales.length && !materiales.some(m => carpetaDe(m) === carpetaAbierta)) carpetaAbierta = null;
+        if (materiales.length && !carpetaAbierta) {
+            matLista = materiales.map(m => ({ ...m, formato: formatoMaterial(m) }));
+            caja.innerHTML = '<h2 style="margin:0; font-weight:800;">Mis carpetas</h2>' + htmlCarpetas(materiales);
+            caja.querySelectorAll('.carpeta').forEach(b => b.onclick = () => {
+                const nombre = b.dataset.carpeta;
+                if (!materiales.some(m => carpetaDe(m) === nombre)) { b.querySelector('span').innerText = 'Aún no hay materiales'; return; }
+                carpetaAbierta = nombre;
+                renderizarMateriales(materiales);
+            });
+            return;
+        }
+        const todos = materiales;
+        materiales = todos.filter(m => carpetaDe(m) === carpetaAbierta);
         matLista = materiales.map(m => ({ ...m, formato: formatoMaterial(m) }));
         const cont = document.getElementById('grid-materiales');
         if (!matLista.length) return cont.innerHTML = '<p class="mat-vacio">No hay materiales en este momento.</p>';
         const formatos = [...new Set(matLista.map(m => m.formato).filter(f => !esVideo(f)))].sort();
         cont.innerHTML = `
+          <div><button type="button" class="carpeta-volver">← Carpetas</button><b>📂 ${textoSeguro(carpetaAbierta)}</b></div>
           <div class="mat-reto" id="mat-reto"></div>
           <div class="mat-filtros">
             <input type="search" id="mat-buscar" class="mat-buscar" placeholder="🔍 Buscar por título o tema..." aria-label="Buscar material">
@@ -2820,6 +2893,7 @@
           </div>
           <div id="mat-resultados"></div>`;
         Object.assign(matFiltro, { q: '', tipo: 'todo', formato: '', pendiente: false });
+        cont.querySelector('.carpeta-volver').onclick = () => { carpetaAbierta = null; renderizarMateriales(todos); };
         cont.querySelector('#mat-buscar').oninput = e => { matFiltro.q = e.target.value; pintarMateriales(); };
         const sel = cont.querySelector('#mat-formato');
         if (sel) sel.onchange = () => { matFiltro.formato = sel.value; if (sel.value) matFiltro.tipo = 'lectura'; pintarMateriales(); };
@@ -2890,6 +2964,7 @@
     }
     function pintarMateriales(animar = true) {
         const cont = document.getElementById('grid-materiales');
+        if (!cont.querySelector('#mat-reto')) return;
         cont.querySelectorAll('[data-tipo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tipo === matFiltro.tipo));
         cont.querySelector('[data-pendiente]').setAttribute('aria-pressed', matFiltro.pendiente);
         const palabras = sinTildes(matFiltro.q).split(/\s+/).filter(Boolean);
