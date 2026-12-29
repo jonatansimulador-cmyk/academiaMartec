@@ -83,7 +83,17 @@
     .toast-msg.error { background:linear-gradient(135deg,#f43f5e,#e11d48); }
     .watermark { position:fixed; bottom:10px; right:16px; font-size:11px; color:#94a3b8; font-weight:700; z-index:9999; letter-spacing:.6px; text-transform:uppercase; }
     @media (max-width:800px) { body,html { flex-direction:column; overflow:auto; } .sidebar { width:100%; } .mark-grid { grid-template-columns:1fr; } .form-grid { grid-template-columns:1fr; } }
-  </style>
+    .carpetas { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:18px; margin-top:14px; }
+  .carpeta { position:relative; text-align:left; cursor:pointer; border:none; border-radius:6px 18px 18px 18px; padding:22px 20px; margin-top:12px; color:#fff; font-family:inherit; background:linear-gradient(135deg,#3b82f6,#6366f1); transition:transform .2s, box-shadow .2s; animation:carpetaEntra .4s ease both; }
+  .carpeta::before { content:""; position:absolute; top:-12px; left:0; width:45%; height:12px; border-radius:10px 10px 0 0; background:#3b82f6; }
+  .carpeta:hover { transform:translateY(-6px); box-shadow:0 14px 26px rgba(59,130,246,.35); }
+  .carpeta i { display:block; font-style:normal; font-size:40px; margin-bottom:10px; } .carpeta b { display:block; font-size:16px; } .carpeta span { font-size:12px; opacity:.85; }
+  .carpeta-volver { border:1.5px solid #e2e8f0; background:#fff; color:#0f172a; border-radius:999px; padding:8px 16px; font-weight:800; cursor:pointer; font-family:inherit; margin:6px 10px 6px 0; }
+  @keyframes carpetaEntra { from { opacity:0; transform:translateY(14px); } }
+  .mat-fichas { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; margin-top:14px; }
+  .mat-ficha { border:1.5px solid #e2e8f0; border-radius:16px; padding:16px; background:#fff; display:flex; flex-direction:column; gap:8px; animation:carpetaEntra .4s ease both; }
+  .mat-ficha.oculta { opacity:.55; } .mat-ficha div:last-child { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
+</style>
 </head>
 <body>
   <div class="watermark">Desarrollado por Jonatan Santiago Guerrero</div>
@@ -174,10 +184,12 @@
               <select id="filtro-tipo" class="filter-input" onchange="renderMateriales()" aria-label="Tipo"><option value="">Videos y lecturas</option><option value="video">🎬 Solo videos</option><option value="lectura">📖 Solo lecturas</option></select>
               <select id="filtro-cartera" class="filter-input" onchange="renderMateriales()" aria-label="Cartera"><option value="">Todas las carteras</option></select>
               <input type="text" id="busq-mat" class="filter-input" placeholder="🔍 Buscar material..." onkeyup="renderMateriales()">
+              <button class="btn btn-dark" id="btn-vista-mat" onclick="cambiarVistaMat()">📋 Ver como tabla</button>
               <button class="btn" onclick="abrirModalMaterial()">+ NUEVO MATERIAL</button>
             </div>
           </div>
-          <div class="table-scroll"><table>
+          <div id="mat-carpetas"></div>
+          <div class="table-scroll" id="mat-tabla" style="display:none;"><table>
             <thead><tr><th>Tipo</th><th>Título</th><th>Descripción</th><th>Archivo</th><th>Cartera</th><th>Enlace</th><th>Estado</th><th style="text-align:right;">Acciones</th></tr></thead>
             <tbody id="tbody-materiales"></tbody>
           </table></div>
@@ -200,7 +212,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzyM3I6HcMcI6IwTjI7o9VEZvXYy4i6cEStZORsoBwoDzBP5EMxqYGjI47oyLyuGiue/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycby-mmkxPyhIAeWGYozh79S_hogyTimGnXTltqF5mlcwKoZNYRvgWxlx8BRdVLcCeaQG/exec';
     const CLOUDINARY_CLOUD_NAME = 'x2osfglh';
     const CLOUDINARY_UPLOAD_PRESET = 'martec_materiales';
 
@@ -491,6 +503,45 @@
       } catch (e) { mostrarToast('❌ Error al cargar materiales.', 'error'); }
       renderMateriales();
     }
+    const CARPETA_INICIAL = 'Capacitación Inicial';
+    const carpetaDe = m => (m.Carpeta || '').toString().trim() || 'Otros materiales';
+    // Capacitación Inicial siempre aparece primero; "Otros materiales" al final
+    function listaCarpetas(lista) {
+      const extra = [...new Set(lista.map(carpetaDe))].filter(c => c !== CARPETA_INICIAL && c !== 'Otros materiales').sort();
+      return [CARPETA_INICIAL, ...extra, ...(lista.some(m => carpetaDe(m) === 'Otros materiales') ? ['Otros materiales'] : [])];
+    }
+    const textoSeguro = v => (v || '').toString().replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const htmlCarpetas = lista => `<div class="carpetas">${listaCarpetas(lista).map(c => { const n = lista.filter(m => carpetaDe(m) === c).length;
+      return `<button type="button" class="carpeta" data-carpeta="${textoSeguro(c)}"><i>📁</i><b>${textoSeguro(c)}</b><span>${n} material${n === 1 ? '' : 'es'}</span></button>`; }).join('')}</div>`;
+
+    let carpetaAbierta = null, vistaTabla = false;
+    function cambiarVistaMat() {
+      vistaTabla = !vistaTabla;
+      document.getElementById('btn-vista-mat').innerText = vistaTabla ? '📁 Ver como asesor' : '📋 Ver como tabla';
+      renderMateriales();
+    }
+    function pintarCarpetas() {
+      const caja = document.getElementById('mat-carpetas');
+      document.getElementById('mat-tabla').style.display = vistaTabla ? '' : 'none';
+      caja.style.display = vistaTabla ? 'none' : '';
+      if (!carpetaAbierta) {
+        caja.innerHTML = htmlCarpetas(vistaMateriales);
+        caja.querySelectorAll('.carpeta').forEach(b => b.onclick = () => { carpetaAbierta = b.dataset.carpeta; pintarCarpetas(); });
+        return;
+      }
+      const fichas = vistaMateriales.map((m, i) => carpetaDe(m) !== carpetaAbierta ? '' : `
+        <div class="mat-ficha ${m.Estado === 'Oculto' ? 'oculta' : ''}">
+          <span class="muted">${esVideo(formatoMaterial(m)) ? '🎬' : '📖'} ${formatoMaterial(m)} · ${esc(m.Cartera || 'TODAS')}${m.Estado === 'Oculto' ? ' · OCULTO' : ''}</span>
+          <b>${esc(m.Titulo)}</b><span class="muted">${esc(m.Descripcion)}</span>
+          <div>${m.URL ? `<a href="${esc(m.URL)}" target="_blank" class="btn btn-dark">🔗 Abrir</a>` : ''}
+            <button class="btn btn-dark" onclick="abrirModalMaterial(${i})">Editar / mover</button>
+            <button class="btn btn-danger" onclick="eliminarMaterial(${i})">Borrar</button></div>
+        </div>`).join('');
+      caja.innerHTML = `<button type="button" class="carpeta-volver">← Carpetas</button><b>📂 ${textoSeguro(carpetaAbierta)}</b>
+        <div class="mat-fichas">${fichas || '<p class="muted">Esta carpeta está vacía. Usa «+ NUEVO MATERIAL» para agregar.</p>'}</div>`;
+      caja.querySelector('.carpeta-volver').onclick = () => { carpetaAbierta = null; pintarCarpetas(); };
+    }
+
     function renderMateriales() {
       const q = document.getElementById('busq-mat').value.toLowerCase();
       const tipo = document.getElementById('filtro-tipo').value, selC = document.getElementById('filtro-cartera'), cart = selC.value;
@@ -503,6 +554,7 @@
           && (!tipo || (tipo === 'video') === esVideo(formatoMaterial(m)))
           && (!selC.value || !c.length || c.includes('TODAS') || c.includes(selC.value));
       });
+      pintarCarpetas();
       const tb = document.getElementById('tbody-materiales');
       if (!vistaMateriales.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">No se encontraron materiales.</td></tr>'; return; }
       tb.innerHTML = vistaMateriales.map((m, i) => {
@@ -536,6 +588,10 @@
       document.getElementById('form-fields').innerHTML = `
         <div class="form-group full-width"><label>Título del material</label><input type="text" id="f-Titulo" placeholder="Ej. Guía de Ventas"></div>
         <div class="form-group full-width"><label>Descripción / Subtítulo</label><textarea id="f-Descripcion" rows="2" style="resize:none;" placeholder="Breve descripción..."></textarea></div>
+        <div class="form-group full-width"><label style="color:#2563eb;">📁 Guardar en la carpeta</label>
+          <select id="f-Carpeta" onchange="if (this.value === '+') { const n = (prompt('Nombre de la nueva carpeta:') || '').trim(); if (n) this.add(new Option(n, n), 1); this.value = n || CARPETA_INICIAL; }">
+            ${listaCarpetas(materiales).map(c => `<option value="${esc(c === 'Otros materiales' ? '' : c)}">${esc(c)}</option>`).join('')}
+            <option value="+">➕ Nueva carpeta…</option></select></div>
         <h4 class="form-section-title">Carga de archivo (Cloudinary)</h4>
         <div class="form-group full-width"><label style="color:#2563eb;">📁 ADJUNTAR ARCHIVO LOCAL (PDF, IMAGEN, VIDEO)</label>
           <input type="file" id="f-Upload" style="padding:8px; background:#fff; border:2px dashed #93c5fd;">
@@ -549,6 +605,7 @@
             <button type="button" class="cart-nueva" onclick="carteraNueva()" style="border:1.5px dashed #93c5fd; background:#eff6ff; color:#2563eb; border-radius:999px; padding:4px 12px; font-weight:800; font-size:12px; cursor:pointer;">➕ Nueva cartera</button>
           </div></div>`;
       if (m) { document.getElementById('f-Titulo').value = m.Titulo || ''; document.getElementById('f-Descripcion').value = m.Descripcion || ''; document.getElementById('f-Estado').value = m.Estado || 'Activo'; }
+      document.getElementById('f-Carpeta').value = m ? (m.Carpeta || '').toString().trim() : (carpetaAbierta === 'Otros materiales' ? '' : carpetaAbierta || CARPETA_INICIAL);
       guardarActual = () => guardarMaterial(m);
       document.getElementById('modal').style.display = 'flex';
     }
@@ -558,7 +615,8 @@
       if (!titulo) return alert('Escribe un título.');
       const datos = Object.assign({ ID: new Date().getTime(), URL: '', Archivo: '' }, original || {}, {
         Titulo: titulo, Descripcion: document.getElementById('f-Descripcion').value.trim(),
-        Estado: document.getElementById('f-Estado').value, Cartera: document.getElementById('f-Cartera').value
+        Estado: document.getElementById('f-Estado').value, Cartera: document.getElementById('f-Cartera').value,
+        Carpeta: document.getElementById('f-Carpeta').value
       });
       const manual = document.getElementById('f-URL-Manual').value.trim();
       const fi = document.getElementById('f-Upload'), file = fi.files.length ? fi.files[0] : null;
